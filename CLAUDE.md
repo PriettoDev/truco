@@ -50,6 +50,22 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   gira em volta do centro (giro = ângulo do assento de quem vê). Slots do
   assento (leque, carta jogada, crachá) presos à mesa; slots da câmera
   (monte, vira) presos à tela. Tudo que é desenhado na mesa sai daí.
+- CÂMERA CONGELADA (a arte do fundo é feita sobre ela): visão de quem está
+  sentado, distância 1,20 do centro, altura 0,65, inclinação 30° abaixo do
+  horizonte, campo de visão 46°. Na tela: borda de longe em y 234, centro em
+  y 505, laterais em x 27 e 1893. Mudar CAMERA_* ou MESA_RAIO obriga a
+  refazer o fundo e o gabarito.
+- Zona central (raio 0,45): só cartas jogadas, efeitos e anúncios. Leques
+  dos outros nas bordas (frente no alto ao centro, laterais a meia altura),
+  levemente em pé (LEQUE_INCLINACAO 40°) e virados para o dono; monte e vira
+  perto da borda, no alto à esquerda. O alto ao centro é do jogador da
+  frente: placar no canto superior esquerdo, cartas mais fortes no superior
+  direito, botões embaixo à direita. A conferência testa a zona pelo
+  contorno da elipse (o retângulo dela tem cantos vazios).
+- gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
+  margem transparente) e cartas da mesa como quadriláteros do mundo
+  desenhados em grade 3x4 (sem shader, a grade evita a dobra da textura na
+  diagonal), do fundo para a frente. A mão de quem joga continua 2D.
 - gui/fundo_mesa.c: assets/fundo/mesa_boteco.png ou, sem ela, a mesa em
   código (a elipse é a projeção do círculo do tampo pela mesma câmera). Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de

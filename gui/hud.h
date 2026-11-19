@@ -12,9 +12,11 @@
 #include "raylib.h"
 #include "carta.h"
 
-/* Posicoes provisorias, entre os paineis do bar e acima dos rostos. */
-#define HUD_PLACAR         ((Rectangle){  745,  14, 400, 146 })   /* entre mural e tv */
-#define HUD_CARTAS_FORTES  ((Rectangle){ 1470,  14, 436, 222 })   /* acima do rosto da direita */
+/* O alto ao centro e do jogador da frente: placar e cartas mais fortes nos
+   cantos, compactos (proporcao dos paineis de referencia, 400x146 e
+   436x222, que o hud.c escala). */
+#define HUD_PLACAR         ((Rectangle){   20,  16, 320, 117 })
+#define HUD_CARTAS_FORTES  ((Rectangle){ 1590,  16, 310, 158 })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
 

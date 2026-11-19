@@ -2,6 +2,8 @@
 
 #include "desenho_cartas.h"
 #include "recursos.h"
+#include "tema.h"
+#include "cartas_mesa.h"   /* verso 2D tirado do atlas */
 #include "rlgl.h"    /* matriz de rotacao para a face girada; depois do raylib.h */
 
 #define MAX_CARTAS_MAO 3
@@ -12,7 +14,9 @@ static const Color COR_PAPEL    = { 250, 246, 236, 255 };
 static const Color COR_BORDA    = {  70,  64,  58, 255 };
 static const Color COR_VERMELHO = { 196,  30,  45, 255 };
 static const Color COR_PRETO    = {  28,  28,  32, 255 };
-static const Color COR_REALCE   = { 246, 196,  70, 255 };   /* dourado da moldura do HUD, mais claro */
+static const Color COR_VERSO       = { 150,  32,  38, 255 };   /* vermelho de baralho */
+static const Color COR_VERSO_ESCURO = { 108,  20,  28, 255 };
+static const Color COR_VERSO_FRISO  = { 236, 200, 130, 255 };
 
 /* Quanto cada carta da mao esta levantada agora (0 ate DESENHO_MAO_ELEVACAO). */
 static float elevacao[MAX_CARTAS_MAO];
@@ -51,7 +55,7 @@ static void desenhar_canto(Carta carta, Vector2 ponto, float largura, float rota
                 rotacao, tamNaipe, 0.0f, cor);
 }
 
-void desenho_carta_face(Carta carta, Rectangle area) {
+void desenho_carta_face_ex(Carta carta, Rectangle area, int sombra) {
     Font fonteNaipe = recurso_fonte(FONTE_NAIPES);
     const char *naipe = naipe_texto(carta.naipe);
     float largura = area.width;
@@ -59,10 +63,14 @@ void desenho_carta_face(Carta carta, Rectangle area) {
     float tamCentro = largura * 0.62f;
     Vector2 medCentro = MeasureTextEx(fonteNaipe, naipe, tamCentro, 0.0f);
 
-    /* Sombra deslocada: separa a carta da mesa sem precisar de imagem. */
-    DrawRectangleRounded((Rectangle){ area.x + largura * 0.03f, area.y + largura * 0.04f,
-                                      area.width, area.height },
-                         0.12f, 12, Fade(BLACK, 0.35f));
+    /* Sombra deslocada: separa a carta da mesa sem precisar de imagem. No
+       atlas ela fica de fora (a carta em perspectiva tem sombra propria, no
+       plano da mesa). */
+    if (sombra) {
+        DrawRectangleRounded((Rectangle){ area.x + largura * 0.03f, area.y + largura * 0.04f,
+                                          area.width, area.height },
+                             0.12f, 12, Fade(BLACK, 0.35f));
+    }
     DrawRectangleRounded(area, 0.12f, 12, COR_PAPEL);
     DrawRectangleRoundedLinesEx(area, 0.12f, 12, largura * 0.012f, COR_BORDA);
 
@@ -77,13 +85,43 @@ void desenho_carta_face(Carta carta, Rectangle area) {
                tamCentro, 0.0f, cor_do_naipe(carta.naipe));
 }
 
+void desenho_carta_face(Carta carta, Rectangle area) {
+    desenho_carta_face_ex(carta, area, 1);
+}
+
+void desenho_carta_verso(Rectangle area) {
+    float l = area.width;
+    Rectangle dentro = { area.x + l * 0.07f, area.y + l * 0.07f, area.width - l * 0.14f, area.height - l * 0.14f };
+    Vector2 c = { area.x + area.width * 0.5f, area.y + area.height * 0.5f };
+
+    if (recurso_existe(REC_UI_VERSO_CARTA)) {
+        recurso_desenhar(REC_UI_VERSO_CARTA, area, 0, WHITE);
+        return;
+    }
+    /* Substituto: verso classico de baralho, simetrico (se le igual de
+       qualquer lado da mesa): borda clara, campo vermelho com treliça e um
+       losango no meio. */
+    DrawRectangleRounded(area, 0.12f, 12, COR_PAPEL);
+    DrawRectangleRounded(dentro, 0.08f, 8, COR_VERSO);
+    BeginScissorMode((int)dentro.x, (int)dentro.y, (int)dentro.width, (int)dentro.height);
+    for (float d = -dentro.height; d < dentro.width + dentro.height; d += l * 0.11f) {
+        DrawLineEx((Vector2){ dentro.x + d, dentro.y }, (Vector2){ dentro.x + d - dentro.height, dentro.y + dentro.height },
+                   l * 0.012f, COR_VERSO_ESCURO);
+        DrawLineEx((Vector2){ dentro.x + d - dentro.height, dentro.y }, (Vector2){ dentro.x + d, dentro.y + dentro.height },
+                   l * 0.012f, COR_VERSO_ESCURO);
+    }
+    EndScissorMode();
+    DrawRectangleRoundedLinesEx(dentro, 0.08f, 8, l * 0.02f, COR_VERSO_FRISO);
+    DrawPoly(c, 4, l * 0.22f, 0.0f, COR_VERSO_FRISO);
+    DrawPoly(c, 4, l * 0.17f, 0.0f, COR_VERSO);
+    DrawRectangleRoundedLinesEx(area, 0.12f, 12, l * 0.012f, COR_BORDA);
+}
+
 void desenho_carta_face_girada(Carta carta, Vector2 centro, float largura, float graus) {
     float altura = largura * DESENHO_CARTA_PROPORCAO;
 
     /* Gira o sistema de coordenadas em vez de reescrever a face: a carta e
-       desenhada centrada na origem e a matriz leva para o lugar certo. Os
-       cantos ja sao simetricos (o de baixo e de ponta-cabeca), entao a carta
-       se le de qualquer lado da mesa, como um baralho de verdade. */
+       desenhada centrada na origem e a matriz leva para o lugar certo. */
     rlPushMatrix();
     rlTranslatef(centro.x, centro.y, 0.0f);
     rlRotatef(graus, 0.0f, 0.0f, 1.0f);
@@ -91,59 +129,8 @@ void desenho_carta_face_girada(Carta carta, Vector2 centro, float largura, float
     rlPopMatrix();
 }
 
-/* Centro e rotacao de cada lugar da cruz. Mesma rotacao dos versos de cada
-   lado: a carta fica "de frente" para quem a jogou. */
-static void lugar_na_cruz(LadoDaMesa lado, Vector2 *centro, float *graus) {
-    Vector2 c = DESENHO_JOGADA_CENTRO;
-    float g = 0.0f;
-
-    switch (lado) {
-    case LADO_EU:       c.y += DESENHO_JOGADA_AFASTAMENTO_V; break;
-    case LADO_FRENTE:   c.y -= DESENHO_JOGADA_AFASTAMENTO_V; g = DESENHO_VERSOS_FRENTE_GRAUS; break;
-    case LADO_ESQUERDA: c.x -= DESENHO_JOGADA_AFASTAMENTO_H; g = DESENHO_VERSOS_ESQUERDA_GRAUS; break;
-    case LADO_DIREITA:  c.x += DESENHO_JOGADA_AFASTAMENTO_H; g = DESENHO_VERSOS_DIREITA_GRAUS; break;
-    }
-    *centro = c;
-    *graus = g;
-}
-
-void desenho_carta_jogada(Carta carta, LadoDaMesa lado, RealceCarta realce, float intensidade) {
-    const float largura = DESENHO_JOGADA_LARGURA, altura = largura * DESENHO_CARTA_PROPORCAO;
-    Rectangle area = { -largura * 0.5f, -altura * 0.5f, largura, altura };
-    Vector2 c;
-    float graus;
-
-    lugar_na_cruz(lado, &c, &graus);
-    desenho_carta_face_girada(carta, c, largura, graus);
-    if (realce == REALCE_NENHUM) return;
-    if (intensidade < 0.0f) intensidade = 0.0f;
-    if (intensidade > 1.0f) intensidade = 1.0f;
-
-    /* Mesma matriz da face: o realce gira junto com a carta. */
-    rlPushMatrix();
-    rlTranslatef(c.x, c.y, 0.0f);
-    rlRotatef(graus, 0.0f, 0.0f, 1.0f);
-    if (realce == REALCE_APAGADA) {
-        DrawRectangleRounded(area, 0.12f, 12, Fade(BLACK, 0.5f * intensidade));
-    } else {
-        /* Moldura por fora da carta: nao cobre o valor nem o naipe. */
-        Rectangle fora = { area.x - 5.0f, area.y - 5.0f, area.width + 10.0f, area.height + 10.0f };
-        DrawRectangleRoundedLinesEx(fora, 0.16f, 12, 6.0f, Fade(COR_REALCE, intensidade));
-    }
-    rlPopMatrix();
-}
-
-Rectangle desenho_area_cartas_jogadas(void) {
-    /* A carta deitada (lados) ocupa a altura na horizontal: por isso a meia
-       altura entra nas duas direcoes. */
-    float meiaAltura = DESENHO_JOGADA_LARGURA * DESENHO_CARTA_PROPORCAO * 0.5f;
-    Vector2 c = DESENHO_JOGADA_CENTRO;
-    float dx = DESENHO_JOGADA_AFASTAMENTO_H + meiaAltura;
-    float dy = DESENHO_JOGADA_AFASTAMENTO_V + meiaAltura;
-    return (Rectangle){ c.x - dx, c.y - dy, 2.0f * dx, 2.0f * dy };
-}
-
-/* Carta em voo: onde esta agora e para onde vai. */
+/* Carta em voo: onde esta agora e para onde vai (na tela). PROVISORIO: o
+   voo em arco, com antecipacao e sombra, vem no commit do voo. */
 static struct {
     int ativo;
     Carta carta;
@@ -154,7 +141,8 @@ static struct {
 
 static Rectangle area_na_mao(int i, int quantidade);
 
-void desenho_voo_iniciar(Carta carta, int posicaoNaMao, int quantidadeNaMao, LadoDaMesa destino) {
+void desenho_voo_iniciar(Carta carta, int posicaoNaMao, int quantidadeNaMao,
+                         Vector2 destino, float larguraDestino, float grausDestino) {
     Rectangle origem = area_na_mao(posicaoNaMao, quantidadeNaMao);
 
     /* Sai de onde a carta estava desenhada (com a elevacao do mouse), para
@@ -164,8 +152,9 @@ void desenho_voo_iniciar(Carta carta, int posicaoNaMao, int quantidadeNaMao, Lad
     voo.centro = (Vector2){ origem.x + origem.width * 0.5f, origem.y + origem.height * 0.5f };
     voo.largura = origem.width;
     voo.graus = 0.0f;
-    lugar_na_cruz(destino, &voo.centroAlvo, &voo.grausAlvo);
-    voo.larguraAlvo = DESENHO_JOGADA_LARGURA;
+    voo.centroAlvo = destino;
+    voo.larguraAlvo = larguraDestino;
+    voo.grausAlvo = grausDestino;
 }
 
 void desenho_voo_atualizar(float dt) {
@@ -261,9 +250,7 @@ void desenho_mao(const Carta cartas[], int quantidade) {
 
 void desenho_mao_versos(int quantidade) {
     if (quantidade > MAX_CARTAS_MAO) quantidade = MAX_CARTAS_MAO;
-    for (int i = 0; i < quantidade; i++) {
-        recurso_desenhar(REC_UI_VERSO_CARTA, area_na_mao(i, quantidade), 0, WHITE);
-    }
+    for (int i = 0; i < quantidade; i++) cartas_mesa_verso_2d(area_na_mao(i, quantidade));
 }
 
 int desenho_mao_carta_sob(int quantidade, Vector2 mouse) {
@@ -274,33 +261,6 @@ int desenho_mao_carta_sob(int quantidade, Vector2 mouse) {
         if (CheckCollisionPointRec(mouse, area)) return i;
     }
     return -1;
-}
-
-void desenho_vira(Carta vira) {
-    Font fonte = recurso_fonte(FONTE_TEXTO);
-    float altura = DESENHO_VIRA_LARGURA * DESENHO_CARTA_PROPORCAO;
-    Rectangle area = { DESENHO_VIRA_CENTRO.x - DESENHO_VIRA_LARGURA * 0.5f,
-                       DESENHO_VIRA_CENTRO.y - altura * 0.5f,
-                       DESENHO_VIRA_LARGURA, altura };
-    Vector2 medida = MeasureTextEx(fonte, "VIRA", 30.0f, 1.0f);
-
-    desenho_carta_face(vira, area);
-    DrawTextEx(fonte, "VIRA",
-               (Vector2){ DESENHO_VIRA_CENTRO.x - medida.x * 0.5f, area.y + altura + 8.0f },
-               30.0f, 1.0f, RAYWHITE);
-}
-
-void desenho_monte(void) {
-    Vector2 tamanho = { DESENHO_VIRA_LARGURA, DESENHO_VIRA_LARGURA * DESENHO_CARTA_PROPORCAO };
-
-    /* Cada camada um pouco para cima e para a esquerda: parece uma pilha
-       vista de cima, sem precisar de imagem de monte. */
-    for (int i = 0; i < DESENHO_MONTE_CAMADAS; i++) {
-        float d = (float)(DESENHO_MONTE_CAMADAS - 1 - i) * 3.0f;
-        recurso_desenhar_girado(REC_UI_VERSO_CARTA,
-                                (Vector2){ DESENHO_MONTE_CENTRO.x + d, DESENHO_MONTE_CENTRO.y + d },
-                                tamanho, 0.0f, WHITE);
-    }
 }
 
 Rectangle desenho_area_mao(int quantidade) {
@@ -315,51 +275,4 @@ Rectangle desenho_area_mao(int quantidade) {
        em qualquer momento da animacao. */
     return (Rectangle){ esquerda, DESENHO_MAO_TOPO - DESENHO_MAO_ELEVACAO,
                         direita - esquerda, DESENHO_MAO_ELEVACAO + altura };
-}
-
-Rectangle desenho_area_vira_e_monte(void) {
-    float altura = DESENHO_VIRA_LARGURA * DESENHO_CARTA_PROPORCAO;
-    float esquerda = DESENHO_VIRA_CENTRO.x - DESENHO_VIRA_LARGURA * 0.5f;
-    /* O monte se espalha ate (camadas-1)*3 px para a direita e para baixo. */
-    float extra = (DESENHO_MONTE_CAMADAS - 1) * 3.0f;
-    float direita = DESENHO_MONTE_CENTRO.x + DESENHO_VIRA_LARGURA * 0.5f + extra;
-
-    /* Inclui o rotulo "VIRA" embaixo da carta (uns 40 px). */
-    return (Rectangle){ esquerda, DESENHO_VIRA_CENTRO.y - altura * 0.5f,
-                        direita - esquerda, altura + extra + 40.0f };
-}
-
-Rectangle desenho_area_versos_frente(void) {
-    /* Carta de 80x120 inclinada ate 9 graus: meia altura 60*cos9 + 40*sin9
-       (66) e meia largura do leque 0,55*80 + 66 (110). */
-    Vector2 c = DESENHO_VERSOS_FRENTE_CENTRO;
-    return (Rectangle){ c.x - 110.0f, c.y - 66.0f, 220.0f, 132.0f };
-}
-
-Rectangle desenho_area_versos_lado(Vector2 c) {
-    /* Leque girado 90 graus: as cartas ficam deitadas (120 x 80) e se
-       espalham na vertical (+-44), inclinadas ate 9 graus. Meia largura
-       60*cos9 + 40*sin9 (66); meia altura 44 + 40*cos9 + 60*sin9 (93). */
-    return (Rectangle){ c.x - 66.0f, c.y - 93.0f, 132.0f, 186.0f };
-}
-
-/* Leque de versos: cada carta um pouco deslocada e inclinada em relacao ao
-   centro, e o leque inteiro girado para o lado de quem segura. */
-static void desenhar_leque(int quantidade, Vector2 centro, float grausLeque) {
-    Vector2 tamanho = { DESENHO_VERSO_LARGURA, DESENHO_VERSO_LARGURA * DESENHO_CARTA_PROPORCAO };
-    float rad = grausLeque * DEG2RAD;
-
-    for (int i = 0; i < quantidade; i++) {
-        float posicao = (float)i - (quantidade - 1) * 0.5f;   /* -1, 0, +1 */
-        float desloc = posicao * DESENHO_VERSO_LARGURA * 0.55f;
-        /* Desloca ao longo do eixo do leque ja girado. */
-        Vector2 c = { centro.x + desloc * cosf(rad), centro.y + desloc * sinf(rad) };
-        recurso_desenhar_girado(REC_UI_VERSO_CARTA, c, tamanho, grausLeque + posicao * 9.0f, WHITE);
-    }
-}
-
-void desenho_versos_dos_outros(int qtdDireita, int qtdFrente, int qtdEsquerda) {
-    desenhar_leque(qtdFrente, DESENHO_VERSOS_FRENTE_CENTRO, DESENHO_VERSOS_FRENTE_GRAUS);
-    desenhar_leque(qtdEsquerda, DESENHO_VERSOS_ESQUERDA_CENTRO, DESENHO_VERSOS_ESQUERDA_GRAUS);
-    desenhar_leque(qtdDireita, DESENHO_VERSOS_DIREITA_CENTRO, DESENHO_VERSOS_DIREITA_GRAUS);
 }

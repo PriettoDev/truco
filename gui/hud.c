@@ -5,6 +5,7 @@
 #include "rodada.h"          /* EMPATE e INDEFINIDO */
 #include "desenho_cartas.h"
 #include "recursos.h"
+#include "rlgl.h"   /* escala dos paineis (desenhados no tamanho de referencia) */
 
 #define HUD_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes */
 
@@ -80,8 +81,7 @@ static void desenhar_vale_pedido(const HudDados *d, float meio, Rectangle chip) 
     DrawTextEx(titulo, depois, (Vector2){ x, y }, tam, 1.0f, COR_PAINEL);
 }
 
-static void desenhar_placar(const HudDados *d, int assentoVisto) {
-    Rectangle r = HUD_PLACAR;
+static void desenhar_placar_base(const HudDados *d, int assentoVisto, Rectangle r) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
     int duplaNos = assentoVisto % 2;          /* numeracao interna 0/1 */
@@ -132,8 +132,7 @@ static void manilhas_em_ordem(Carta vira, Carta saida[4]) {
     }
 }
 
-static void desenhar_cartas_fortes(const HudDados *d) {
-    Rectangle r = HUD_CARTAS_FORTES;
+static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     Font texto = recurso_fonte(FONTE_TEXTO);
     const float largura = 62.0f, altura = largura * DESENHO_CARTA_PROPORCAO, passo = 74.0f;
     float y = r.y + 64.0f;
@@ -158,6 +157,30 @@ static void desenhar_cartas_fortes(const HudDados *d) {
     /* So caracteres carregados em recursos.c: uma seta viraria "?". */
     texto_centro(texto, "da mais forte à mais fraca", x + (3 * passo + largura) * 0.5f,
                  y + altura + 8.0f, 22.0f, COR_TEXTO);
+}
+
+/* Os dois paineis sao desenhados no tamanho de referencia (onde os numeros
+   internos foram acertados) e uma matriz leva para o retangulo do layout:
+   trocar o tamanho no hud.h nao obriga a mexer em nenhum numero aqui. */
+#define PLACAR_REF        ((Vector2){ 400.0f, 146.0f })
+#define CARTAS_FORTES_REF ((Vector2){ 436.0f, 222.0f })
+
+static void comecar_escala(Rectangle r, Vector2 ref) {
+    rlPushMatrix();
+    rlTranslatef(r.x, r.y, 0.0f);
+    rlScalef(r.width / ref.x, r.height / ref.y, 1.0f);
+}
+
+static void desenhar_placar(const HudDados *d, int assentoVisto) {
+    comecar_escala(HUD_PLACAR, PLACAR_REF);
+    desenhar_placar_base(d, assentoVisto, (Rectangle){ 0, 0, PLACAR_REF.x, PLACAR_REF.y });
+    rlPopMatrix();
+}
+
+static void desenhar_cartas_fortes(const HudDados *d) {
+    comecar_escala(HUD_CARTAS_FORTES, CARTAS_FORTES_REF);
+    desenhar_cartas_fortes_base(d, (Rectangle){ 0, 0, CARTAS_FORTES_REF.x, CARTAS_FORTES_REF.y });
+    rlPopMatrix();
 }
 
 /* ---------------------------------------------------------------- botoes */

@@ -83,6 +83,39 @@ static void desenhar_tabuas(float giro) {
     }
 }
 
+/* Centro com identidade: anel duplo marcado na madeira no limite da zona
+   central, com quatro losangos incrustados nas direcoes dos assentos.
+   Discreto (a arte troca depois) e preso a mesa: gira com a camera. */
+static void desenhar_anel_central(float giro) {
+    const float raios[2] = { ZONA_CENTRAL_RAIO, ZONA_CENTRAL_RAIO * 0.93f };
+    for (int k = 0; k < 2; k++) {
+        Vector2 anterior = { 0 };
+        for (int i = 0; i <= SEGMENTOS; i++) {
+            float a = (float)i / SEGMENTOS * 2.0f * PI;
+            Vector2 p = layout_projetar((Vector3){ raios[k] * cosf(a), 0.0f, raios[k] * sinf(a) }, giro, NULL);
+            if (i > 0) DrawLineEx(anterior, p, k == 0 ? 3.0f : 1.5f, Fade(TEMA_MADEIRA_LATERAL, k == 0 ? 0.55f : 0.35f));
+            anterior = p;
+        }
+    }
+    for (int s = 0; s < 4; s++) {
+        /* losango achatado pela perspectiva: 4 pontos do mundo projetados */
+        float r = ZONA_CENTRAL_RAIO * 0.965f, t = 0.022f;
+        Vector3 c = layout_ponto_do_assento(s, (Vector2){ 0.0f, r });
+        Vector3 dir = layout_ponto_do_assento(s, (Vector2){ 0.0f, 1.0f });   /* unitario para fora */
+        Vector3 lado = layout_ponto_do_assento(s, (Vector2){ 1.0f, 0.0f });
+        Vector2 p[4] = {
+            layout_projetar((Vector3){ c.x + dir.x * t * 1.6f, 0, c.z + dir.z * t * 1.6f }, giro, NULL),
+            layout_projetar((Vector3){ c.x + lado.x * t, 0, c.z + lado.z * t }, giro, NULL),
+            layout_projetar((Vector3){ c.x - dir.x * t * 1.6f, 0, c.z - dir.z * t * 1.6f }, giro, NULL),
+            layout_projetar((Vector3){ c.x - lado.x * t, 0, c.z - lado.z * t }, giro, NULL),
+        };
+        rlBegin(RL_TRIANGLES);
+        vertice(p[0], TEMA_MADEIRA_FRISO); vertice(p[1], TEMA_MADEIRA_FRISO); vertice(p[2], TEMA_MADEIRA_FRISO);
+        vertice(p[0], TEMA_MADEIRA_FRISO); vertice(p[2], TEMA_MADEIRA_FRISO); vertice(p[3], TEMA_MADEIRA_FRISO);
+        rlEnd();
+    }
+}
+
 static void desenhar_mesa_procedural(float giro) {
     static Vector2 topo[SEGMENTOS + 1], meio[SEGMENTOS + 1], base[SEGMENTOS + 1], sombra[SEGMENTOS + 1];
     Vector2 centro = layout_projetar((Vector3){ 0, 0, 0 }, giro, NULL);
@@ -115,6 +148,10 @@ static void desenhar_mesa_procedural(float giro) {
     rlEnableBackfaceCulling();
 
     desenhar_tabuas(giro);
+    rlDisableBackfaceCulling();
+    desenhar_anel_central(giro);
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
 
     /* Friso de luz na quina do tampo. */
     for (int i = 0; i < SEGMENTOS; i++) DrawLineEx(topo[i], topo[i + 1], 3.0f, TEMA_MADEIRA_FRISO);

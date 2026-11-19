@@ -11,10 +11,10 @@
  */
 #include "raylib.h"
 
-/* Plaquinha "Rodada:" a esquerda da cruz, longe dos rostos, da mao e das
-   cartas jogadas (conferencia.c confere). Na resposta ao truco, o mesmo
-   lugar lembra quem pediu e o que. */
-#define TELAS_RESULTADO_RODADA ((Rectangle){ 440, 630, 310, 140 })
+/* Plaquinha "Rodada:" no canto de baixo a esquerda, fora da zona central,
+   dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
+   mesmo lugar lembra quem pediu e o que. */
+#define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
 
 /* Resultado da rodada ja convertido para quem esta vendo. */
 typedef enum { RODADA_NOS, RODADA_ELES, RODADA_EMPATE } ResultadoVisto;

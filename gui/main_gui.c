@@ -16,6 +16,7 @@
 #include "recursos.h"
 #include "fundo_mesa.h"
 #include "layout_mesa.h"
+#include "cartas_mesa.h"
 #include "desenho_cartas.h"
 #include "hud.h"
 #include "conferencia.h"
@@ -93,7 +94,13 @@ static void tratar_entrada(float dt) {
         } else if (clique && sob >= 0 && partida_jogar_carta(&partida, sob)) {
             /* O voo parte do lugar da carta na mao ANTES de ela sair (qtd
                e sob ainda sao de antes da jogada). */
-            desenho_voo_iniciar(partida.naMesa[partida.qtdNaMesa - 1].carta, sob, qtd, LADO_EU);
+            /* O voo termina exatamente onde a mesa vai desenhar a carta. */
+            const CartaNaMesa *jogada = &partida.naMesa[partida.qtdNaMesa - 1];
+            float giro = layout_angulo_do_assento(jogada->assento), largura, graus;
+            Vector2 destino;
+            cartas_mesa_destino(jogada->assento, cartas_mesa_pouso_padrao(jogada->carta, jogada->assento), giro,
+                                &destino, &largura, &graus);
+            desenho_voo_iniciar(jogada->carta, sob, qtd, destino, largura, graus);
             desenho_mao_retirar(sob, qtd);
         }
         break;
@@ -152,17 +159,29 @@ static void desenhar_mesa(void) {
        a direita e o proximo assento, a frente o parceiro, a esquerda o
        anterior (CLAUDE.md). */
     fundo_mesa_desenhar(layout_angulo_do_assento(visto));
-    desenho_versos_dos_outros(j[(visto + 1) % 4].qtdCartas, j[(visto + 2) % 4].qtdCartas,
-                              j[(visto + 3) % 4].qtdCartas);
-    desenho_monte();
-    desenho_vira(partida.mesa.vira);
 
-    /* Cada carta fica do lado de quem a jogou, visto por quem esta na vez:
-       quando a camera troca de jogador, a cruz gira junto. Durante o voo a
-       ultima carta ainda nao chegou: ela e desenhada pelo voo, por cima. */
-    for (int i = 0; i < partida.qtdNaMesa - (voando ? 1 : 0); i++) {
-        LadoDaMesa lado = (LadoDaMesa)((partida.naMesa[i].assento - visto + 4) % 4);
-        desenho_carta_jogada(partida.naMesa[i].carta, lado, realce_da_carta(i), intensidade);
+    /* Cartas da mesa em perspectiva (leques, monte, vira e jogadas), do
+       fundo para a frente. Cada jogada fica no lado de quem a jogou e gira
+       com a camera. Durante o voo a ultima ainda nao chegou: ela e
+       desenhada pelo voo, por cima. */
+    {
+        CartaJogadaTela jogadas[TOTAL_CARTAS];
+        MesaTela m = { 0 };
+        for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
+        m.visto = visto;
+        m.vira = partida.mesa.vira;
+        m.temVira = 1;
+        m.qtdMonte = 4;
+        m.qtdJogadas = partida.qtdNaMesa - (voando ? 1 : 0);
+        for (int i = 0; i < m.qtdJogadas; i++) {
+            jogadas[i].carta = partida.naMesa[i].carta;
+            jogadas[i].assento = partida.naMesa[i].assento;
+            jogadas[i].pouso = cartas_mesa_pouso_padrao(jogadas[i].carta, jogadas[i].assento);
+            jogadas[i].realce = realce_da_carta(i);
+        }
+        m.jogadas = jogadas;
+        m.intensidadeRealce = intensidade;
+        cartas_mesa_desenhar(&m, layout_angulo_do_assento(visto));
     }
 
     /* Camada 5. Privacidade: so quem esta na vez ve a propria mao; nas
@@ -275,6 +294,7 @@ int main(int argc, char **argv) {
 
     tela_iniciar();
     recursos_carregar();
+    cartas_mesa_iniciar();   /* atlas das 40 faces e do verso */
     conferir_posicoes();
     partida_iniciar(&partida);
     placar_de_teste(argc, argv);   /* PROVISORIO */
@@ -302,6 +322,7 @@ int main(int argc, char **argv) {
         tela_terminar_desenho();
     }
 
+    cartas_mesa_encerrar();
     recursos_descarregar();
     tela_encerrar();
     CloseWindow();

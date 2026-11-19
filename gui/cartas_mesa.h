@@ -1,0 +1,67 @@
+#ifndef CARTAS_MESA_H
+#define CARTAS_MESA_H
+
+/*
+ * cartas_mesa.h - cartas desenhadas NO PLANO DA MESA, em perspectiva pela
+ * camera virtual (layout_mesa.h): leques dos outros 3, monte, vira e cartas
+ * jogadas. A mao de quem joga continua 2D (desenho_cartas.h).
+ *
+ * Como, sem shader: no inicio um atlas recebe as 40 faces e o verso (com as
+ * mesmas funcoes de desenho_cartas.c). Cada carta na mesa e um quadrilatero
+ * do mundo projetado na tela e desenhado como uma grade de 3x4 pedacos com
+ * a textura do atlas. A grade e o que evita a "dobra" na diagonal: sem
+ * correcao de perspectiva, um quadrilatero inteiro entortaria a textura.
+ */
+#include "raylib.h"
+#include "carta.h"
+#include "desenho_cartas.h"   /* RealceCarta */
+
+/* Uma carta jogada, como a tela precisa: de quem e e como pousou. */
+typedef struct {
+    Carta carta;
+    int assento;
+    float pouso;           /* graus: angulo pequeno do pouso, em volta do centro dela */
+    RealceCarta realce;
+} CartaJogadaTela;
+
+/* Tudo o que a mesa mostra num quadro. */
+typedef struct {
+    int qtdCartas[4];      /* cartas na mao de cada assento */
+    int visto;             /* de quem e a camera: o leque dele nao aparece (a mao e 2D) */
+    Carta vira;
+    int temVira;           /* 0 antes da distribuicao */
+    int qtdMonte;          /* camadas de verso no monte (0 = sem monte) */
+    const CartaJogadaTela *jogadas;
+    int qtdJogadas;
+    float intensidadeRealce;
+} MesaTela;
+
+/* Monta o atlas (chamar depois de recursos_carregar e antes do laco). */
+void cartas_mesa_iniciar(void);
+void cartas_mesa_encerrar(void);
+
+/* Desenha a mesa inteira do fundo para a frente: leque da frente, monte e
+   vira, leques laterais e as cartas jogadas. giro = angulo da camera. */
+void cartas_mesa_desenhar(const MesaTela *m, float giro);
+
+/* Onde a carta jogada por um assento pousa, na tela: centro, largura
+   aparente e angulo (graus) do lado de cima. Fim do voo. */
+void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, float *largura, float *graus);
+
+/* Areas da tela (conferencia de sobreposicao). */
+Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro);
+Rectangle cartas_mesa_area_monte_e_vira(float giro);
+
+/* Angulo de pouso estavel para uma carta (pseudo-acaso pela carta e pelo
+   assento): ate o voo novo sortear um de verdade ao pousar. */
+float cartas_mesa_pouso_padrao(Carta carta, int assento);
+
+/* Verso em 2D (mao em versos, distribuicao), tirado do atlas. O verso
+   procedural usa recorte (scissor), que so vale sem a camera 2D da tela:
+   por isso ele e desenhado uma vez no atlas e reaproveitado daqui. */
+void cartas_mesa_verso_2d(Rectangle destino);
+
+/* Para o zoom das capturas: o atlas inteiro (ja com mipmaps). */
+Texture2D cartas_mesa_atlas(void);
+
+#endif
