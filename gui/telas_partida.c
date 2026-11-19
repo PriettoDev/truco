@@ -3,7 +3,7 @@
 #include "telas_partida.h"
 #include "tela.h"
 #include "recursos.h"
-#include "cena.h"
+#include "retrato.h"
 #include "hud.h"   /* cores de Nos/Eles/Empate, iguais as do placar */
 
 static const Color COR_COBERTURA = {  18,  14,  12, 246 };   /* quase opaca: nada da mesa vaza */
@@ -29,20 +29,12 @@ static void texto_centro(Font fonte, const char *texto, float y, float tamanho, 
     texto_em(fonte, texto, TELA_LARGURA * 0.5f, y, tamanho, cor);
 }
 
-/* Encaixa a imagem na caixa sem deformar, apoiada embaixo (como na cena). */
-static Rectangle caber(Rectangle caixa, Vector2 tamanho) {
-    float escala;
-    if (tamanho.x <= 0 || tamanho.y <= 0) return caixa;
-    escala = caixa.width / tamanho.x;
-    if (tamanho.y * escala > caixa.height) escala = caixa.height / tamanho.y;
-    return (Rectangle){ caixa.x + (caixa.width - tamanho.x * escala) * 0.5f,
-                        caixa.y + caixa.height - tamanho.y * escala,
-                        tamanho.x * escala, tamanho.y * escala };
-}
-
-static void personagem_de_frente(int assento, Rectangle caixa) {
-    RecursoId id = recurso_personagem(cena_personagem_do_assento(assento), VISTA_FRENTE, EXPRESSAO_NEUTRO);
-    recurso_desenhar(id, caber(caixa, recurso_tamanho(id)), 0, WHITE);
+/* Sem corpos na mesa: as telas mostram o retrato grande, com anel na cor
+   da dupla, no meio da caixa que antes era do personagem. */
+static void personagem_de_frente(int assento, const char *nome, Rectangle caixa) {
+    float raio = (caixa.width < caixa.height ? caixa.width : caixa.height) * 0.42f;
+    retrato_desenhar(assento, nome, (Vector2){ caixa.x + caixa.width * 0.5f, caixa.y + caixa.height * 0.55f },
+                     raio, raio * 0.07f);
 }
 
 /* O convite para clicar acende junto com o fim da trava: enquanto esta
@@ -57,9 +49,8 @@ void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
     Font texto = recurso_fonte(FONTE_TEXTO);
 
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
-    /* Vista de frente: na cobertura o jogador "olha" para quem vai pegar o
-       computador, como o parceiro na mesa. */
-    personagem_de_frente(assento, COBERTURA_PERSONAGEM);
+    /* O retrato grande diz de longe de quem e a vez, antes do nome. */
+    personagem_de_frente(assento, nome, COBERTURA_PERSONAGEM);
     texto_centro(texto, "VEZ DE", 670.0f, 40.0f, COR_MOLDURA);
     texto_centro(titulo, nome, 714.0f, 110.0f, COR_TEXTO);
     texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 880.0f, 46.0f,
@@ -117,15 +108,16 @@ void telas_fim_mao(const char *duplaVencedora, const char *duplaCorreu, int pont
                  Fade(COR_MOLDURA, convite(tempo, trava)));
 }
 
-void telas_fim_partida(int assentoA, int assentoB, const char *duplaVencedora,
+void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
+                       const char *duplaVencedora,
                        int pontosVencedora, int pontosPerdedora, float tempo, float trava) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
 
     /* Opaca como a cobertura: a partida acabou, a mesa nao interessa mais. */
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
-    personagem_de_frente(assentoA, FIM_PERSONAGEM_A);
-    personagem_de_frente(assentoB, FIM_PERSONAGEM_B);
+    personagem_de_frente(assentoA, nomeA, FIM_PERSONAGEM_A);
+    personagem_de_frente(assentoB, nomeB, FIM_PERSONAGEM_B);
 
     texto_centro(texto, "FIM DE PARTIDA", 580.0f, 44.0f, COR_MOLDURA);
     texto_centro(titulo, duplaVencedora, 632.0f, 100.0f, COR_TEXTO);
@@ -169,7 +161,7 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
     Font texto = recurso_fonte(FONTE_TEXTO);
 
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
-    personagem_de_frente(assentoResponde, (Rectangle){ 760, 60, 400, 460 });
+    personagem_de_frente(assentoResponde, nomeResponde, (Rectangle){ 760, 60, 400, 460 });
     texto_centro(titulo, TextFormat("%s pediu %s!", nomePediu, nomeValor), 540.0f, 64.0f, COR_TRUCO);
     texto_centro(texto, "VEZ DE", 650.0f, 40.0f, COR_MOLDURA);
     texto_centro(titulo, nomeResponde, 694.0f, 110.0f, COR_TEXTO);

@@ -37,29 +37,40 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 
 ## Arquitetura da tela
 - Resolução lógica 1920x1080, desenhada em RenderTexture e ajustada à janela.
-- Camadas, de trás para a frente: fundo (panorama com paralaxe), objetos vivos
-  do bar, personagens (3 imagens cada: neutro, piscando, falando; respiração e
-  piscada feitas por código), mesa, mão do jogador, interface.
+- Layout de MESA com câmera fixa (referência: UNO), decisão definitiva: sem
+  corpos, sem personagens em cena e sem painéis do bar. Os jogadores aparecem
+  só como retrato pequeno; a vida do jogo vem das cartas e dos efeitos. A
+  branch experimento/personagens-3d (modelos 3D) ficou só como cópia.
+- Objetivo: template 100% em código. Toda imagem tem lugar, tamanho e nome
+  definidos (gui/tema.h, assets/LEIAME.md) e um substituto procedural; sem
+  nenhum arquivo de arte o jogo tem que ficar apresentável.
+- gui/tema.h: cores, tamanhos e nomes de imagem num lugar só.
+- gui/layout_mesa.h: câmera virtual e slots. O tampo é o plano Y = 0, raio 1,
+  centro na origem; o assento s fica no ângulo s·90° (0 em +Z). A câmera só
+  gira em volta do centro (giro = ângulo do assento de quem vê). Slots do
+  assento (leque, carta jogada, crachá) presos à mesa; slots da câmera
+  (monte, vira) presos à tela. Tudo que é desenhado na mesa sai daí.
+- gui/fundo_mesa.c: assets/fundo/mesa_boteco.png ou, sem ela, a mesa em
+  código (a elipse é a projeção do círculo do tampo pela mesma câmera). Os
+  degradês usam triângulos com cor por vértice; ao desligar o descarte de
+  faces, esvaziar o lote (rlDrawRenderBatchActive) antes de religar.
+- Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo
+  real; em partida_gui.c só entram eventos e os nomes dos jogadores.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de
   quem joga; os outros 3 aparecem à esquerda, à frente (parceiro) e à direita.
   Entre as vezes, uma tela cobre as cartas.
 - Assentos (sentido anti-horário): vista do assento A: direita = (A+1)%4,
-  frente = (A+2)%4 (parceiro), esquerda = (A+3)%4. O jogador do assento s usa
-  o personagem p(s+1).
-- Nomes dos jogadores (gui/partida_gui.c): assento 0 Seu Bigode, 1 Dona
+  frente = (A+2)%4 (parceiro), esquerda = (A+3)%4. O retrato do assento s é
+  assets/retratos/p(s+1)_neutro.png; sem ele, círculo na cor da dupla com a
+  inicial do nome.
+- Duplas na tela: dupla A = assentos 0 e 2 (interna 0), dupla B = 1 e 3
+  (interna 1), com cores fixas em tema.h.
+- Nomes padrão (gui/partida_gui.c): assento 0 Seu Bigode, 1 Dona
   Marlene, 2 Tonhão, 3 Kiko. Duplas: Seu Bigode e Tonhão (interna 0) x
   Dona Marlene e Kiko (interna 1).
-- Personagens: 6 imagens cada (vista frente/lado × neutro/piscando/falando).
-  O parceiro (frente) usa a vista "frente"; os laterais usam "lado". A arte
-  "lado" olha para a DIREITA: na esquerda da tela é usada como está, na
-  direita é espelhada. A constante CENA_ARTE_LADO_OLHA_PARA_DIREITA em
-  gui/cena.h inverte isso numa linha.
-- Painéis do bar (lousa, tv, mural, caderneta) são clicáveis: nenhum pode
-  ficar atrás de personagem nem da mesa. cena_conferir_posicoes() avisa no
-  terminal se um ajuste em gui/cena.h quebrar isso. Posições finais vêm com
-  a arte.
 - Recursos carregados por nome fixo em assets/. Se um arquivo não existir,
-  desenhar um retângulo colorido com o nome dele, sem travar.
+  usar o substituto procedural (ou, para quem ainda não tem um, um
+  retângulo colorido com o nome dele), sem travar.
 - Texturas com no máximo 4096 px de lado.
 - Tela cheia: no macOS o F11 maximiza/restaura (a tela cheia da raylib perde o
   Retina); a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F. PENDENTE:

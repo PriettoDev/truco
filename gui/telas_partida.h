@@ -49,7 +49,8 @@ void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
 
 /* Fim de partida: os dois vencedores de frente, o nome da dupla e o placar
    final. assentoA/assentoB sao os assentos da dupla vencedora. */
-void telas_fim_partida(int assentoA, int assentoB, const char *duplaVencedora,
+void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
+                       const char *duplaVencedora,
                        int pontosVencedora, int pontosPerdedora, float tempo, float trava);
 
 #endif

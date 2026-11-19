@@ -1,39 +1,37 @@
 # Recursos do Truco no Bar do Pato
 
-O jogo procura cada arquivo pelo nome exato abaixo. Se um arquivo faltar,
-aparece um retângulo colorido com o nome dele no lugar, e o terminal avisa.
-Basta salvar o arquivo com o nome certo para ele aparecer no jogo.
+O jogo procura cada arquivo pelo nome exato abaixo e o terminal avisa
+quando um falta. Basta salvar o arquivo com o nome certo para ele aparecer
+no jogo.
 
 Regras: PNG com transparência; no máximo 4096 px de lado (acima disso o
 arquivo é recusado e o terminal avisa).
 
+Todas as imagens são opcionais: sem o arquivo, o jogo desenha um substituto
+em código (mesa de madeira, retrato com a inicial, verso desenhado, letreiro
+em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
+
 ## fundo/
-- `bar_panorama.png`: panorama do bar, mais largo que 16:9. O jogo ajusta
-  pela altura; a largura que sobra serve para a paralaxe. Já deve trazer
-  pintados a lousa, a TV, o mural e a caderneta.
-- `mesa.png`: tampo da mesa.
+| Arquivo | Tamanho | O que é |
+|---|---|---|
+| `mesa_boteco.png` | 1920 x 1080 | Fundo parado: a mesa redonda vista pela câmera do jogo (assento 0), com o ambiente do boteco em volta. Use o gabarito (`make -C gui gabarito`) como guia de onde ficam a mesa, os leques, o monte, a vira, as cartas jogadas, o placar e a mão. |
 
-## personagens/ (N = 1 a 4)
-Seis imagens por personagem, todas do mesmo tamanho:
-- `pN_frente_neutro.png`, `pN_frente_piscando.png`, `pN_frente_falando.png`:
-  vista de frente (usada para o parceiro, sentado à frente).
-- `pN_lado_neutro.png`, `pN_lado_piscando.png`, `pN_lado_falando.png`:
-  perfil olhando para a DIREITA. Na posição esquerda da tela a imagem é usada
-  como está (já olha para a mesa); na posição direita o jogo espelha. Se a
-  arte vier virada para o outro lado, basta inverter uma constante em
-  `gui/cena.h` (`CENA_ARTE_LADO_OLHA_PARA_DIREITA`).
-
-## paineis/
-Áreas sobre objetos já pintados no panorama:
-- `lousa.png` (placar), `tv_var.png` (VAR), `mural.png` (ranking),
-  `caderneta.png`.
+## retratos/
+| Arquivo | Tamanho | O que é |
+|---|---|---|
+| `p1_neutro.png` … `p4_neutro.png` | 256 x 256 | Rosto de cada jogador, recortado em círculo com fundo transparente. O retrato é do ASSENTO: `pN` é o assento N-1 (p1 = assento 0). Aparece no placar, nos crachás, na tela de preparo e nos troféus. |
 
 ## ui/
-- `logo.png`
-- `verso_carta.png`: só o verso. As faces das cartas são desenhadas pelo jogo.
+| Arquivo | Tamanho | O que é |
+|---|---|---|
+| `logo.png` | 1200 x 400 | Título na tela inicial. |
+| `verso_carta.png` | 200 x 300 | Só o verso. As faces das cartas são desenhadas pelo jogo. |
+| `grito_truco.png`, `grito_seis.png`, `grito_nove.png`, `grito_doze.png` | 1000 x 360 | Letreiro do pedido, com fundo transparente. |
+
 - `fonte_titulo.ttf`, `fonte_texto.ttf`: precisam ter os acentos do
   português (á, ã, ç, ê, ó...) e — … “ ”.
-- `fonte_naipes.ttf`: precisa ter os símbolos ♦ ♠ ♥ ♣.
+- `fonte_naipes.ttf`: precisa ter os símbolos ♦ ♠ ♥ ♣ e a seta → (usada
+  no "VALE 1 → 3?").
   Se uma fonte faltar, o jogo usa a fonte padrão da raylib.
 
 Fontes provisórias (livres, licença ao lado de cada uma):

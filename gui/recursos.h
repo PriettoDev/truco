@@ -11,28 +11,24 @@
  */
 #include "raylib.h"
 
-/* A ordem dos personagens permite calcular o id (ver recurso_personagem):
-   6 imagens por personagem, primeiro as 3 de frente, depois as 3 de lado. */
+/* Os nomes dos arquivos e o tamanho de cada um ficam em tema.h. Os 4
+   retratos e os 4 gritos estao em sequencia para o id ser calculado. */
 typedef enum {
-    REC_FUNDO_PANORAMA,
     REC_FUNDO_MESA,
 
-    REC_PERSONAGENS_INICIO,                         /* p1_frente_neutro */
-    REC_PERSONAGENS_FIM = REC_PERSONAGENS_INICIO + 4 * 6 - 1,
-
-    REC_PAINEL_LOUSA,
-    REC_PAINEL_TV_VAR,
-    REC_PAINEL_MURAL,
-    REC_PAINEL_CADERNETA,
+    REC_RETRATO_1,
+    REC_RETRATO_4 = REC_RETRATO_1 + 3,
 
     REC_UI_LOGO,
     REC_UI_VERSO_CARTA,
 
+    REC_GRITO_TRUCO,
+    REC_GRITO_SEIS,
+    REC_GRITO_NOVE,
+    REC_GRITO_DOZE,
+
     REC_TOTAL
 } RecursoId;
-
-typedef enum { VISTA_FRENTE, VISTA_LADO } Vista;
-typedef enum { EXPRESSAO_NEUTRO, EXPRESSAO_PISCANDO, EXPRESSAO_FALANDO } Expressao;
 
 typedef enum {
     FONTE_TITULO,
@@ -46,8 +42,8 @@ typedef enum {
 void recursos_carregar(void);
 void recursos_descarregar(void);
 
-/* personagem: 1 a 4 (o jogador do assento s usa o personagem s+1). */
-RecursoId recurso_personagem(int personagem, Vista vista, Expressao expressao);
+/* Retrato do assento (0 a 3): o do assento s e o arquivo p(s+1). */
+RecursoId recurso_retrato(int assento);
 
 int recurso_existe(RecursoId id);
 const char *recurso_nome(RecursoId id);
@@ -57,8 +53,9 @@ const char *recurso_nome(RecursoId id);
 Vector2 recurso_tamanho(RecursoId id);
 
 /* Desenha a imagem esticada no retangulo (coordenadas logicas). espelhado=1
-   inverte na horizontal (personagem de lado na posicao direita). Sem o
-   arquivo, desenha o marcador provisorio no mesmo retangulo. */
+   inverte na horizontal. Sem o arquivo, desenha o marcador provisorio no
+   mesmo retangulo (quem tem substituto procedural testa recurso_existe
+   antes e nem chega aqui). */
 void recurso_desenhar(RecursoId id, Rectangle destino, int espelhado, Color tinta);
 
 /* Mesma ideia, girada em graus em torno do centro (versos em leque, cartas

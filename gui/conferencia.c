@@ -1,5 +1,4 @@
 #include "conferencia.h"
-#include "cena.h"
 #include "desenho_cartas.h"
 #include "hud.h"
 #include "telas_partida.h"
@@ -29,20 +28,6 @@ static int cruzar(const Area quem[], int qtdQuem, const Area contra[], int qtdCo
 }
 
 int conferir_posicoes(void) {
-    const Area paineis[] = {
-        { CENA_PAINEL_LOUSA, "painel lousa" },
-        { CENA_PAINEL_MURAL, "painel mural" },
-        { CENA_PAINEL_TV_VAR, "painel tv_var" },
-        { CENA_PAINEL_CADERNETA, "painel caderneta" },
-    };
-    /* A caixa inteira do personagem, e nao so a imagem: a arte pode ocupar
-       a caixa toda, e o painel tem que continuar clicavel. */
-    const Area corposEMesa[] = {
-        { CENA_PERSONAGEM_ESQUERDA, "personagem da esquerda" },
-        { CENA_PERSONAGEM_FRENTE, "personagem da frente" },
-        { CENA_PERSONAGEM_DIREITA, "personagem da direita" },
-        { CENA_MESA, "mesa" },
-    };
     const Area hud[] = {
         { HUD_PLACAR, "HUD placar" },
         { HUD_CARTAS_FORTES, "HUD cartas mais fortes" },
@@ -59,13 +44,6 @@ int conferir_posicoes(void) {
         { desenho_area_cartas_jogadas(), "cartas jogadas" },
         { desenho_area_versos_lado(DESENHO_VERSOS_ESQUERDA_CENTRO), "versos da esquerda" },
         { desenho_area_versos_lado(DESENHO_VERSOS_DIREITA_CENTRO), "versos da direita" },
-        { CENA_ROSTO_ESQUERDA, "rosto da esquerda" },
-        { CENA_ROSTO_FRENTE, "rosto da frente" },
-        { CENA_ROSTO_DIREITA, "rosto da direita" },
-        { CENA_PAINEL_LOUSA, "painel lousa" },
-        { CENA_PAINEL_MURAL, "painel mural" },
-        { CENA_PAINEL_TV_VAR, "painel tv_var" },
-        { CENA_PAINEL_CADERNETA, "painel caderneta" },
     };
     /* As cartas jogadas tambem nao podem encostar na vira/monte nem nos versos
        do parceiro, que ficam logo acima. */
@@ -77,7 +55,6 @@ int conferir_posicoes(void) {
     };
     int achou = 0;
 
-    achou += cruzar(paineis, QTD(paineis), corposEMesa, QTD(corposEMesa), "fica atras do");
     achou += cruzar(hud, QTD(hud), protegidas, QTD(protegidas), "cobre");
     achou += cruzar(cruz, QTD(cruz), vizinhosDaCruz, QTD(vizinhosDaCruz), "encosta em");
     {   /* os versos da direita chegaram perto do monte quando abriram espaco

@@ -2,40 +2,26 @@
 #include <string.h>
 
 #include "recursos.h"
+#include "tema.h"
 
 #define LADO_MAXIMO_TEXTURA 4096   /* limite combinado; acima disso algumas
                                       placas de video antigas recusam a textura */
 #define TAMANHO_CAMINHO     512
 
-/* Gera os 6 nomes de um personagem na mesma ordem do enum Vista/Expressao. */
-#define NOMES_PERSONAGEM(N)                       \
-    "personagens/p" #N "_frente_neutro.png",      \
-    "personagens/p" #N "_frente_piscando.png",    \
-    "personagens/p" #N "_frente_falando.png",     \
-    "personagens/p" #N "_lado_neutro.png",        \
-    "personagens/p" #N "_lado_piscando.png",      \
-    "personagens/p" #N "_lado_falando.png"
-
-/* Caminhos relativos a assets/, na mesma ordem do enum RecursoId. */
+/* Caminhos relativos a assets/, na mesma ordem do enum RecursoId. Os nomes
+   em si moram em tema.h, junto com o tamanho de cada imagem. */
 static const char *nomes[REC_TOTAL] = {
-    "fundo/bar_panorama.png",
-    "fundo/mesa.png",
-    NOMES_PERSONAGEM(1),
-    NOMES_PERSONAGEM(2),
-    NOMES_PERSONAGEM(3),
-    NOMES_PERSONAGEM(4),
-    "paineis/lousa.png",
-    "paineis/tv_var.png",
-    "paineis/mural.png",
-    "paineis/caderneta.png",
-    "ui/logo.png",
-    "ui/verso_carta.png",
+    TEMA_IMG_FUNDO,
+    TEMA_IMG_RETRATO_1, TEMA_IMG_RETRATO_2, TEMA_IMG_RETRATO_3, TEMA_IMG_RETRATO_4,
+    TEMA_IMG_LOGO,
+    TEMA_IMG_VERSO,
+    TEMA_IMG_GRITO_TRUCO, TEMA_IMG_GRITO_SEIS, TEMA_IMG_GRITO_NOVE, TEMA_IMG_GRITO_DOZE,
 };
 
 static const char *nomesFontes[FONTE_TOTAL] = {
-    "ui/fonte_titulo.ttf",
-    "ui/fonte_texto.ttf",
-    "ui/fonte_naipes.ttf",
+    TEMA_FONTE_TITULO,
+    TEMA_FONTE_TEXTO,
+    TEMA_FONTE_NAIPES,
 };
 
 /* Tamanho em que cada fonte e gerada. Grande de proposito: reduzir uma letra
@@ -165,9 +151,9 @@ void recursos_descarregar(void) {
     }
 }
 
-RecursoId recurso_personagem(int personagem, Vista vista, Expressao expressao) {
-    if (personagem < 1 || personagem > 4) personagem = 1;   /* nunca sai da tabela */
-    return (RecursoId)(REC_PERSONAGENS_INICIO + (personagem - 1) * 6 + vista * 3 + expressao);
+RecursoId recurso_retrato(int assento) {
+    if (assento < 0 || assento > 3) assento = 0;   /* nunca sai da tabela */
+    return (RecursoId)(REC_RETRATO_1 + assento);
 }
 
 int recurso_existe(RecursoId id) {

@@ -14,7 +14,8 @@
 #include "raylib.h"
 #include "tela.h"
 #include "recursos.h"
-#include "cena.h"
+#include "fundo_mesa.h"
+#include "layout_mesa.h"
 #include "desenho_cartas.h"
 #include "hud.h"
 #include "conferencia.h"
@@ -147,10 +148,12 @@ static void desenhar_mesa(void) {
     int voando = (partida.estado == PARTIDA_CARTA_VOANDO);
     float intensidade = intensidade_do_realce();
 
-    cena_desenhar(visto);                        /* camadas 1 a 4 */
-    desenho_versos_dos_outros(j[cena_assento_na_posicao(visto, POSICAO_DIREITA)].qtdCartas,
-                              j[cena_assento_na_posicao(visto, POSICAO_FRENTE)].qtdCartas,
-                              j[cena_assento_na_posicao(visto, POSICAO_ESQUERDA)].qtdCartas);
+    /* Fundo: a mesa pela camera virtual de quem ve. Sentido anti-horario:
+       a direita e o proximo assento, a frente o parceiro, a esquerda o
+       anterior (CLAUDE.md). */
+    fundo_mesa_desenhar(layout_angulo_do_assento(visto));
+    desenho_versos_dos_outros(j[(visto + 1) % 4].qtdCartas, j[(visto + 2) % 4].qtdCartas,
+                              j[(visto + 3) % 4].qtdCartas);
     desenho_monte();
     desenho_vira(partida.mesa.vira);
 
@@ -223,7 +226,8 @@ static void desenhar_estado(void) {
     case PARTIDA_FIM_PARTIDA: {
         int d = partida.duplaVencedoraPartida;
         nomes_da_dupla(d, nomes, (int)sizeof nomes);
-        telas_fim_partida(d, d + 2, nomes, partida_pontos(&partida, d), partida_pontos(&partida, 1 - d),
+        telas_fim_partida(d, partida_nome(d), d + 2, partida_nome(d + 2), nomes,
+                          partida_pontos(&partida, d), partida_pontos(&partida, 1 - d),
                           partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
         break;
     }
