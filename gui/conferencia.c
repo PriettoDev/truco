@@ -96,31 +96,44 @@ static int conferir_centro(void) {
 
     for (int visto = 0; visto < 4; visto++) {
         float giro = layout_angulo_do_assento(visto);
-        Vector2 vira[4], monte[4], rotulo[4], mao[4];
+        Vector2 mao[4];
 
-        cartas_mesa_contorno_vira(giro, CARTAS_MESA_VIRA_PULSO, vira);
-        cartas_mesa_contorno_monte(giro, monte);
-        cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro), rotulo);
         cantos_do_retangulo(desenho_area_mao(3), mao);
-
-        /* O monte fica de proposito embaixo da vira (atravessado): so as
-           jogadas e a mao nao podem encostar nele. */
-        if (convexos_cruzam(mao, 4, vira, 4) || convexos_cruzam(mao, 4, monte, 4) ||
-            convexos_cruzam(mao, 4, rotulo, 4)) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre o centro da mesa (assento %d)", visto);
-            achou++;
+        for (int abre = 0; abre < 4; abre++) {
+            /* Monte e vira giram com quem abre a mao: os 4 casos, e o monte
+               com varias baguncas sorteadas. O monte fica de proposito
+               embaixo da vira: so as jogadas e a mao nao podem encostar. */
+            Vector2 vira[4];
+            cartas_mesa_contorno_vira(giro, abre, CARTAS_MESA_VIRA_PULSO, vira);
+            for (unsigned semente = 0; semente < 16; semente++) {
+                Vector2 monte[4], rotulo[4];
+                cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro, abre, semente), rotulo);
+                cartas_mesa_contorno_monte(giro, abre, semente, monte);
+                if (convexos_cruzam(mao, 4, vira, 4) || convexos_cruzam(mao, 4, monte, 4) ||
+                    convexos_cruzam(mao, 4, rotulo, 4)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre o centro da mesa (assento %d)", visto);
+                    achou++;
+                }
+                for (int lado = 0; lado < 4; lado++) {
+                    for (int k = 0; k < 3; k++) {
+                        Vector2 c[4];
+                        cartas_mesa_contorno_jogada((visto + lado) % 4, pousos[k], giro, c);
+                        if (convexos_cruzam(c, 4, vira, 4) || convexos_cruzam(c, 4, monte, 4) ||
+                            convexos_cruzam(c, 4, rotulo, 4)) {
+                            TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s cobre a vira, o monte ou o "
+                                     "rotulo (assento %d, abre %d, pouso %.0f)", NOME_LADO[lado], visto, abre,
+                                     pousos[k]);
+                            achou++;
+                        }
+                    }
+                }
+            }
         }
         for (int lado = 0; lado < 4; lado++) {
             int assento = (visto + lado) % 4;
             for (int k = 0; k < 3; k++) {
                 Vector2 c[4];
                 cartas_mesa_contorno_jogada(assento, pousos[k], giro, c);
-                if (convexos_cruzam(c, 4, vira, 4) || convexos_cruzam(c, 4, monte, 4) ||
-                    convexos_cruzam(c, 4, rotulo, 4)) {
-                    TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s cobre a vira, o monte ou o rotulo "
-                             "(assento %d, pouso %.0f)", NOME_LADO[lado], visto, pousos[k]);
-                    achou++;
-                }
                 for (int l2 = 1; l2 < 4; l2++) {
                     Vector2 leque[4];
                     cantos_do_retangulo(cartas_mesa_area_leque((visto + l2) % 4, 3, giro), leque);

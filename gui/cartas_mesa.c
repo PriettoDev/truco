@@ -1,6 +1,5 @@
 #include <math.h>
 #include <stddef.h>   /* NULL */
-#include <stdlib.h>   /* qsort */
 
 #include "cartas_mesa.h"
 #include "layout_mesa.h"
@@ -261,76 +260,71 @@ Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro) {
     return area_de_quads(cartas, n, giro);
 }
 
-/* ------------------------------------------------ cartas em pe (centro) */
-
-/* Carta em pe virada para quem ve: a base (borda de baixo) apoiada no
-   tampo (ou a altura y0, se estiver sobre o monte), na linha z = base.y
-   local da camera, levantada "inc" graus para
-   longe e girada "graus" no proprio plano em volta do centro (o pouso).
-   Presa a camera na orientacao: de qualquer assento se le de frente. */
-static Quad quad_em_pe(float giro, Vector2 base, float y0, float largura, float altura, float inc, float graus) {
-    float a = graus * DEG2RAD, c = cosf(a), s = sinf(a), t = inc * DEG2RAD;
-    const float us[4] = { -largura * 0.5f, largura * 0.5f, largura * 0.5f, -largura * 0.5f };
-    const float vs[4] = { altura, altura, 0.0f, 0.0f };   /* 0,1 em cima; 2,3 na base */
-    float uu[4], vv[4], menor = 0.0f;
-    Quad q;
-
-    for (int k = 0; k < 4; k++) {
-        float v = vs[k] - altura * 0.5f;
-        uu[k] = us[k] * c - v * s;
-        vv[k] = altura * 0.5f + us[k] * s + v * c;
-        if (vv[k] < menor) menor = vv[k];
-    }
-    for (int k = 0; k < 4; k++) {
-        /* girada, uma ponta da base desceria abaixo do tampo: sobe tudo */
-        float v = vv[k] - menor;
-        q.c[k] = layout_local_para_mundo(giro, (Vector3){ base.x + uu[k], y0 + v * sinf(t), base.y - v * cosf(t) });
-    }
-    return q;
-}
-
-/* A mesma carta "derrubada" no tampo (y = 0): onde fica a sombra. */
-static Quad no_chao(const Quad *q) {
-    Quad c = *q;
-    for (int k = 0; k < 4; k++) c.c[k].y = 0.0f;
-    return c;
-}
-
 /* ------------------------------------------------------------ vira e monte */
 
-/* A vira cresce a partir da base (estouro, pulsada): a base nao se mexe.
-   Ela fica apoiada em cima do monte, que esta atravessado embaixo dela. */
-static Quad quad_da_vira(float giro, float escala) {
-    float e = VIRA_ESCALA * escala;
-    Vector2 base = { SLOT_VIRA.x, SLOT_VIRA.y + CARTA_MUNDO_ALTURA * VIRA_ESCALA * 0.5f };
-    return quad_em_pe(giro, base, MONTE_CAMADAS * MONTE_ESPESSURA, CARTA_MUNDO_LARGURA * e, CARTA_MUNDO_ALTURA * e,
-                      VIRA_INCLINACAO, 0.0f);
+/* Sorteio fixo da mao: o mesmo (semente, camada, canal) da sempre o mesmo
+   numero entre -1 e 1. O monte fica baguncado sem tremer de um quadro para
+   o outro, e muda de uma mao para a outra. */
+static float sorteio(unsigned semente, int camada, int canal) {
+    unsigned h = semente * 2654435761u + (unsigned)camada * 40503u + (unsigned)canal * 2246822519u;
+    h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
+    return (float)(h % 2001u) / 1000.0f - 1.0f;
 }
 
-static void quads_do_monte(float giro, Quad monte[CAMADAS_MONTE]) {
+/* Camadas do monte, de baixo para cima. Cada uma com um desvio pequeno; duas
+   (escolhidas pela semente, nunca a de cima, que fica sob a vira) saem do
+   bloco com um deslocamento e um angulo maiores. */
+static void quads_do_monte(int abre, unsigned semente, Quad monte[CAMADAS_MONTE]) {
+    float angulo = layout_angulo_do_assento(abre);
+    int saiA = (int)((sorteio(semente, 99, 0) + 1.0f) * 0.5f * (CAMADAS_MONTE - 1)) % (CAMADAS_MONTE - 1);
+    int saiB = (saiA + 2) % (CAMADAS_MONTE - 1);
     for (int i = 0; i < CAMADAS_MONTE; i++) {
-        /* cada camada um pouco mais alta e com um desvio pequeno, simetrico
-           em volta do atravessado: parece um monte de verdade */
-        float desvio = 2.0f * (float)((i * 7) % 3 - 1);
-        monte[i] = quad_deitado(giro, SLOT_MONTE, MONTE_GIRO + desvio, MONTE_ESPESSURA * i, MONTE_ESCALA);
+        Vector2 c = { SLOT_MONTE.x + 0.004f * sorteio(semente, i, 0), SLOT_MONTE.y + 0.004f * sorteio(semente, i, 1) };
+        float graus = 1.5f * sorteio(semente, i, 2);
+        if (i == saiA || i == saiB) {
+            float dir = sorteio(semente, i, 3) * PI;
+            c.x += MONTE_BAGUNCA * cosf(dir);
+            c.y += MONTE_BAGUNCA * sinf(dir);
+            graus = 9.0f * (sorteio(semente, i, 4) < 0.0f ? -1.0f : 1.0f);
+        }
+        monte[i] = quad_deitado(angulo, c, graus, MONTE_ESPESSURA * i, MONTE_ESCALA);
     }
+}
+
+/* A vira em cima do monte, na mesma direcao, crescendo a partir do proprio
+   centro no estouro e na pulsada. */
+static Quad quad_da_vira(int abre, float escala) {
+    return quad_deitado(layout_angulo_do_assento(abre), VIRA_DESLOCAMENTO, 0.0f,
+                        MONTE_CAMADAS * MONTE_ESPESSURA, VIRA_ESCALA * escala);
 }
 
 #define ROTULO_VIRA_L 96.0f
-#define ROTULO_VIRA_A 28.0f
+#define ROTULO_VIRA_A 24.0f
 
-/* Rotulo "VIRA": plaquinha logo abaixo da base da vira, no tampo. Em cima
-   da borda ela tapava o indice do canto de baixo (a vira e pequena). */
-Rectangle cartas_mesa_area_rotulo_vira(float giro) {
-    Quad v = quad_da_vira(giro, 1.0f);
-    Vector2 base = layout_projetar(bilinear(&v, 0.5f, 1.0f), giro, NULL);
-    return (Rectangle){ base.x - ROTULO_VIRA_L * 0.5f, base.y + 4.0f, ROTULO_VIRA_L, ROTULO_VIRA_A };
+/* Rotulo "VIRA": plaquinha da tela (sempre de frente para quem ve) logo
+   abaixo do ponto mais baixo da vira e do monte na tela, seja qual for o
+   angulo deles: com a vira de lado, o monte aparece embaixo dela e o
+   rotulo nao pode tapa-lo. Conta o monte desta mao (as cartas que saem do
+   bloco mudam com a semente). */
+static void quads_do_monte(int abre, unsigned semente, Quad monte[CAMADAS_MONTE]);
+
+Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente) {
+    Quad v = quad_da_vira(abre, 1.0f), monte[CAMADAS_MONTE];
+    float baixo = -1e9f, meio = 0.0f;
+    quads_do_monte(abre, semente, monte);
+    for (int k = 0; k < 4; k++) {
+        Vector2 p = layout_projetar(v.c[k], giro, NULL);
+        baixo = fmaxf(baixo, p.y);
+        meio += p.x * 0.25f;
+        for (int i = 0; i < CAMADAS_MONTE; i++) baixo = fmaxf(baixo, layout_projetar(monte[i].c[k], giro, NULL).y);
+    }
+    return (Rectangle){ meio - ROTULO_VIRA_L * 0.5f, baixo + 4.0f, ROTULO_VIRA_L, ROTULO_VIRA_A };
 }
 
-static void desenhar_rotulo_vira(float giro) {
-    Rectangle r = cartas_mesa_area_rotulo_vira(giro);
+static void desenhar_rotulo_vira(float giro, int abre, unsigned semente) {
+    Rectangle r = cartas_mesa_area_rotulo_vira(giro, abre, semente);
     Font f = recurso_fonte(FONTE_TITULO);
-    float tam = 22.0f, esp = 3.0f;
+    float tam = 20.0f, esp = 3.0f;
     Vector2 med = MeasureTextEx(f, "VIRA", tam, esp);
     DrawRectangleRounded(r, 0.5f, 8, TEMA_COR_PAINEL);
     DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.0f, TEMA_COR_MOLDURA);
@@ -342,7 +336,7 @@ static void desenhar_monte(const MesaTela *m, float giro) {
     Quad monte[CAMADAS_MONTE];
     int camadas = m->qtdMonte > CAMADAS_MONTE ? CAMADAS_MONTE : m->qtdMonte;
     if (camadas <= 0) return;
-    quads_do_monte(giro, monte);
+    quads_do_monte(m->abre, m->semente, monte);
     sombra_de_contato(&monte[0], 0.32f, giro);
     for (int i = 0; i < camadas; i++) desenhar_quad(CELULA_VERSO, &monte[i], giro, WHITE);
 }
@@ -365,16 +359,16 @@ static void desenhar_brilho_vira(const MesaTela *m, const Quad *v, float giro) {
     EndBlendMode();
 }
 
-void cartas_mesa_contorno_vira(float giro, float escala, Vector2 saida[4]) {
-    Quad v = quad_da_vira(giro, escala);
+void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida[4]) {
+    Quad v = quad_da_vira(abre, escala);
     contorno_de(&v, giro, saida);
 }
 
-void cartas_mesa_contorno_monte(float giro, Vector2 saida[4]) {
+void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]) {
     Quad monte[CAMADAS_MONTE];
     Rectangle r;
-    quads_do_monte(giro, monte);
-    /* as camadas quase coincidem: o retangulo de todas basta */
+    quads_do_monte(abre, semente, monte);
+    /* retangulo de todas as camadas, inclusive as que saem do bloco */
     r = area_de_quads(monte, CAMADAS_MONTE, giro);
     saida[0] = (Vector2){ r.x, r.y };
     saida[1] = (Vector2){ r.x + r.width, r.y };
@@ -400,28 +394,17 @@ static Vector3 ponto_da_jogada(int assento) {
     return layout_ponto_do_assento(assento, SLOT_CARTA_JOGADA);
 }
 
-static Quad quad_jogada_ex(int assento, float pouso, float giro, float desdePouso) {
-    Vector3 p = ponto_da_jogada(assento);
-    Vector3 local = layout_local_para_mundo(-giro, p);   /* no referencial de quem ve */
-    float profCentro, prof, e, h, l;
+/* Deitada no lugar do assento, orientada para quem jogou, com o angulo do
+   pouso. Na batidinha a carta encolhe de leve e volta (a mola), como se
+   assentasse no tampo. */
+static Quad quad_jogada_ex(int assento, float pouso, float desdePouso) {
     float k = mola_do_pouso(desdePouso);
-
-    /* Compensacao de profundidade: o tamanho na tela cai com a
-       profundidade (nao com a distancia: a carta do lado esta tao funda
-       quanto o centro, so mais longe na diagonal). Assim as 4 jogadas
-       aparecem do tamanho padrao. */
-    layout_projetar((Vector3){ 0.0f, 0.0f, 0.0f }, giro, &profCentro);
-    layout_projetar(p, giro, &prof);
-    e = CARTA_PADRAO * prof / profCentro;
-    h = CARTA_MUNDO_ALTURA * e;
-    l = CARTA_MUNDO_LARGURA * e;
-    /* a base fica a meia altura do centro do pe, do lado de quem ve */
-    Vector2 base = { local.x, local.z + h * 0.5f };
-    return quad_em_pe(giro, base, 0.0f, l * (1.0f + 0.05f * k), h * (1.0f - 0.12f * k), JOGADA_INCLINACAO, pouso);
+    return quad_deitado(layout_angulo_do_assento(assento), SLOT_CARTA_JOGADA, pouso,
+                        JOGADA_ALTURA, CARTA_PADRAO * (1.0f - 0.06f * k));
 }
 
-static Quad quad_jogada(int assento, float pouso, float giro) {
-    return quad_jogada_ex(assento, pouso, giro, -1.0f);
+static Quad quad_jogada(int assento, float pouso) {
+    return quad_jogada_ex(assento, pouso, -1.0f);
 }
 
 float cartas_mesa_pouso_padrao(Carta carta, int assento) {
@@ -431,12 +414,12 @@ float cartas_mesa_pouso_padrao(Carta carta, int assento) {
 }
 
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]) {
-    Quad q = quad_jogada(assento, pouso, giro);
+    Quad q = quad_jogada(assento, pouso);
     contorno_de(&q, giro, saida);
 }
 
 void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, float *largura, float *graus) {
-    Quad q = quad_jogada(assento, pouso, giro);
+    Quad q = quad_jogada(assento, pouso);
     Vector2 p[4];
     contorno_de(&q, giro, p);
     *centro = layout_projetar(bilinear(&q, 0.5f, 0.5f), giro, NULL);
@@ -486,17 +469,9 @@ static void desenhar_anel_pouso(int assento, float t, float giro) {
     EndBlendMode();
 }
 
-/* Uma carta do centro (jogada ou a vira) na fila de desenho. */
-typedef struct { int indice; float profundidade; } Ordem;   /* indice -1 = vira */
-
-static int mais_longe_primeiro(const void *a, const void *b) {
-    float pa = ((const Ordem *)a)->profundidade, pb = ((const Ordem *)b)->profundidade;
-    return (pa < pb) - (pa > pb);
-}
-
 static void desenhar_jogada(const MesaTela *m, int i, float giro, float k) {
     const CartaJogadaTela *j = &m->jogadas[i];
-    Quad q = quad_jogada_ex(j->assento, j->pouso, giro, j->desdePouso);
+    Quad q = quad_jogada_ex(j->assento, j->pouso, j->desdePouso);
     Color tinta = WHITE;
 
     if (j->realce == REALCE_APAGADA) {
@@ -520,16 +495,13 @@ static void desenhar_jogada(const MesaTela *m, int i, float giro, float k) {
 
 void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     /* Do fundo para a frente: os 3 leques (nas bordas, nao se encostam) e
-       depois o centro. No centro, primeiro o que fica no tampo (monte,
-       sombras, aneis, brilho), depois as cartas em pe da mais longe para a
-       mais perto. Nenhuma cobre outra (conferencia), mas a ordem garante
-       que a batidinha do pouso nunca passe por tras de uma vizinha. */
+       depois o centro, tudo deitado no tampo: monte, vira em cima dele,
+       sombras, aneis de pouso, brilho e as jogadas. Deitadas e sem se
+       cobrir (conferencia), a ordem entre as jogadas nao importa. */
     int frente = (m->visto + 2) % 4, esquerda = (m->visto + 3) % 4, direita = (m->visto + 1) % 4;
     int n = m->qtdJogadas > 16 ? 16 : m->qtdJogadas;
     float k = m->intensidadeRealce < 0.0f ? 0.0f : (m->intensidadeRealce > 1.0f ? 1.0f : m->intensidadeRealce);
-    Quad vira = quad_da_vira(giro, m->viraEscala > 0.0f ? m->viraEscala : 1.0f);
-    Ordem ordem[17];
-    int qtd = 0;
+    Quad vira = quad_da_vira(m->abre, m->viraEscala > 0.0f ? m->viraEscala : 1.0f);
 
     /* Metade dos quadrilateros sai "ao contrario" na projecao: sem descarte,
        todos aparecem (o lote e esvaziado antes de religar). */
@@ -539,36 +511,19 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     desenhar_leque(direita, m->qtdCartas[direita], giro);
 
     desenhar_monte(m, giro);
-    /* Sombra so na base, onde a carta em pe encosta no tampo. */
-    if (m->temVira) {
-        Quad c = no_chao(&vira);
-        mancha_suave(&c, 0.05f, 0.95f, 0.78f, 1.0f, 0.06f, Fade(BLACK, 0.30f), giro);
-    }
     for (int i = 0; i < n; i++) {
-        Quad q = quad_jogada(m->jogadas[i].assento, m->jogadas[i].pouso, giro);
-        Quad c = no_chao(&q);
-        mancha_suave(&c, 0.05f, 0.95f, 0.78f, 1.0f, 0.06f, Fade(BLACK, 0.30f), giro);
+        Quad q = quad_jogada(m->jogadas[i].assento, m->jogadas[i].pouso);
+        sombra_de_contato(&q, 0.26f, giro);
     }
     for (int i = 0; i < n; i++) desenhar_anel_pouso(m->jogadas[i].assento, m->jogadas[i].desdePouso, giro);
-    if (m->temVira) desenhar_brilho_vira(m, &vira, giro);
-
-    for (int i = 0; i < n; i++) {
-        Quad q = quad_jogada(m->jogadas[i].assento, m->jogadas[i].pouso, giro);
-        ordem[qtd].indice = i;
-        layout_projetar(bilinear(&q, 0.5f, 0.5f), giro, &ordem[qtd].profundidade);
-        qtd++;
-    }
     if (m->temVira) {
-        ordem[qtd].indice = -1;
-        layout_projetar(bilinear(&vira, 0.5f, 0.5f), giro, &ordem[qtd].profundidade);
-        qtd++;
+        /* sombra curta da vira sobre o monte: ela parece solta em cima */
+        mancha_suave(&vira, 0.02f, 0.98f, 0.04f, 1.0f, 0.05f, Fade(BLACK, 0.28f), giro);
+        desenhar_brilho_vira(m, &vira, giro);
+        desenhar_quad(celula_da_carta(m->vira), &vira, giro, WHITE);
     }
-    qsort(ordem, (size_t)qtd, sizeof ordem[0], mais_longe_primeiro);
-    for (int o = 0; o < qtd; o++) {
-        if (ordem[o].indice < 0) desenhar_quad(celula_da_carta(m->vira), &vira, giro, WHITE);
-        else desenhar_jogada(m, ordem[o].indice, giro, k);
-    }
+    for (int i = 0; i < n; i++) desenhar_jogada(m, i, giro, k);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
-    if (m->temVira) desenhar_rotulo_vira(giro);
+    if (m->temVira) desenhar_rotulo_vira(giro, m->abre, m->semente);
 }

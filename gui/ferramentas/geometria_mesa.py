@@ -77,6 +77,20 @@ def em_pe(cx, cz, esc, inc, pouso=0.0, crescer=1.0):
     return [(cx + u, (v - menor) * math.sin(t), base - (v - menor) * math.cos(t)) for u, v in uv]
 
 
+T = 0.81                      # CARTA_PADRAO
+JOGADA_RAIO = 0.31
+
+
+def jogada(assento, pouso=0.0):
+    """Carta jogada: deitada a JOGADA_RAIO, orientada para quem jogou."""
+    return deitada(assento * 90.0, 0.0, JOGADA_RAIO, pouso, 0.002, T)
+
+
+def vira(abre, escala=1.0):
+    """Vira deitada sobre o monte, orientada para quem abre a mao."""
+    return deitada(abre * 90.0, 0.030, 0.012, 0.0, 0.024, 1.08 * T * escala)
+
+
 def na_tela(q, giro=0.0):
     return [projetar(p, giro) for p in q]
 
@@ -108,5 +122,7 @@ def largura(q):
 
 if __name__ == "__main__":
     print("centro da mesa na tela:", [round(v) for v in projetar((0, 0, 0))])
+    pior = max(p[1] for pp in (-7, 0, 7) for p in na_tela(jogada(0, pp)))
+    print("carta jogada de quem ve termina em y", round(pior), "(mao levantada: 790)")
     print("borda de longe:", round(projetar((0, 0, -1))[1]), "| laterais:",
           round(projetar((-1, 0, 0))[0]), round(projetar((1, 0, 0))[0]))

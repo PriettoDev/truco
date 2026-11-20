@@ -48,8 +48,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - gui/layout_mesa.h: câmera virtual e slots. O tampo é o plano Y = 0, raio 1,
   centro na origem; o assento s fica no ângulo s·90° (0 em +Z). A câmera só
   gira em volta do centro (giro = ângulo do assento de quem vê). Slots do
-  assento (leque, carta jogada, crachá) presos à mesa; slots da câmera
-  (monte, vira) presos à tela. Tudo que é desenhado na mesa sai daí.
+  assento (leque, carta jogada, crachá) e o centro (monte e vira, virados
+  para quem abre) presos à mesa; só o rótulo VIRA e o HUD são da tela.
+  Tudo que é desenhado na mesa sai daí.
 - CÂMERA CONGELADA (aprovada em 20/11/2026; a arte do fundo é feita sobre
   ela): visão de quem está
   sentado, distância 1,20 do centro, altura 0,65, inclinação 30° abaixo do
@@ -58,23 +59,26 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   refazer o fundo e o gabarito.
 - Zona central (raio 0,45): só vira, monte, cartas jogadas, efeitos e
   anúncios. TAMANHO PADRÃO das cartas da mesa (CARTA_PADRAO 0,81, 138 px
-  de largura no centro): jogadas, monte e leques usam o mesmo; a vira é
-  1,08 vez maior; a mão de quem joga (2D) continua a maior. Jogadas em
-  CRUZ simétrica em volta da vira, todas a JOGADA_RAIO 0,31 do centro: quem
-  vê embaixo, parceiro em cima, adversários à esquerda e à direita. Vira e
-  jogadas ficam em pé e viradas para quem vê, mas quase deitadas (5°): mais
-  em pé a coluna do meio não cabe entre o leque da frente e a mão
-  (escolhida em 20/11/2026 entre 3 opções comparadas no jogo). Jogadas com
-  compensação de profundidade: as 4 aparecem do mesmo tamanho. A vira tem
-  brilho dourado, rótulo "VIRA" logo abaixo, estoura no início da mão e
-  pulsa (0,4 s) no início de cada vez. Monte deitado e atravessado embaixo
-  da vira, aparecendo por igual dos dois lados. Leques dos outros nas
-  bordas (frente no alto ao centro, laterais a meia altura), levemente em
-  pé (LEQUE_INCLINACAO 40°) e virados para o dono. Sombras só de contato,
-  pequenas e macias. A mão de quem joga fica inteira na tela (20 px de
-  margem embaixo). O alto ao centro é do jogador da frente: placar no canto
-  superior esquerdo, cartas mais fortes no superior direito, botões embaixo
-  à direita.
+  de largura no centro): jogadas, monte e leques usam o mesmo tamanho no
+  mundo; a vira é 1,08 vez maior; a mão de quem joga (2D) continua a maior.
+  TUDO PRESO AO TAMPO (escolha de 20/11/2026): no giro da câmera as cartas
+  giram com a mesa, sem contra-rotação, e não mudam de tamanho (sem
+  compensação de profundidade: de longe ficam menores, é a perspectiva
+  real). Jogadas DEITADAS em CRUZ, todas a JOGADA_RAIO 0,31 do centro,
+  orientadas para quem jogou (90°): ele lê de pé, o parceiro de cabeça para
+  baixo, os adversários de lado e simétricos; pouso sorteado de -7° a +7°.
+  Monte e vira deitados no centro, na mesma direção, orientados para quem
+  ABRE a mão (cada um os vê de um ângulo); a vira em cima, deslocada para o
+  monte aparecer por baixo; monte de 6 camadas levemente bagunçado (duas
+  cartas saem do bloco), sorteado uma vez por mão. A vira tem brilho
+  dourado, rótulo "VIRA" (da tela, sempre de frente) logo abaixo da vira e
+  do monte, estoura no início da mão e pulsa (0,4 s) no início de cada vez.
+  Leques dos outros nas bordas (frente no alto ao centro, laterais a meia
+  altura), levemente em pé (LEQUE_INCLINACAO 40°) e virados para o dono.
+  Sombras só de contato, pequenas e macias. A mão de quem joga fica inteira
+  na tela (20 px de margem embaixo). O alto ao centro é do jogador da
+  frente: placar no canto superior esquerdo, cartas mais fortes no superior
+  direito, botões embaixo à direita.
 - Ritmo depois de jogar: o voo vai até o pouso; a carta dá uma batidinha
   (achata e volta) e um anel de luz se abre no tampo; depois o estado
   PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
@@ -82,8 +86,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
-  assentos, nenhuma carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já
-  na pulsada), o monte, o rótulo, um leque ou outra jogada; a mão não cobre
+  assentos, com os 4 casos de quem abre e 16 sorteios do monte, nenhuma
+  carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já na pulsada), o
+  monte, o rótulo, um leque ou outra jogada; a mão não cobre
   nada do centro; os leques cabem inteiros na tela. As cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de

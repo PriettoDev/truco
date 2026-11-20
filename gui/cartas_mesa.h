@@ -4,8 +4,10 @@
 /*
  * cartas_mesa.h - cartas desenhadas NO PLANO DA MESA, em perspectiva pela
  * camera virtual (layout_mesa.h): leques dos outros 3 nas bordas e, no
- * centro, a vira (em destaque), o monte e as cartas jogadas em volta dela.
- * A vira e as jogadas ficam levemente em pe e viradas para quem ve. A mao de quem joga continua 2D (desenho_cartas.h).
+ * centro, o monte, a vira (em destaque) em cima dele e as cartas jogadas
+ * em volta. Todas deitadas e presas ao tampo: as jogadas orientadas para
+ * quem jogou, monte e vira para quem abre a mao. A mao de quem joga
+ * continua 2D (desenho_cartas.h).
  *
  * Como, sem shader: no inicio um atlas recebe as 40 faces e o verso (com as
  * mesmas funcoes de desenho_cartas.c). Cada carta na mesa e um quadrilatero
@@ -33,6 +35,8 @@ typedef struct {
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte) */
+    int abre;              /* assento de quem abre a mao: monte e vira viram para ele */
+    unsigned semente;      /* sorteio da bagunca do monte, um por mao */
     const CartaJogadaTela *jogadas;
     int qtdJogadas;
     float intensidadeRealce;
@@ -46,8 +50,8 @@ void cartas_mesa_iniciar(void);
 void cartas_mesa_encerrar(void);
 
 /* Desenha a mesa inteira do fundo para a frente: os 3 leques, depois o
-   centro (monte, sombras, aneis de pouso, brilho, cartas em pe da mais
-   longe para a mais perto e o rotulo "VIRA").
+   centro (monte, vira, sombras, aneis de pouso, brilho, jogadas e o
+   rotulo "VIRA").
    giro = angulo da camera. */
 void cartas_mesa_desenhar(const MesaTela *m, float giro);
 
@@ -60,9 +64,9 @@ void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, 
    retangulo para cartas giradas. */
 Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro);
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]);
-void cartas_mesa_contorno_vira(float giro, float escala, Vector2 saida[4]);
-void cartas_mesa_contorno_monte(float giro, Vector2 saida[4]);
-Rectangle cartas_mesa_area_rotulo_vira(float giro);
+void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida[4]);
+void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]);
+Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente);
 
 /* Maior escala da vira fora do estouro do inicio da mao (a pulsada de cada
    vez): a conferencia testa a vira assim, com as jogadas em volta. */

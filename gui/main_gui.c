@@ -226,7 +226,9 @@ static void desenhar_mesa(void) {
         m.visto = visto;
         m.vira = partida.mesa.vira;
         m.temVira = 1;
-        m.qtdMonte = 4;
+        m.qtdMonte = MONTE_CAMADAS;
+        m.abre = partida.mao.jogador_abre;
+        m.semente = (unsigned)partida.mesa.numeroDaRodada;   /* numero da MAO (nome enganoso) */
         m.qtdJogadas = partida.qtdNaMesa - (voando ? 1 : 0);
         for (int i = 0; i < m.qtdJogadas; i++) {
             jogadas[i].carta = partida.naMesa[i].carta;
