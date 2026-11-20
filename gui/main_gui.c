@@ -355,6 +355,7 @@ int main(int argc, char **argv) {
     tela_iniciar();
     recursos_carregar();
     cartas_mesa_iniciar();   /* atlas das 40 faces e do verso */
+    fundo_mesa_iniciar();    /* tampo visto de cima (arquivo ou gerado) */
     conferir_posicoes();
     partida_iniciar(&partida);
     placar_de_teste(argc, argv);   /* PROVISORIO */
@@ -384,6 +385,7 @@ int main(int argc, char **argv) {
         tela_terminar_desenho();
     }
 
+    fundo_mesa_encerrar();
     cartas_mesa_encerrar();
     recursos_descarregar();
     tela_encerrar();

@@ -38,7 +38,8 @@
 /* ---------------------------------------------------------------- imagens */
 
 /* Caminhos relativos a assets/. Mesma ordem do enum RecursoId (recursos.h). */
-#define TEMA_IMG_FUNDO        "fundo/mesa_boteco.png"     /* 1920 x 1080 */
+#define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048, vista de cima */
+#define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
 #define TEMA_IMG_RETRATO_1    "retratos/p1_neutro.png"    /*  256 x 256  */
 #define TEMA_IMG_RETRATO_2    "retratos/p2_neutro.png"
 #define TEMA_IMG_RETRATO_3    "retratos/p3_neutro.png"

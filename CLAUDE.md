@@ -90,8 +90,13 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   margem transparente) e cartas da mesa como quadriláteros do mundo
   desenhados em grade 3x4 (sem shader, a grade evita a dobra da textura na
   diagonal), do fundo para a frente. A mão de quem joga continua 2D.
-- gui/fundo_mesa.c: assets/fundo/mesa_boteco.png ou, sem ela, a mesa em
-  código (a elipse é a projeção do círculo do tampo pela mesma câmera). Os
+- gui/fundo_mesa.c: o TAMPO é uma textura vista de cima
+  (assets/fundo/tampo_mesa.png, 2048x2048, o disco ocupando o quadrado),
+  projetada pela câmera numa grade 32x32: gira junto com a câmera. Sem o
+  arquivo, o tampo de madeira é desenhado em código numa textura igual, uma
+  vez, no início (fundo_mesa_iniciar). O AMBIENTE em volta
+  (assets/fundo/ambiente.png ou o degradê) fica parado; lateral e sombra no
+  chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
   faces, esvaziar o lote (rlDrawRenderBatchActive) antes de religar.
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo

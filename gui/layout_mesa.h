@@ -15,9 +15,9 @@
  * angulo do assento de quem ve). Tudo que e desenhado na mesa sai de um slot
  * e desta projecao.
  *
- * CONGELADO: a arte do fundo (assets/fundo/mesa_boteco.png) e pintada sobre
- * esta camera. Mudar CAMERA_* ou MESA_RAIO obriga a refazer o fundo e o
- * gabarito (make -C gui gabarito).
+ * CONGELADO: a arte do fundo (assets/fundo/tampo_mesa.png e ambiente.png)
+ * e o gabarito sao feitos sobre esta camera. Mudar CAMERA_* ou MESA_RAIO
+ * obriga a refazer o fundo e o gabarito (make -C gui gabarito).
  *
  * Dois tipos de slot:
  *  - do ASSENTO (leque, carta jogada, cracha): presos a mesa; giram junto

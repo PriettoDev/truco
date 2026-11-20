@@ -14,7 +14,8 @@
 /* Os nomes dos arquivos e o tamanho de cada um ficam em tema.h. Os 4
    retratos e os 4 gritos estao em sequencia para o id ser calculado. */
 typedef enum {
-    REC_FUNDO_MESA,
+    REC_FUNDO_TAMPO,      /* gira com a camera (fundo_mesa.c) */
+    REC_FUNDO_AMBIENTE,   /* parado, em volta da mesa */
 
     REC_RETRATO_1,
     REC_RETRATO_4 = REC_RETRATO_1 + 3,
@@ -51,6 +52,10 @@ const char *recurso_nome(RecursoId id);
 /* Tamanho original da imagem em pixels; {0,0} se o arquivo faltar. Serve
    para quem precisa manter a proporcao (ex.: o panorama ajustado pela altura). */
 Vector2 recurso_tamanho(RecursoId id);
+
+/* A propria textura, para quem desenha por conta propria (o tampo projetado
+   em grade). Com id 0 se o arquivo faltar: testar recurso_existe antes. */
+Texture2D recurso_textura(RecursoId id);
 
 /* Desenha a imagem esticada no retangulo (coordenadas logicas). espelhado=1
    inverte na horizontal. Sem o arquivo, desenha o marcador provisorio no

@@ -14,7 +14,8 @@ em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
 ## fundo/
 | Arquivo | Tamanho | O que é |
 |---|---|---|
-| `mesa_boteco.png` | 1920 x 1080 | Fundo parado: a mesa redonda vista pela câmera do jogo (assento 0), com o ambiente do boteco em volta. Use o gabarito (`make -C gui gabarito`) como guia de onde ficam a mesa, os leques, o monte, a vira, as cartas jogadas, o placar e a mão. |
+| `tampo_mesa.png` | 2048 x 2048 | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 869 px de diâmetro no meio. |
+| `ambiente.png` | 1920 x 1080 | O que fica em volta da mesa (chão, cantos do boteco), PARADO: não gira com a vez, então precisa ser simétrico em volta do centro da mesa (x 960, y 505) e escuro o bastante para a mesa se destacar. A mesa é desenhada por cima. |
 
 ## retratos/
 | Arquivo | Tamanho | O que é |

@@ -5,11 +5,23 @@
  * fundo_mesa.h - o fundo do jogo: a mesa do boteco vista pela camera
  * virtual (layout_mesa.h).
  *
- * Com assets/fundo/mesa_boteco.png (1920x1080), desenha a imagem parada.
- * Sem ela, desenha em codigo: mesa redonda de madeira (a elipse e a
- * projecao do circulo do tampo pela mesma camera das cartas), luz quente no
- * centro e cantos escuros. O nome fundo_mesa evita confusao com src/mesa.h.
+ * Duas camadas, porque so uma delas gira com a troca de jogador:
+ *  - o TAMPO, uma textura vista de cima (assets/fundo/tampo_mesa.png,
+ *    FUNDO_TAMPO_LADO px, o disco ocupando o quadrado), projetada pela
+ *    camera: gira junto com ela. Sem o arquivo, o tampo de madeira e
+ *    desenhado em codigo numa textura igual, uma vez so;
+ *  - o AMBIENTE em volta (assets/fundo/ambiente.png, 1920x1080, ou um
+ *    degrade escuro), parado e simetrico. A lateral da mesa e a sombra no
+ *    chao sao simetricas em volta do centro e ficam em codigo.
+ * O nome fundo_mesa evita confusao com src/mesa.h.
  */
+
+#define FUNDO_TAMPO_LADO 2048   /* px; 2048 px = 2,12 unidades do mundo */
+
+/* Depois do recursos_carregar (usa o tampo_mesa.png, se houver) e antes do
+   primeiro quadro. */
+void fundo_mesa_iniciar(void);
+void fundo_mesa_encerrar(void);
 
 /* giro: angulo da camera em graus (o do assento de quem ve). */
 void fundo_mesa_desenhar(float giro);

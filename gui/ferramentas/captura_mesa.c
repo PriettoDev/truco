@@ -108,6 +108,7 @@ int main(void) {
     tela_iniciar();
     recursos_carregar();
     cartas_mesa_iniciar();
+    fundo_mesa_iniciar();
     conferir_posicoes();
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
@@ -137,6 +138,7 @@ int main(void) {
     outroVisto = (partida_assento_visto(&partida) + 1) % 4;
     capturar("4_assento_ao_lado", LONGE);
 
+    fundo_mesa_encerrar();
     cartas_mesa_encerrar();
     recursos_descarregar();
     tela_encerrar();

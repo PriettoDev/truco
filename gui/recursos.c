@@ -11,7 +11,8 @@
 /* Caminhos relativos a assets/, na mesma ordem do enum RecursoId. Os nomes
    em si moram em tema.h, junto com o tamanho de cada imagem. */
 static const char *nomes[REC_TOTAL] = {
-    TEMA_IMG_FUNDO,
+    TEMA_IMG_TAMPO,
+    TEMA_IMG_AMBIENTE,
     TEMA_IMG_RETRATO_1, TEMA_IMG_RETRATO_2, TEMA_IMG_RETRATO_3, TEMA_IMG_RETRATO_4,
     TEMA_IMG_LOGO,
     TEMA_IMG_VERSO,
@@ -172,6 +173,11 @@ Vector2 recurso_tamanho(RecursoId id) {
         tamanho.y = (float)texturas[id].height;
     }
     return tamanho;
+}
+
+Texture2D recurso_textura(RecursoId id) {
+    Texture2D vazia = { 0 };
+    return recurso_existe(id) ? texturas[id] : vazia;
 }
 
 /* Cor fixa por nome (hash djb2): o mesmo arquivo sempre tem a mesma cor, o
