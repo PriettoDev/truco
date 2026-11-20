@@ -147,6 +147,61 @@ static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
     snprintf(saida, (size_t)tamanho, "%s e %s", partida_nome(dupla), partida_nome(dupla + 2));
 }
 
+/* Vira em destaque. PROVISORIO ate o kit de animacao (anima.h, commit dos
+   efeitos): as curvas ficam aqui por enquanto.
+   - inicio de cada mao: estouro (cresce com folga e volta, halo dourado
+     que se espalha e some), 0,9 s;
+   - inicio de cada vez: uma pulsada curta, 0,4 s.
+   Nos dois casos o relogio e o tempo real (tempoVira, somado no laco). */
+#define VIRA_TEMPO_ESTOURO 0.9f
+#define VIRA_TEMPO_PULSO   0.4f
+#define VIRA_BRILHO_BASE   0.35f   /* brilho discreto de sempre */
+
+static enum { VIRA_PARADA, VIRA_ESTOURO, VIRA_PULSO } animacaoVira = VIRA_PARADA;
+static float tempoVira;
+static int revelarNaProximaVez = 1;   /* a primeira vez da partida revela */
+
+static float suave_com_folga(float t) {
+    /* easeOutBack: passa um pouco do fim e volta, como um estouro */
+    const float c1 = 1.70158f, c3 = c1 + 1.0f;
+    float u = t - 1.0f;
+    return 1.0f + c3 * u * u * u + c1 * u * u;
+}
+
+/* Chamado uma vez por quadro, depois da partida andar. A mao nova so e
+   revelada quando a cobertura sai (antes disso a mesa esta tapada). */
+static void atualizar_vira(int estadoAntes, float dt) {
+    int estado = partida.estado;
+    if (estado == PARTIDA_INICIO_MAO || estado == PARTIDA_FIM_MAO || estado == PARTIDA_FIM_PARTIDA)
+        revelarNaProximaVez = 1;
+    if (estado == PARTIDA_VEZ_DO_JOGADOR && estadoAntes != PARTIDA_VEZ_DO_JOGADOR) {
+        animacaoVira = revelarNaProximaVez ? VIRA_ESTOURO : VIRA_PULSO;
+        revelarNaProximaVez = 0;
+        tempoVira = 0.0f;
+    }
+    tempoVira += dt;
+    if (animacaoVira == VIRA_ESTOURO && tempoVira >= VIRA_TEMPO_ESTOURO) animacaoVira = VIRA_PARADA;
+    if (animacaoVira == VIRA_PULSO && tempoVira >= VIRA_TEMPO_PULSO) animacaoVira = VIRA_PARADA;
+}
+
+static void destaque_da_vira(MesaTela *m) {
+    m->viraEscala = 1.0f;
+    m->viraBrilho = VIRA_BRILHO_BASE;
+    m->viraEstouro = -1.0f;
+    if (animacaoVira == VIRA_ESTOURO) {
+        float t = tempoVira / VIRA_TEMPO_ESTOURO;
+        float cresce = tempoVira < 0.45f ? tempoVira / 0.45f : 1.0f;
+        /* de 70% ao tamanho normal passando de leve (folga do easeOutBack) */
+        m->viraEscala = 0.7f + 0.3f * suave_com_folga(cresce);
+        m->viraBrilho = VIRA_BRILHO_BASE + (1.0f - VIRA_BRILHO_BASE) * (1.0f - t);
+        m->viraEstouro = t;
+    } else if (animacaoVira == VIRA_PULSO) {
+        float s = sinf(PI * tempoVira / VIRA_TEMPO_PULSO);   /* 0 -> 1 -> 0 */
+        m->viraEscala = 1.0f + (CARTAS_MESA_VIRA_PULSO - 1.0f) * s;
+        m->viraBrilho = VIRA_BRILHO_BASE + 0.45f * s;
+    }
+}
+
 static void desenhar_mesa(void) {
     int visto = partida_assento_visto(&partida);
     int visivel = partida_mao_visivel(&partida);
@@ -160,9 +215,9 @@ static void desenhar_mesa(void) {
        anterior (CLAUDE.md). */
     fundo_mesa_desenhar(layout_angulo_do_assento(visto));
 
-    /* Cartas da mesa em perspectiva (leques, monte, vira e jogadas), do
-       fundo para a frente. Cada jogada fica no lado de quem a jogou e gira
-       com a camera. Durante o voo a ultima ainda nao chegou: ela e
+    /* Cartas da mesa em perspectiva (leques nas bordas; vira, monte e
+       jogadas no centro), do fundo para a frente. Cada jogada fica do lado
+       de quem a jogou, em volta da vira, e gira com a camera. Durante o voo a ultima ainda nao chegou: ela e
        desenhada pelo voo, por cima. */
     {
         CartaJogadaTela jogadas[TOTAL_CARTAS];
@@ -181,6 +236,7 @@ static void desenhar_mesa(void) {
         }
         m.jogadas = jogadas;
         m.intensidadeRealce = intensidade;
+        destaque_da_vira(&m);
         cartas_mesa_desenhar(&m, layout_angulo_do_assento(visto));
     }
 
@@ -302,10 +358,12 @@ int main(int argc, char **argv) {
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
         int qtdVez;
+        int estadoAntes = partida.estado;
 
         if (IsKeyPressed(KEY_F11)) tela_alternar_tela_cheia();
         tratar_entrada(dt);
         partida_atualizar(&partida, dt);
+        atualizar_vira(estadoAntes, dt);
 
         /* O destaque da mao so anda na vez; fora dela volta tudo ao lugar
            (quantidade 0 zera), para o proximo jogador nao herdar uma carta

@@ -55,13 +55,25 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   horizonte, campo de visão 46°. Na tela: borda de longe em y 234, centro em
   y 505, laterais em x 27 e 1893. Mudar CAMERA_* ou MESA_RAIO obriga a
   refazer o fundo e o gabarito.
-- Zona central (raio 0,45): só cartas jogadas, efeitos e anúncios. Leques
-  dos outros nas bordas (frente no alto ao centro, laterais a meia altura),
-  levemente em pé (LEQUE_INCLINACAO 40°) e virados para o dono; monte e vira
-  perto da borda, no alto à esquerda. O alto ao centro é do jogador da
-  frente: placar no canto superior esquerdo, cartas mais fortes no superior
-  direito, botões embaixo à direita. A conferência testa a zona pelo
-  contorno da elipse (o retângulo dela tem cantos vazios).
+- Zona central (raio 0,45): só vira, monte, cartas jogadas, efeitos e
+  anúncios. A VIRA é a carta mais importante: presa à câmera no centro,
+  levemente em pé (8°) e virada para quem vê, 30% maior que as jogadas, com
+  rótulo "VIRA" e brilho dourado; estoura no início da mão e pulsa (0,4 s) no
+  início de cada vez. Monte pequeno na diagonal do fundo à esquerda. Cartas
+  jogadas em volta da vira, no mesmo raio (JOGADA_RAIO 0,33), cada uma do
+  lado de quem jogou. Leques dos outros nas bordas (frente no alto ao
+  centro, laterais a meia altura), 82% do tamanho, levemente em pé
+  (LEQUE_INCLINACAO 40°) e virados para o dono. Sombras só de contato,
+  pequenas e macias. A mão de quem joga fica inteira na tela (20 px de
+  margem embaixo). O alto ao centro é do jogador da frente: placar no canto
+  superior esquerdo, cartas mais fortes no superior direito, botões embaixo
+  à direita.
+- Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
+  pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
+  assentos, nenhuma carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já
+  na pulsada), o monte ou o rótulo; a mão não cobre nada do centro; os
+  leques cabem inteiros na tela. As cartas são testadas como quadriláteros
+  convexos (eixo separador), não pelos retângulos.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
   margem transparente) e cartas da mesa como quadriláteros do mundo
   desenhados em grade 3x4 (sem shader, a grade evita a dobra da textura na
@@ -131,8 +143,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   - Telas do truco: anúncio (1,2 s, ninguém vê mão), cobertura da resposta
     e resposta (só quem responde vê a própria mão; só os botões respondem,
     clique solto e ESPAÇO não). ACEITAR, PEDIR <próximo> e CORRER ficam na
-    coluna da direita (x 1580); por isso os versos da direita ficam em
-    x 1470. A conferência de sobreposição checa os botões e os leques.
+    coluna da direita (x 1580), abaixo do leque da direita. A conferência
+    de sobreposição checa os botões e os leques.
   - "VALE 1 → 3?" no HUD enquanto o pedido está pendente. A seta U+2192 não
     existe nas fontes de título e de texto (conferir_fontes.py): vem da
     fonte de naipes, e o trecho é desenhado em três pedaços.

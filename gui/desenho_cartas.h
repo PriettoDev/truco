@@ -18,13 +18,14 @@
 
 #define DESENHO_CARTA_PROPORCAO 1.5f   /* altura = 1,5 x largura (baralho comum) */
 
-/* Mao do jogador: centralizada embaixo, um pouco para fora da tela, para
-   parecer que esta na mao e nao em cima da mesa. Topo em 850: levantada
-   (790) a carta ainda nao entra na zona central da mesa (acaba em y 785). */
-#define DESENHO_MAO_LARGURA_CARTA 200.0f
-#define DESENHO_MAO_ESPACO        230.0f   /* distancia entre os centros */
-#define DESENHO_MAO_TOPO          850.0f
-#define DESENHO_MAO_ELEVACAO       60.0f   /* quanto a carta sobe com o mouse */
+/* Mao do jogador: centralizada embaixo e inteira na tela, com margem de
+   20 px embaixo (o indice do canto de baixo tem que aparecer). Topo em 826:
+   levantada (790) a carta ainda nao entra na zona central da mesa (acaba
+   em y 785), entao nao cobre a vira nem as cartas jogadas. */
+#define DESENHO_MAO_LARGURA_CARTA 156.0f   /* altura 234: 826 + 234 = 1060 */
+#define DESENHO_MAO_ESPACO        180.0f   /* distancia entre os centros */
+#define DESENHO_MAO_TOPO          826.0f
+#define DESENHO_MAO_ELEVACAO       36.0f   /* quanto a carta sobe com o mouse */
 #define DESENHO_MAO_SUAVIDADE      14.0f   /* maior = chega mais rapido */
 
 /* Voo da carta da mao ate a mesa. Aproximacao exponencial pelo tempo, igual

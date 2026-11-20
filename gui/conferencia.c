@@ -1,4 +1,7 @@
+#include <math.h>   /* fminf, fmaxf */
+
 #include "conferencia.h"
+#include "tela.h"
 #include "desenho_cartas.h"
 #include "cartas_mesa.h"
 #include "layout_mesa.h"
@@ -53,9 +56,95 @@ static int cruzar(const Area quem[], int qtdQuem, const Area contra[], int qtdCo
     return achou;
 }
 
+/* Dois poligonos convexos se cruzam se nenhum lado de nenhum dos dois os
+   separa (teorema do eixo separador). As cartas na tela sao
+   quadrilateros convexos: um retangulo envolvente acusaria cruzamento
+   onde so os cantos vazios se tocam. */
+static int convexos_cruzam(const Vector2 *a, int na, const Vector2 *b, int nb) {
+    for (int lado = 0; lado < 2; lado++) {
+        const Vector2 *p = lado ? b : a;
+        int np = lado ? nb : na;
+        for (int i = 0; i < np; i++) {
+            Vector2 e = { p[(i + 1) % np].x - p[i].x, p[(i + 1) % np].y - p[i].y };
+            Vector2 n = { -e.y, e.x };
+            float minA = 1e9f, maxA = -1e9f, minB = 1e9f, maxB = -1e9f;
+            for (int k = 0; k < na; k++) { float d = n.x * a[k].x + n.y * a[k].y; minA = fminf(minA, d); maxA = fmaxf(maxA, d); }
+            for (int k = 0; k < nb; k++) { float d = n.x * b[k].x + n.y * b[k].y; minB = fminf(minB, d); maxB = fmaxf(maxB, d); }
+            if (maxA < minB || maxB < minA) return 0;
+        }
+    }
+    return 1;
+}
+
+static void cantos_do_retangulo(Rectangle r, Vector2 saida[4]) {
+    saida[0] = (Vector2){ r.x, r.y };
+    saida[1] = (Vector2){ r.x + r.width, r.y };
+    saida[2] = (Vector2){ r.x + r.width, r.y + r.height };
+    saida[3] = (Vector2){ r.x, r.y + r.height };
+}
+
+/* O centro da mesa visto de cada um dos 4 assentos: nenhuma carta jogada
+   (de nenhum assento, com o pouso nos dois extremos e no meio) cobre a
+   vira (ja na pulsada), o monte ou o rotulo; a mao de quem ve nao cobre
+   nada disso; e os 3 leques cabem inteiros na tela. */
+static int conferir_centro(void) {
+    static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
+    const float pousos[3] = { -JOGADA_POUSO_MAX, 0.0f, JOGADA_POUSO_MAX };
+    const Rectangle telaInteira = { 0.0f, 0.0f, (float)TELA_LARGURA, (float)TELA_ALTURA };
+    int achou = 0;
+
+    for (int visto = 0; visto < 4; visto++) {
+        float giro = layout_angulo_do_assento(visto);
+        Vector2 vira[4], monte[4], rotulo[4], mao[4];
+
+        cartas_mesa_contorno_vira(giro, CARTAS_MESA_VIRA_PULSO, vira);
+        cartas_mesa_contorno_monte(giro, monte);
+        cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro), rotulo);
+        cantos_do_retangulo(desenho_area_mao(3), mao);
+
+        if (convexos_cruzam(vira, 4, monte, 4)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: o monte encosta na vira (assento %d)", visto);
+            achou++;
+        }
+        if (convexos_cruzam(mao, 4, vira, 4) || convexos_cruzam(mao, 4, monte, 4) ||
+            convexos_cruzam(mao, 4, rotulo, 4)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre o centro da mesa (assento %d)", visto);
+            achou++;
+        }
+        for (int lado = 0; lado < 4; lado++) {
+            int assento = (visto + lado) % 4;
+            for (int k = 0; k < 3; k++) {
+                Vector2 c[4];
+                cartas_mesa_contorno_jogada(assento, pousos[k], giro, c);
+                if (convexos_cruzam(c, 4, vira, 4) || convexos_cruzam(c, 4, monte, 4) ||
+                    convexos_cruzam(c, 4, rotulo, 4)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s cobre a vira, o monte ou o rotulo "
+                             "(assento %d, pouso %.0f)", NOME_LADO[lado], visto, pousos[k]);
+                    achou++;
+                }
+                if (convexos_cruzam(c, 4, mao, 4)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre a carta jogada %s (assento %d)",
+                             NOME_LADO[lado], visto);
+                    achou++;
+                }
+            }
+            if (lado != 0) {
+                Rectangle l = cartas_mesa_area_leque(assento, 3, giro);
+                if (l.x < telaInteira.x || l.y < telaInteira.y || l.x + l.width > telaInteira.width ||
+                    l.y + l.height > telaInteira.height) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o leque %s sai da tela (assento %d)", NOME_LADO[lado], visto);
+                    achou++;
+                }
+            }
+        }
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
-    /* Tudo medido pela camera do assento 0: para qualquer outro assento a
-       tela e a mesma, so com a mesa girada. Leques com 3 cartas (o maior). */
+    /* Bordas medidas pela camera do assento 0: para qualquer outro assento
+       a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
+       maior). O centro (vira, monte, jogadas) e medido nos 4 assentos. */
     const float giro = 0.0f;
     const Area hud[] = {
         { HUD_PLACAR, "HUD placar" },
@@ -71,7 +160,6 @@ int conferir_posicoes(void) {
         { cartas_mesa_area_leque(2, 3, giro), "leque da frente" },
         { cartas_mesa_area_leque(3, 3, giro), "leque da esquerda" },
         { cartas_mesa_area_leque(1, 3, giro), "leque da direita" },
-        { cartas_mesa_area_monte_e_vira(giro), "monte e vira" },
     };
     Vector2 contorno[ZONA_PONTOS];
     const Area mao[] = { { desenho_area_mao(3), "mao do jogador" } };
@@ -82,12 +170,13 @@ int conferir_posicoes(void) {
     achou += cruzar(hud, QTD(hud), mesa, QTD(mesa), "cobre");
     achou += contra_zona(hud, QTD(hud), contorno, ZONA_PONTOS, "cobre");
     achou += cruzar(hud, QTD(hud), mao, QTD(mao), "cobre");
-    /* Zona central: so cartas jogadas, efeitos e anuncios. */
+    /* Zona central: so vira, monte, cartas jogadas, efeitos e anuncios. */
     achou += contra_zona(mesa, QTD(mesa), contorno, ZONA_PONTOS, "invade");
     achou += contra_zona(mao, QTD(mao), contorno, ZONA_PONTOS, "invade");
-    /* Leques, monte e vira nao se encostam. */
+    /* Os leques nao se encostam. */
     for (int i = 0; i < QTD(mesa); i++)
         achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
+    achou += conferir_centro();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }
