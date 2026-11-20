@@ -84,6 +84,18 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
   quem jogou visível e sem destaque) e só então entra a cobertura, em
   0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
+- Troca de jogador (giro visível, gui/main_gui.c + gui/borrao.c): nos
+  últimos 0,25 s do pouso a mão de quem jogou vira de costas; na cobertura
+  ela desce, a cena borra (reduzida até 1/8 e ampliada, sem shader) e
+  escurece de leve, e a câmera GIRA em volta do centro até o assento de
+  quem vai jogar, pelo menor caminho, saindo e chegando devagar: 1,0 s
+  para 90° e 1,4 s para 180° (partida_tempo_giro), em toda troca de
+  câmera. Durante o giro os 4 leques ficam na mesa. "VEZ DE", retrato e o
+  resumo do último acontecimento aparecem num painel já no começo; a trava
+  do clique das coberturas é o próprio giro (partida_trava), e o convite
+  acende quando a câmera chega. No clique o borrão some em 0,25 s e a mão
+  nova sobe. Nenhuma face de carta de mão aparece do início da virada até
+  o clique.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
   assentos, com os 4 casos de quem abre e 16 sorteios do monte, nenhuma
@@ -116,7 +128,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   real; em partida_gui.c só entram eventos e os nomes dos jogadores.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de
   quem joga; os outros 3 aparecem à esquerda, à frente (parceiro) e à direita.
-  Entre as vezes, uma tela cobre as cartas.
+  Entre as vezes, a mesa borra e gira até o próximo (mãos de costas).
 - Assentos (sentido anti-horário): vista do assento A: direita = (A+1)%4,
   frente = (A+2)%4 (parceiro), esquerda = (A+3)%4. O retrato do assento s é
   assets/retratos/p(s+1)_neutro.png; sem ele, círculo na cor da dupla com a

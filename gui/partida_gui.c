@@ -11,7 +11,7 @@
  *            +------+------+
  *                   v
  *            +-------------+  clique/ESPACO
- *   +------->|  COBERTURA  |----------------+   (so depois de 0,3 s)
+ *   +------->|  COBERTURA  |----------------+   (so depois do giro: 1,0/1,4 s)
  *   |        +-------------+                v
  *   |                              +----------------+
  *   |                              | VEZ_DO_JOGADOR |
@@ -76,9 +76,29 @@ static void falhou(PartidaGui *p, const char *oque) {
     p->falhas++;
 }
 
+/* Guarda de quem era a camera antes e quanto o giro ate a nova vai
+   durar: e a trava das coberturas (o convite acende quando a camera
+   chega). assentoDaVez pode ter mudado antes desta chamada (chamar_proximo),
+   por isso o "de" e o que ficou guardado na troca anterior. */
 static void mudar_estado(PartidaGui *p, EstadoPartida novo) {
+    int de = p->vistoAnterior;
     p->estado = novo;
     p->tempoNoEstado = 0.0f;
+    p->vistoAnterior = partida_assento_visto(p);
+    p->tempoGiro = partida_tempo_giro(de, p->vistoAnterior);
+}
+
+float partida_tempo_giro(int de, int para) {
+    int passos = ((para - de) % 4 + 4) % 4;   /* 1 e 3 = 90 graus (menor caminho) */
+    if (passos == 0) return 0.0f;
+    return passos == 2 ? PARTIDA_TEMPO_GIRO_180 : PARTIDA_TEMPO_GIRO_90;
+}
+
+float partida_trava(const PartidaGui *p) {
+    if ((p->estado == PARTIDA_COBERTURA || p->estado == PARTIDA_COBERTURA_RESPOSTA) &&
+        p->tempoGiro > PARTIDA_TEMPO_TRAVA)
+        return p->tempoGiro;
+    return PARTIDA_TEMPO_TRAVA;
 }
 
 const char *partida_nome(int assento) {
@@ -115,10 +135,12 @@ void partida_iniciar(PartidaGui *p) {
     /* O contador sobrevive a partida nova: quem guardou o ultimo valor
        visto nao pode confundir o primeiro evento novo com um antigo. */
     unsigned contador = p->contadorEventos;
+    int visto = p->vistoAnterior;   /* a camera continua onde estava: o giro sai dali */
 
     /* Zera por atribuicao de um literal (nao e copia de outra partida). */
     *p = (PartidaGui){ 0 };
     p->contadorEventos = contador;
+    p->vistoAnterior = visto;
     p->assentoPediu = p->assentoResponde = p->assentoCorreu = -1;
     p->destaque[0] = p->destaque[1] = -1;
     p->resultadoRodada = INDEFINIDO;
@@ -389,8 +411,9 @@ int partida_jogar_carta(PartidaGui *p, int pos) {
 }
 
 int partida_confirmar(PartidaGui *p) {
-    /* Trava: nas telas que esperam clique, o primeiro 0,3 s nao conta. */
-    if (p->tempoNoEstado < PARTIDA_TEMPO_TRAVA) return 0;
+    /* Trava: nas telas que esperam clique, o primeiro 0,3 s nao conta; nas
+       coberturas, o giro inteiro da camera. */
+    if (p->tempoNoEstado < partida_trava(p)) return 0;
 
     switch (p->estado) {
     case PARTIDA_COBERTURA:

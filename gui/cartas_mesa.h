@@ -31,7 +31,8 @@ typedef struct {
 /* Tudo o que a mesa mostra num quadro. */
 typedef struct {
     int qtdCartas[4];      /* cartas na mao de cada assento */
-    int visto;             /* de quem e a camera: o leque dele nao aparece (a mao e 2D) */
+    int visto;             /* de quem e a camera: o leque dele nao aparece (a mao e 2D);
+                              -1 = camera girando, os 4 leques na mesa */
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte) */

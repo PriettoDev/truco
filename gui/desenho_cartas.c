@@ -1,4 +1,5 @@
 #include <math.h>   /* expf, para a animacao independente do FPS */
+#include <stddef.h> /* NULL: mao so de versos */
 
 #include "desenho_cartas.h"
 #include "recursos.h"
@@ -241,16 +242,36 @@ void desenho_mao_deslizar(int quantidade, float dt) {
     }
 }
 
-void desenho_mao(const Carta cartas[], int quantidade) {
+void desenho_mao_ex(const Carta cartas[], int quantidade, float virada, float descida) {
     if (quantidade > MAX_CARTAS_MAO) quantidade = MAX_CARTAS_MAO;
+    if (virada < 0.0f) virada = 0.0f;
+    if (virada > 1.0f) virada = 1.0f;
     for (int i = 0; i < quantidade; i++) {
-        desenho_carta_face(cartas[i], area_na_mao(i, quantidade));
+        Rectangle a = area_na_mao(i, quantidade);
+        /* Face so na primeira metade da virada, e so se ha cartas: sem
+           elas (mao de outro), sempre o verso. */
+        int face = (cartas != NULL && virada < 0.5f);
+        /* Virar = estreitar ate o meio e voltar ja do outro lado. A escala
+           vai na matriz (e nao no retangulo) para o texto da face estreitar
+           junto com o papel. */
+        float largura = fabsf(cosf(PI * virada));
+        Vector2 centro = { a.x + a.width * 0.5f, a.y + a.height * 0.5f + descida };
+        Rectangle local = { -a.width * 0.5f, -a.height * 0.5f, a.width, a.height };
+        rlPushMatrix();
+        rlTranslatef(centro.x, centro.y, 0.0f);
+        rlScalef(largura < 0.02f ? 0.02f : largura, 1.0f, 1.0f);
+        if (face) desenho_carta_face(cartas[i], local);
+        else cartas_mesa_verso_2d(local);
+        rlPopMatrix();
     }
 }
 
+void desenho_mao(const Carta cartas[], int quantidade) {
+    desenho_mao_ex(cartas, quantidade, 0.0f, 0.0f);
+}
+
 void desenho_mao_versos(int quantidade) {
-    if (quantidade > MAX_CARTAS_MAO) quantidade = MAX_CARTAS_MAO;
-    for (int i = 0; i < quantidade; i++) cartas_mesa_verso_2d(area_na_mao(i, quantidade));
+    desenho_mao_ex(NULL, quantidade, 1.0f, 0.0f);
 }
 
 int desenho_mao_carta_sob(int quantidade, Vector2 mouse) {

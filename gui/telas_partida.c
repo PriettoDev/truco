@@ -48,30 +48,47 @@ static Color com_alfa(Color c, float alfa) {
     return c;
 }
 
-/* O convite para clicar acende junto com o fim da trava: enquanto esta
-   apagado, clicar nao adianta, e a tela mostra isso sem precisar de aviso. */
+/* O convite para clicar acende no fim da trava (nas coberturas, quando a
+   camera termina de girar): enquanto esta apagado, clicar nao adianta, e a
+   tela mostra isso sem precisar de aviso. */
+#define CONVITE_ACENDER 0.25f
 static float convite(float tempo, float trava) {
-    float a = (trava > 0.0f) ? tempo / trava : 1.0f;
-    return a > 1.0f ? 1.0f : a;
+    float a = (tempo - (trava - CONVITE_ACENDER)) / CONVITE_ACENDER;
+    return a < 0.0f ? 0.0f : (a > 1.0f ? 1.0f : a);
 }
 
-void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
-    Font texto = recurso_fonte(FONTE_TEXTO);
-    /* Entra aos poucos (TELAS_TEMPO_ENTRADA), nunca de repente: a mesa,
-       com a carta que acabou de pousar, some por baixo. O convite so acende
-       depois, junto com o fim da trava. */
+/* Entrada das coberturas: de 0 a 1 em TELAS_TEMPO_ENTRADA, comecando e
+   terminando devagar. */
+static float entrada(float tempo) {
     float a = tempo / TELAS_TEMPO_ENTRADA;
     if (a > 1.0f) a = 1.0f;
-    a = a * a * (3.0f - 2.0f * a);   /* comeca e termina devagar */
+    return a * a * (3.0f - 2.0f * a);
+}
 
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, com_alfa(COR_COBERTURA, a));
+/* Painel atras do recado da troca de jogador: a mesa borrada aparece em
+   volta, mas o texto fica sempre legivel. */
+#define PAINEL_TROCA ((Rectangle){ 560, 70, 800, 900 })
+static void painel_da_troca(float a) {
+    DrawRectangleRounded(PAINEL_TROCA, 0.08f, 12, com_alfa(COR_PAINEL, 0.82f * a));
+    DrawRectangleRoundedLinesEx(PAINEL_TROCA, 0.08f, 12, 3.0f, com_alfa(COR_MOLDURA, 0.7f * a));
+}
+
+void telas_cobertura(int assento, const char *nome, const char *resumo, float tempo, float trava) {
+    Font titulo = recurso_fonte(FONTE_TITULO);
+    Font texto = recurso_fonte(FONTE_TEXTO);
+    /* Entra aos poucos (TELAS_TEMPO_ENTRADA), por cima da mesa que borra e
+       gira por baixo (main_gui.c). O convite so acende quando a camera
+       chega, junto com o fim da trava. */
+    float a = entrada(tempo);
+
+    painel_da_troca(a);
     /* O retrato grande diz de longe de quem e a vez, antes do nome. */
     personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
     texto_centro(texto, "VEZ DE", 670.0f, 40.0f, com_alfa(COR_MOLDURA, a));
     texto_centro(titulo, nome, 714.0f, 110.0f, com_alfa(COR_TEXTO, a));
-    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 880.0f, 46.0f,
-                 Fade(COR_TEXTO, a * convite(tempo, trava)));
+    if (resumo != NULL && resumo[0] != '\0') texto_centro(texto, resumo, 836.0f, 40.0f, com_alfa(COR_TEXTO, 0.8f * a));
+    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
+                 Fade(COR_MOLDURA, a * convite(tempo, trava)));
 }
 
 void telas_resultado_rodada(ResultadoVisto resultado, float tempo) {
@@ -176,15 +193,17 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
                               const char *nomeValor, float tempo, float trava) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
+    float a = entrada(tempo);
 
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
-    personagem_de_frente(assentoResponde, nomeResponde, (Rectangle){ 760, 60, 400, 460 });
-    texto_centro(titulo, TextFormat("%s pediu %s!", nomePediu, nomeValor), 540.0f, 64.0f, COR_TRUCO);
-    texto_centro(texto, "VEZ DE", 650.0f, 40.0f, COR_MOLDURA);
-    texto_centro(titulo, nomeResponde, 694.0f, 110.0f, COR_TEXTO);
-    texto_centro(texto, "responder", 820.0f, 46.0f, COR_MOLDURA);
-    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 920.0f, 46.0f,
-                 Fade(COR_TEXTO, convite(tempo, trava)));
+    /* Mesmo jeito da cobertura: por cima da mesa borrada e girando. */
+    painel_da_troca(a);
+    personagem_de_frente_ex(assentoResponde, nomeResponde, (Rectangle){ 760, 60, 400, 460 }, a);
+    texto_centro(titulo, TextFormat("%s pediu %s!", nomePediu, nomeValor), 540.0f, 64.0f, com_alfa(COR_TRUCO, a));
+    texto_centro(texto, "VEZ DE", 650.0f, 40.0f, com_alfa(COR_MOLDURA, a));
+    texto_centro(titulo, nomeResponde, 694.0f, 110.0f, com_alfa(COR_TEXTO, a));
+    texto_centro(texto, "responder", 820.0f, 46.0f, com_alfa(COR_MOLDURA, a));
+    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
+                 Fade(COR_MOLDURA, a * convite(tempo, trava)));
 }
 
 void telas_pedido_pendente(const char *nomePediu, const char *nomeValor) {

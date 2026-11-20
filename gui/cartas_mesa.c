@@ -530,17 +530,31 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
        depois o centro, tudo deitado no tampo: monte, vira em cima dele,
        sombras, aneis de pouso, brilho e as jogadas. Deitadas e sem se
        cobrir (conferencia), a ordem entre as jogadas nao importa. */
-    int frente = (m->visto + 2) % 4, esquerda = (m->visto + 3) % 4, direita = (m->visto + 1) % 4;
     int n = m->qtdJogadas > 16 ? 16 : m->qtdJogadas;
+    int leques[4], qtdLeques = 0;
+    float profLeque[4];
     float k = m->intensidadeRealce < 0.0f ? 0.0f : (m->intensidadeRealce > 1.0f ? 1.0f : m->intensidadeRealce);
     Quad vira = quad_da_vira(m->abre, m->viraEscala > 0.0f ? m->viraEscala : 1.0f);
 
     /* Metade dos quadrilateros sai "ao contrario" na projecao: sem descarte,
        todos aparecem (o lote e esvaziado antes de religar). */
     rlDisableBackfaceCulling();
-    desenhar_leque(frente, m->qtdCartas[frente], giro);
-    desenhar_leque(esquerda, m->qtdCartas[esquerda], giro);
-    desenhar_leque(direita, m->qtdCartas[direita], giro);
+    /* Leques de todos menos quem ve (a mao dele e 2D); visto -1 (camera
+       girando) = os 4 na mesa. Com a camera em qualquer angulo, a ordem e
+       pela profundidade: o mais longe primeiro. */
+    for (int s = 0; s < 4; s++) {
+        if (s == m->visto) continue;
+        layout_projetar(layout_ponto_do_assento(s, SLOT_LEQUE), giro, &profLeque[qtdLeques]);
+        leques[qtdLeques++] = s;
+    }
+    for (int a = 0; a < qtdLeques; a++)
+        for (int b = a + 1; b < qtdLeques; b++)
+            if (profLeque[b] > profLeque[a]) {
+                float tp = profLeque[a]; int ts = leques[a];
+                profLeque[a] = profLeque[b]; leques[a] = leques[b];
+                profLeque[b] = tp; leques[b] = ts;
+            }
+    for (int i = 0; i < qtdLeques; i++) desenhar_leque(leques[i], m->qtdCartas[leques[i]], giro);
 
     desenhar_monte(m, giro);
     for (int i = 0; i < n; i++) {

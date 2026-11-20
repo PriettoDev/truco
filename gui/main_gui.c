@@ -15,6 +15,7 @@
 #include "tela.h"
 #include "recursos.h"
 #include "fundo_mesa.h"
+#include "borrao.h"
 #include "objetos_mesa.h"
 #include "layout_mesa.h"
 #include "cartas_mesa.h"
@@ -203,6 +204,154 @@ static void destaque_da_vira(MesaTela *m) {
     }
 }
 
+/* ------------------------------------------------- troca de jogador */
+
+/* A troca de jogador acontece a vista de todos, sem nenhuma face de mao:
+   1. nos ultimos TROCA_TEMPO_VIRAR da pausa do pouso, a mao de quem jogou
+      vira de costas;
+   2. na cobertura, ela desce e sai pela borda de baixo; a cena borra e
+      escurece de leve e a camera GIRA em volta do centro ate o assento do
+      proximo (menor caminho, saindo e chegando devagar, no tempo que a
+      partida da: partida_tempo_giro, que tambem e a trava do clique);
+   3. "VEZ DE" (telas_cobertura) aparece ja no comeco do giro; o convite
+      acende quando a camera chega;
+   4. no clique o borrao some e a mao do novo jogador sobe. */
+#define TROCA_TEMPO_VIRAR     0.25f
+#define TROCA_TEMPO_DESCER    0.30f
+#define TROCA_TEMPO_SUBIR     0.30f
+#define TROCA_TEMPO_BORRAR    0.30f
+#define TROCA_TEMPO_DESBORRAR 0.25f
+#define TROCA_ESCURECER       0.30f    /* preto por cima do borrao: leve, nunca opaco */
+#define TROCA_DESCIDA         320.0f   /* px: do topo da mao (790) ate abaixo da tela */
+
+static float giroCamera;               /* angulo da camera na tela, em graus */
+static float giroDe, giroPara, giroTempo, giroDuracao;
+static int giroVisto = -1;             /* assento para onde a camera vai (ou esta) */
+static int qtdMaoNaTela;               /* quantas cartas a mao mostrou no ultimo quadro */
+static int qtdMaoSaindo;               /* as que descem na cobertura */
+static char resumo[128];               /* o ultimo acontecimento, para o "VEZ DE" */
+static unsigned eventoVisto;
+
+static float suave(float t) {
+    if (t <= 0.0f) return 0.0f;
+    if (t >= 1.0f) return 1.0f;
+    return t * t * (3.0f - 2.0f * t);
+}
+
+/* Sai e chega devagar, com o meio rapido: um giro de camera que parece de
+   gente virando a cabeca, e nao de maquina. */
+static float entra_e_sai(float t) {
+    if (t <= 0.0f) return 0.0f;
+    if (t >= 1.0f) return 1.0f;
+    return t < 0.5f ? 4.0f * t * t * t : 1.0f - powf(-2.0f * t + 2.0f, 3.0f) * 0.5f;
+}
+
+static int em_cobertura(void) {
+    return partida.estado == PARTIDA_COBERTURA || partida.estado == PARTIDA_COBERTURA_RESPOSTA;
+}
+
+static void nome_da_carta(Carta c, char *saida, int tamanho) {
+    static const char *const VALORES[NUM_VALORES] = { "4", "5", "6", "7", "dama", "valete", "rei", "ás", "2", "3" };
+    static const char *const NAIPES[NUM_NAIPES] = { "ouros", "espadas", "copas", "paus" };
+    snprintf(saida, (size_t)tamanho, "%s de %s", VALORES[c.valor], NAIPES[c.naipe]);
+}
+
+/* Uma frase com o que acabou de acontecer, tirada do que a partida ja
+   guarda (a fila de eventos chega com os trofeus). Montada ao abrir a
+   cobertura, para nao mudar no meio dela. */
+static void montar_resumo(void) {
+    char carta[32], dupla[96];
+    if (partida.contadorEventos != eventoVisto && partida.ultimoEvento.tipo == EVENTO_ACEITOU) {
+        snprintf(resumo, sizeof resumo, "%s aceitou: a mão vale %d", partida_nome(partida.ultimoEvento.assento),
+                 partida.ultimoEvento.valor);
+    } else if (partida.qtdNaMesa > 0) {
+        const CartaNaMesa *ultima = &partida.naMesa[partida.qtdNaMesa - 1];
+        nome_da_carta(ultima->carta, carta, (int)sizeof carta);
+        snprintf(resumo, sizeof resumo, "%s jogou %s", partida_nome(ultima->assento), carta);
+    } else if (partida.mao.rodada_atual > 0) {
+        int r = partida.mao.resultados[partida.mao.rodada_atual - 1];
+        if (r == EMPATE) {
+            snprintf(resumo, sizeof resumo, "A rodada empatou");
+        } else {
+            nomes_da_dupla(r, dupla, (int)sizeof dupla);
+            snprintf(resumo, sizeof resumo, "%s levaram a rodada", dupla);
+        }
+    } else {
+        nome_da_carta(partida.mesa.vira, carta, (int)sizeof carta);
+        snprintf(resumo, sizeof resumo, "Mão nova: a vira é %s", carta);
+    }
+    eventoVisto = partida.contadorEventos;
+}
+
+/* Uma vez por quadro, depois da partida andar. */
+static void atualizar_troca(int estadoAntes, float dt) {
+    int visto = partida_assento_visto(&partida);
+
+    if (giroVisto < 0) {   /* primeiro quadro: a camera ja esta no lugar */
+        giroVisto = visto;
+        giroCamera = layout_angulo_do_assento(visto);
+    }
+    if (visto != giroVisto) {
+        /* Sai de onde a camera esta agora (ate no meio de outro giro) e vai
+           pelo menor caminho: nunca mais de 180 graus. */
+        float d = layout_angulo_do_assento(visto) - giroCamera;
+        while (d > 180.0f) d -= 360.0f;
+        while (d < -180.0f) d += 360.0f;
+        giroDe = giroCamera;
+        giroPara = giroCamera + d;
+        giroDuracao = partida_tempo_giro(giroVisto, visto);
+        giroTempo = 0.0f;
+        giroVisto = visto;
+        if (giroDuracao <= 0.0f) giroCamera = layout_angulo_do_assento(visto);
+    }
+    if (giroDuracao > 0.0f) {
+        giroTempo += dt;
+        giroCamera = giroDe + (giroPara - giroDe) * entra_e_sai(giroTempo / giroDuracao);
+        if (giroTempo >= giroDuracao) {
+            giroCamera = layout_angulo_do_assento(visto);
+            giroDuracao = 0.0f;
+        }
+    }
+    if (em_cobertura() && (int)partida.estado != estadoAntes) {
+        qtdMaoSaindo = qtdMaoNaTela;   /* a mao que estava na tela e a que desce */
+        if (partida.estado == PARTIDA_COBERTURA) montar_resumo();
+    }
+}
+
+/* Quanto a cena esta borrada: entra com a cobertura e sai depois do clique
+   (VEZ_DO_JOGADOR e RESPOSTA so comecam por clique numa cobertura). */
+static float alfa_do_borrao(void) {
+    float t = partida.tempoNoEstado;
+    if (em_cobertura()) return suave(t / TROCA_TEMPO_BORRAR);
+    if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
+        return 1.0f - suave(t / TROCA_TEMPO_DESBORRAR);
+    return 0.0f;
+}
+
+/* A mao 2D de acordo com o momento da troca (privacidade: face so de quem
+   esta na vez, e nunca durante o giro). */
+static void desenhar_mao_da_vez(int visto, int visivel) {
+    const Jogador *j = partida.mesa.jogadores;
+    float t = partida.tempoNoEstado;
+
+    if (partida.estado == PARTIDA_POUSO && visivel >= 0) {
+        float virada = (t - (PARTIDA_TEMPO_POUSO - TROCA_TEMPO_VIRAR)) / TROCA_TEMPO_VIRAR;
+        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, suave(virada), 0.0f);
+        qtdMaoNaTela = j[visivel].qtdCartas;
+    } else if (em_cobertura()) {
+        desenho_mao_ex(NULL, qtdMaoSaindo, 1.0f, TROCA_DESCIDA * suave(t / TROCA_TEMPO_DESCER));
+    } else if (visivel >= 0) {
+        float descida = 0.0f;
+        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
+            descida = TROCA_DESCIDA * (1.0f - suave(t / TROCA_TEMPO_SUBIR));
+        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, 0.0f, descida);
+        qtdMaoNaTela = j[visivel].qtdCartas;
+    } else {
+        desenho_mao_versos(j[visto].qtdCartas);
+        qtdMaoNaTela = j[visto].qtdCartas;
+    }
+}
+
 static void desenhar_mesa(void) {
     int visto = partida_assento_visto(&partida);
     int visivel = partida_mao_visivel(&partida);
@@ -214,10 +363,13 @@ static void desenhar_mesa(void) {
     /* Fundo: a mesa pela camera virtual de quem ve. Sentido anti-horario:
        a direita e o proximo assento, a frente o parceiro, a esquerda o
        anterior (CLAUDE.md). */
-    fundo_mesa_desenhar(layout_angulo_do_assento(visto));
-    /* Copo, petisqueira, garrafa e porta-guardanapos presos ao tampo: deslizam em
-       volta quando a camera gira. Antes das cartas: nao se encostam. */
-    objetos_mesa_desenhar(layout_angulo_do_assento(visto));
+    /* giroCamera = o angulo do assento de quem ve, ou o caminho ate ele
+       durante a troca de jogador: tudo o que esta na mesa gira junto. */
+    fundo_mesa_desenhar(giroCamera);
+    /* Copo, petisqueira, garrafa e porta-guardanapos presos ao tampo:
+       deslizam em volta quando a camera gira. Antes das cartas: nao se
+       encostam. */
+    objetos_mesa_desenhar(giroCamera);
 
     /* Cartas da mesa em perspectiva (leques nas bordas; vira, monte e
        jogadas no centro), do fundo para a frente. Cada jogada fica do lado
@@ -227,7 +379,9 @@ static void desenhar_mesa(void) {
         CartaJogadaTela jogadas[TOTAL_CARTAS];
         MesaTela m = { 0 };
         for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
-        m.visto = visto;
+        /* Na troca de jogador todos os leques ficam na mesa (inclusive o
+           de quem vai jogar): a mao 2D so aparece depois do clique. */
+        m.visto = em_cobertura() ? -1 : visto;
         m.vira = partida.mesa.vira;
         m.temVira = 1;
         m.qtdMonte = MONTE_CAMADAS;
@@ -247,13 +401,12 @@ static void desenhar_mesa(void) {
         m.jogadas = jogadas;
         m.intensidadeRealce = intensidade;
         destaque_da_vira(&m);
-        cartas_mesa_desenhar(&m, layout_angulo_do_assento(visto));
+        cartas_mesa_desenhar(&m, giroCamera);
     }
 
     /* Camada 5. Privacidade: so quem esta na vez ve a propria mao; nas
        outras telas todos olham, entao a mao aparece como versos. */
-    if (visivel >= 0) desenho_mao(j[visivel].mao, j[visivel].qtdCartas);
-    else desenho_mao_versos(j[visto].qtdCartas);
+    desenhar_mao_da_vez(visto, visivel);
 
     /* Depois da mao: a carta sai de dentro dela e passa por cima. */
     if (voando) desenho_voo();
@@ -261,43 +414,42 @@ static void desenhar_mesa(void) {
     hud_desenhar(&hud, visto);   /* camada 6 */
 }
 
-static void desenhar_estado(void) {
+/* A cena: a mesa inteira (pode ser desenhada duas vezes no quadro, nitida
+   e no borrao). */
+static void desenhar_cena(void) {
+    /* INICIO_MAO dura um quadro so (distribui e ja vai para a cobertura); a
+       tela fica coberta para a mao nova nunca aparecer descoberta. */
+    if (partida.estado == PARTIDA_INICIO_MAO) DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
+    else desenhar_mesa();
+}
+
+/* O que fica por cima da cena (nitido, fora do borrao). */
+static void desenhar_telas(void) {
     int visto = partida_assento_visto(&partida);
     char nomes[96];
     char valor[16];
 
     switch (partida.estado) {
-    case PARTIDA_INICIO_MAO:
-        /* Dura um quadro so (distribui e ja vai para a cobertura); a tela
-           fica coberta para a mao nova nunca aparecer descoberta. */
-        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
-        break;
     case PARTIDA_COBERTURA:
-        desenhar_mesa();
-        telas_cobertura(visto, partida_nome(visto), partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+        telas_cobertura(visto, partida_nome(visto), resumo, partida.tempoNoEstado, partida_trava(&partida));
         break;
     case PARTIDA_APURANDO:
-        desenhar_mesa();
         telas_resultado_rodada(resultado_visto(visto), partida.tempoNoEstado);
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
-        desenhar_mesa();
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
         telas_anuncio_pedido(partida_nome(partida.assentoPediu), valor, partida.tempoNoEstado);
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
-        desenhar_mesa();
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
         telas_cobertura_resposta(visto, partida_nome(visto), partida_nome(partida.assentoPediu), valor,
-                                 partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+                                 partida.tempoNoEstado, partida_trava(&partida));
         break;
     case PARTIDA_RESPOSTA:
-        desenhar_mesa();
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
         telas_pedido_pendente(partida_nome(partida.assentoPediu), valor);
         break;
     case PARTIDA_FIM_MAO:
-        desenhar_mesa();
         if (partida.duplaVencedoraMao == 0 || partida.duplaVencedoraMao == 1) {
             char correu[96];
             nomes_da_dupla(partida.duplaVencedoraMao, nomes, (int)sizeof nomes);
@@ -317,9 +469,45 @@ static void desenhar_estado(void) {
         break;
     }
     default:
-        desenhar_mesa();
         break;
     }
+}
+
+/* Tudo o que anda pelo tempo na tela, depois da partida andar. estadoAntes
+   e o estado de antes da entrada do quadro. */
+static void atualizar_tela(int estadoAntes, float dt, Vector2 mouse) {
+    int qtdVez;
+    atualizar_vira(estadoAntes, dt);
+    atualizar_troca(estadoAntes, dt);
+    /* O destaque da mao so anda na vez; fora dela volta tudo ao lugar
+       (quantidade 0 zera), para o proximo jogador nao herdar uma carta
+       levantada. */
+    qtdVez = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
+    desenho_mao_atualizar(partida.estado == PARTIDA_VEZ_DO_JOGADOR ? qtdVez : 0, mouse, dt);
+    desenho_voo_atualizar(dt);
+    /* A mao na tela e sempre a de quem a camera mostra (de frente ou em
+       versos): as que sobraram deslizam durante o voo. */
+    desenho_mao_deslizar(partida.mesa.jogadores[partida_assento_visto(&partida)].qtdCartas, dt);
+}
+
+/* Um quadro inteiro. Com borrao, a cena vai antes para a textura do
+   borrao (a raylib nao aninha texturas de desenho) e, na tela, a nitida e
+   a borrada se misturam enquanto ele entra ou sai. */
+static void desenhar_quadro(void) {
+    float borrado = alfa_do_borrao();
+    if (borrado > 0.0f) {
+        borrao_comecar();
+        desenhar_cena();
+        borrao_terminar();
+    }
+    tela_comecar_desenho();
+    if (borrado < 1.0f) desenhar_cena();
+    if (borrado > 0.0f) {
+        borrao_desenhar(borrado);
+        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, TROCA_ESCURECER * borrado));
+    }
+    desenhar_telas();
+    tela_terminar_desenho();
 }
 
 /* PROVISORIO: atalho de teste para chegar logo ao fim de partida.
@@ -362,35 +550,23 @@ int main(int argc, char **argv) {
     recursos_carregar();
     cartas_mesa_iniciar();   /* atlas das 40 faces e do verso */
     fundo_mesa_iniciar();    /* tampo visto de cima (arquivo ou gerado) */
+    borrao_iniciar();        /* texturas da cena borrada da troca de jogador */
     conferir_posicoes();
     partida_iniciar(&partida);
     placar_de_teste(argc, argv);   /* PROVISORIO */
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
-        int qtdVez;
         int estadoAntes = partida.estado;
 
         if (IsKeyPressed(KEY_F11)) tela_alternar_tela_cheia();
         tratar_entrada(dt);
         partida_atualizar(&partida, dt);
-        atualizar_vira(estadoAntes, dt);
-
-        /* O destaque da mao so anda na vez; fora dela volta tudo ao lugar
-           (quantidade 0 zera), para o proximo jogador nao herdar uma carta
-           levantada. */
-        qtdVez = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
-        desenho_mao_atualizar(partida.estado == PARTIDA_VEZ_DO_JOGADOR ? qtdVez : 0, tela_mouse(), dt);
-        desenho_voo_atualizar(dt);
-        /* A mao na tela e sempre a de quem a camera mostra (de frente ou
-           em versos): as que sobraram deslizam durante o voo. */
-        desenho_mao_deslizar(partida.mesa.jogadores[partida_assento_visto(&partida)].qtdCartas, dt);
-
-        tela_comecar_desenho();
-        desenhar_estado();
-        tela_terminar_desenho();
+        atualizar_tela(estadoAntes, dt, tela_mouse());
+        desenhar_quadro();
     }
 
+    borrao_encerrar();
     fundo_mesa_encerrar();
     cartas_mesa_encerrar();
     recursos_descarregar();

@@ -22,6 +22,12 @@
 /* Depois do pouso, a mesa fica a mostra por um tempo antes da proxima tela
    (ou da apuracao): todos veem a carta assentar. E ritmo, nao regra. */
 #define PARTIDA_TEMPO_POUSO    1.0f
+/* Troca de jogador: a camera gira em volta da mesa ate o assento de quem
+   vai jogar, com duracao proporcional ao angulo (o menor caminho: 90 ou
+   180 graus). A trava do clique das duas coberturas acompanha o giro: o
+   convite so acende quando a camera chega. E ritmo, nao regra. */
+#define PARTIDA_TEMPO_GIRO_90  1.0f
+#define PARTIDA_TEMPO_GIRO_180 1.4f
 
 typedef enum {
     PARTIDA_INICIO_MAO,
@@ -101,6 +107,10 @@ typedef struct {
 
     EstadoPartida estado;
     float tempoNoEstado;
+    /* De quem era a camera antes desta tela e quanto dura o giro ate a de
+       agora (0 se e a mesma): a trava das coberturas. */
+    int vistoAnterior;
+    float tempoGiro;
     int falhas;              /* quantas funcoes de src/ devolveram erro */
 } PartidaGui;
 
@@ -109,6 +119,15 @@ void partida_iniciar(PartidaGui *p);
 
 /* Avanca o tempo e as transicoes automaticas. Chamar uma vez por quadro. */
 void partida_atualizar(PartidaGui *p, float dt);
+
+/* Duracao do giro da camera de um assento para outro, pelo menor caminho:
+   0 (mesmo assento), PARTIDA_TEMPO_GIRO_90 ou PARTIDA_TEMPO_GIRO_180. A
+   tela usa a mesma conta para animar a camera. */
+float partida_tempo_giro(int de, int para);
+
+/* Trava de clique do estado atual: nas coberturas, o giro inteiro (no
+   minimo PARTIDA_TEMPO_TRAVA); nas outras telas, PARTIDA_TEMPO_TRAVA. */
+float partida_trava(const PartidaGui *p);
 
 /* Clique ou ESPACO. Devolve 1 se foi aceito (mudou de estado). */
 int partida_confirmar(PartidaGui *p);

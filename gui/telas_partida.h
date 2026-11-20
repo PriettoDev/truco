@@ -19,12 +19,14 @@
 /* Resultado da rodada ja convertido para quem esta vendo. */
 typedef enum { RODADA_NOS, RODADA_ELES, RODADA_EMPATE } ResultadoVisto;
 
-/* Cobre a tela inteira para o jogador da vez pegar o computador sem que
-   ninguem veja as cartas. tempo = segundos desde que a cobertura abriu: o
-   convite para clicar aparece aos poucos ate a trava de clique acabar.
-   A cobertura inteira entra em TELAS_TEMPO_ENTRADA, sem corte seco. */
+/* Recado da troca de jogador ("VEZ DE <nome>", retrato e o resumo do
+   ultimo acontecimento), num painel por cima da mesa, que quem chama ja
+   borrou e escureceu (as cartas da mao nunca aparecem: privacidade). tempo
+   = segundos desde que a cobertura abriu; o painel entra em
+   TELAS_TEMPO_ENTRADA e o convite para clicar acende no fim da trava (quando
+   a camera termina de girar). resumo pode ser NULL. */
 #define TELAS_TEMPO_ENTRADA 0.3f
-void telas_cobertura(int assento, const char *nome, float tempo, float trava);
+void telas_cobertura(int assento, const char *nome, const char *resumo, float tempo, float trava);
 
 /* "Rodada: Nos/Eles/Empate" durante a apuracao. tempo = segundos desde
    que a apuracao comecou (a plaquinha aparece aos poucos). */

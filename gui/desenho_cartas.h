@@ -77,6 +77,12 @@ void desenho_mao_deslizar(int quantidade, float dt);
    (apuracao e telas de fim), ninguem pode ver as cartas de ninguem. */
 void desenho_mao_versos(int quantidade);
 
+/* Mao na troca de jogador. virada: 0 = de frente, 1 = de costas (no meio
+   a carta estreita ate sumir e volta do outro lado; a face so aparece na
+   primeira metade). descida: pixels para baixo (a mao sai e entra pela
+   borda de baixo). cartas = NULL desenha so versos. */
+void desenho_mao_ex(const Carta cartas[], int quantidade, float virada, float descida);
+
 /* Indice da carta da mao sob o mouse (mesma area do destaque), ou -1. */
 int desenho_mao_carta_sob(int quantidade, Vector2 mouse);
 

@@ -9,7 +9,9 @@
  *    jogadas mais as que sobraram sao exatamente as distribuidas;
  *  - quem abre a mao gira 0, 1, 2, 3; o vencedor abre a rodada seguinte e,
  *    no empate, abre quem abriu; a ordem e anti-horaria;
- *  - a mao so aparece na propria vez e as travas de clique funcionam;
+ *  - a mao so aparece na propria vez e as travas de clique funcionam (nas
+ *    coberturas, a trava e o giro da camera: 1,0 s para 90 graus, 1,4 s
+ *    para 180);
  *  - o destaque da apuracao segue a regra do rodada_apurar;
  *  - truco pedido e respondido ao acaso: os valores seguem a sequencia do
  *    aposta.c, a mesma dupla nunca pede duas vezes seguidas, o botao so
@@ -92,6 +94,24 @@ static void conferir_estado(PartidaGui *p) {
     }
 }
 
+/* Camera antes da tela atual (atualizada a cada passo do laco). */
+static int vistoAntes;
+static int totGiros90, totGiros180;
+
+/* Na cobertura, a trava e o giro da camera: 1,0 s para 90 graus, 1,4 s
+   para 180, 0,3 s sem giro. Antes dela o clique e ignorado; depois, vale. */
+static void conferir_trava_do_giro(PartidaGui *p, const char *oque) {
+    int passos = ((partida_assento_visto(p) - vistoAntes) % 4 + 4) % 4;
+    float esperada = passos == 0 ? PARTIDA_TEMPO_TRAVA : (passos == 2 ? PARTIDA_TEMPO_GIRO_180 : PARTIDA_TEMPO_GIRO_90);
+    if (passos == 2) totGiros180++;
+    else if (passos != 0) totGiros90++;
+    CONFERE(partida_trava(p) == esperada, "%s: trava %.2f, esperada %.2f (camera de %d para %d)", oque,
+            partida_trava(p), esperada, vistoAntes, partida_assento_visto(p));
+    esperar(p, esperada - 0.05f);
+    CONFERE(partida_confirmar(p) == 0, "%s aceitou clique antes do fim do giro", oque);
+    esperar(p, 0.06f);
+}
+
 /* Confere o destaque logo que a apuracao comeca. */
 static void conferir_apuracao(PartidaGui *p) {
     const Rodada *r = &p->mao.rodadas[p->mao.rodada_atual - 1];
@@ -138,6 +158,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
     while (p->estado != PARTIDA_FIM_PARTIDA) {
         if (++passos > 100000) { CONFERE(0, "partida %d nao terminou", numero); return 0; }
         conferir_estado(p);
+        if (p->estado != PARTIDA_COBERTURA && p->estado != PARTIDA_COBERTURA_RESPOSTA)
+            vistoAntes = partida_assento_visto(p);
 
         switch (p->estado) {
         case PARTIDA_INICIO_MAO:
@@ -164,9 +186,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             CONFERE(p->mao.aposta.valor == 1, "mao comecou valendo %d", p->mao.aposta.valor);
             break;
         case PARTIDA_COBERTURA:
-            /* clique cedo demais (clique duplo) tem que ser ignorado */
-            CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_COBERTURA, "cobertura aceitou clique antes de 0,3 s");
-            esperar(p, 0.31f);
+            conferir_trava_do_giro(p, "cobertura");
             CONFERE(partida_confirmar(p) == 1 && p->estado == PARTIDA_VEZ_DO_JOGADOR, "cobertura nao abriu");
             break;
         case PARTIDA_VEZ_DO_JOGADOR: {
@@ -262,8 +282,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             break;
         case PARTIDA_COBERTURA_RESPOSTA:
             CONFERE(partida_assento_visto(p) == p->assentoResponde, "cobertura sem a camera de quem responde");
-            CONFERE(partida_confirmar(p) == 0, "cobertura da resposta aceitou clique antes de 0,3 s");
-            esperar(p, 0.31f);
+            conferir_trava_do_giro(p, "cobertura da resposta");
             CONFERE(partida_confirmar(p) == 1 && p->estado == PARTIDA_RESPOSTA, "cobertura da resposta nao abriu");
             break;
         case PARTIDA_RESPOSTA: {
@@ -373,7 +392,7 @@ static void jogar_rodada_montada(PartidaGui *p, Carta vira, const Carta porAssen
     for (int s = 0; s < 4; s++) p->mesa.jogadores[s].mao[0] = porAssento[s];
 
     for (int k = 0; k < 4; k++) {
-        partida_atualizar(p, 0.31f);
+        partida_atualizar(p, partida_trava(p) + 0.01f);
         partida_confirmar(p);
         partida_atualizar(p, 0.31f);
         partida_jogar_carta(p, 0);
@@ -399,7 +418,7 @@ static void ate_vez_do_assento0(PartidaGui *p, int pontos0, int pontos1) {
     p->mesa.pontosDupla1 = pontos0;
     p->mesa.pontosDupla2 = pontos1;
     partida_atualizar(p, 0.016f);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
 }
@@ -407,7 +426,7 @@ static void ate_vez_do_assento0(PartidaGui *p, int pontos0, int pontos1) {
 /* Passa o anuncio e a cobertura e responde. Devolve o que o modulo disse. */
 static int responder(PartidaGui *p, RespostaTruco r) {
     partida_atualizar(p, 1.3f);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     return partida_responder(p, r);
@@ -428,7 +447,7 @@ static void casos_de_truco(PartidaGui *p) {
     ok = partida_pedir_truco(p) && responder(p, RESPOSTA_ACEITAR);
     ok = ok && p->mao.aposta.valor == 3 && p->estado == PARTIDA_COBERTURA && p->assentoDaVez == 0 &&
          p->ultimoEvento.tipo == EVENTO_ACEITOU && p->ultimoEvento.assento == 1;
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     ok = ok && p->estado == PARTIDA_VEZ_DO_JOGADOR && !partida_pode_pedir(p, NULL) && !partida_pedir_truco(p);
@@ -452,7 +471,7 @@ static void casos_de_truco(PartidaGui *p) {
     ok = ok && p->assentoPediu == 2 && p->assentoResponde == 3 && p->mao.aposta.pedido == 12;
     /* na resposta ao doze nao ha "pedir mais" */
     partida_atualizar(p, 1.3f);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     ok = ok && p->estado == PARTIDA_RESPOSTA && !partida_pode_pedir(p, NULL) &&
@@ -460,13 +479,13 @@ static void casos_de_truco(PartidaGui *p) {
     ok = ok && p->mao.aposta.valor == 12 && p->assentoDaVez == 0;
     caso_truco("truco, seis, doze aceito: vale 12 e volta ao 0", ok);
 
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     ok = p->estado == PARTIDA_VEZ_DO_JOGADOR && !partida_pode_pedir(p, &prox) && prox == 0 && !partida_pedir_truco(p);
     partida_jogar_carta(p, 0);                       /* o assento 1 (outra dupla) tambem nao passa de 12 */
     voar_e_pousar(p);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     ok = ok && p->assentoDaVez == 1 && !partida_pode_pedir(p, NULL) && !partida_pedir_truco(p);
@@ -480,12 +499,12 @@ static void casos_de_truco(PartidaGui *p) {
 
     ate_vez_do_assento0(p, 0, 0);
     ok = partida_pedir_truco(p) && responder(p, RESPOSTA_ACEITAR);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     partida_jogar_carta(p, 0);
     voar_e_pousar(p);
-    partida_atualizar(p, 0.31f);
+    partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     ok = ok && p->assentoDaVez == 1 && partida_pode_pedir(p, &prox) && prox == 6 && partida_pedir_truco(p) &&
@@ -547,6 +566,7 @@ int main(void) {
     printf("  parceiros com cartas iguais: %d\n", totParceirosIguais);
     printf("  maos empatadas (0 pontos)  : %d\n", totMaosEmpatadas);
     printf("  cliques bloqueados conferidos: %d\n", totTravas);
+    printf("  giros da camera conferidos : %d de 90 graus | %d de 180 graus\n", totGiros90, totGiros180);
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
            totPedidos, totAceites, totAumentos, totCorridas, totDozes);
     printf("  botao de pedir desativado conferido: %d vezes\n", totBotaoRecusado);

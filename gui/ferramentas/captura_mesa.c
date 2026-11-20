@@ -52,20 +52,20 @@ static void desenhar_como(int visto) {
     hud_desenhar(&hud, visto);
 }
 
+/* O mesmo quadro do laco do jogo (atualizar_tela + desenhar_quadro), sem
+   ler mouse nem teclado. */
 static void quadro(float dt, Vector2 mouse) {
     int antes = ultimoEstado;
-    int qtdVez;
     partida_atualizar(&partida, dt);
-    atualizar_vira(antes, dt);
-    qtdVez = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
-    desenho_mao_atualizar(partida.estado == PARTIDA_VEZ_DO_JOGADOR ? qtdVez : 0, mouse, dt);
-    desenho_voo_atualizar(dt);
-    desenho_mao_deslizar(partida.mesa.jogadores[partida_assento_visto(&partida)].qtdCartas, dt);
+    atualizar_tela(antes, dt, mouse);
     ultimoEstado = partida.estado;
-    tela_comecar_desenho();
-    if (outroVisto >= 0) desenhar_como(outroVisto);
-    else desenhar_estado();
-    tela_terminar_desenho();
+    if (outroVisto >= 0) {
+        tela_comecar_desenho();
+        desenhar_como(outroVisto);
+        tela_terminar_desenho();
+    } else {
+        desenhar_quadro();
+    }
 }
 
 static void passar(float segundos, Vector2 mouse) {
@@ -112,6 +112,7 @@ int main(void) {
     recursos_carregar();
     cartas_mesa_iniciar();
     fundo_mesa_iniciar();
+    borrao_iniciar();
     conferir_posicoes();
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
@@ -129,9 +130,20 @@ int main(void) {
     }
 
     jogar(0);
-    passar(PARTIDA_TEMPO_POUSO + 0.13f, LONGE);
+    /* A troca de jogador: mao virando no fim do pouso, cobertura entrando,
+       meio do giro, camera chegando e a mao nova subindo depois do clique. */
+    passar(PARTIDA_TEMPO_POUSO - 0.17f, LONGE);
+    capturar("8_mao_virando", LONGE);
+    passar(0.24f, LONGE);
     capturar("7_cobertura_entrando", LONGE);
-    abrir(); jogar(0); abrir(); jogar(0); abrir(); jogar(0);
+    passar(0.36f, LONGE);
+    capturar("9_giro_meio", LONGE);
+    passar(0.62f, LONGE);
+    capturar("10_giro_chegou", LONGE);
+    partida_confirmar(&partida);
+    passar(0.12f, LONGE);
+    capturar("11_mao_subindo", LONGE);
+    jogar(0); abrir(); jogar(0); abrir(); jogar(0);
     passar(0.10f, LONGE);
     capturar("5_pouso_anel", LONGE);
     passar(0.6f, LONGE);
@@ -142,6 +154,7 @@ int main(void) {
     capturar("4_assento_ao_lado", LONGE);
 
     fundo_mesa_encerrar();
+    borrao_encerrar();
     cartas_mesa_encerrar();
     recursos_descarregar();
     tela_encerrar();
