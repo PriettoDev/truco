@@ -254,6 +254,13 @@ static void desenhar_leque(int assento, int quantidade, float giro) {
     for (int i = 0; i < n; i++) desenhar_quad(CELULA_VERSO, &cartas[ordem[i]], giro, WHITE);
 }
 
+int cartas_mesa_contornos_leque(int assento, int quantidade, float giro, Vector2 saida[3][4]) {
+    Quad cartas[3], chao[3];
+    int n = quads_do_leque(assento, quantidade, cartas, chao);
+    for (int i = 0; i < n; i++) contorno_de(&cartas[i], giro, saida[i]);
+    return n;
+}
+
 Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro) {
     Quad cartas[3], chao[3];
     int n = quads_do_leque(assento, quantidade, cartas, chao);

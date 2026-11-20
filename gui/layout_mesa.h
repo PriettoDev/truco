@@ -88,6 +88,21 @@
 #define MONTE_BAGUNCA      0.025f   /* quanto as cartas soltas saem do bloco */
 #define VIRA_DESLOCAMENTO  ((Vector2){ 0.030f, 0.012f })   /* em relacao ao monte, local de quem abre */
 
+/* Objetos soltos na mesa (objetos_mesa.c), presos ao tampo nas 4
+   diagonais, entre a zona central (0,45) e os leques: angulo no tampo
+   (graus, como os assentos: 45 = entre o assento 0 e o 1) e tamanho no
+   mundo (largura, altura). Alternam alto e baixo em volta da mesa. Mais
+   longe do centro, o da diagonal de perto a direita encostaria na coluna
+   de botoes; maiores, cobririam os leques (busca no geometria_mesa.py,
+   conferencia nos 4 assentos). Ordem = ordem das imagens em tema.h. */
+#define OBJETOS_RAIO 0.57f
+#define OBJETOS_SLOTS {                                          \
+    {  45.0f, 0.075f, 0.115f },   /* copo de cerveja */          \
+    { 135.0f, 0.150f, 0.070f },   /* petisqueira de amendoim */  \
+    { 225.0f, 0.080f, 0.200f },   /* garrafa */                  \
+    { 315.0f, 0.120f, 0.045f },   /* cinzeiro */                 \
+}
+
 /* Tamanho da carta no mundo (proporcao 2:3, como na tela). */
 #define CARTA_MUNDO_LARGURA 0.17f
 #define CARTA_MUNDO_ALTURA  0.255f

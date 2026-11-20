@@ -7,6 +7,7 @@
 #include "layout_mesa.h"
 #include "hud.h"
 #include "telas_partida.h"
+#include "objetos_mesa.h"
 
 typedef struct {
     Rectangle area;
@@ -178,6 +179,46 @@ static int conferir_centro(void) {
     return achou;
 }
 
+/* Objetos da mesa nos 4 assentos (presos ao tampo, cada vista os poe em
+   outro canto): longe da zona central, dos leques, do HUD, da mao e da
+   plaquinha da rodada, e inteiros na tela. */
+static int conferir_objetos(const Area hud[], int qtdHud) {
+    int achou = 0;
+    for (int visto = 0; visto < 4; visto++) {
+        float giro = layout_angulo_do_assento(visto);
+        Vector2 contorno[ZONA_PONTOS];
+        Area objetos[OBJETOS_QTD];
+        const Area outros[] = { { desenho_area_mao(3), "mao do jogador" } };
+        layout_contorno_zona_central(giro, contorno);
+        for (int i = 0; i < OBJETOS_QTD; i++) {
+            Rectangle r = objetos_mesa_area(i, giro);
+            Vector2 cantos[4];
+            objetos[i] = (Area){ r, objetos_mesa_nome(i) };
+            if (r.x < 0 || r.y < 0 || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s sai da tela (assento %d)", objetos_mesa_nome(i), visto);
+                achou++;
+            }
+            /* Leques carta a carta (o retangulo deles tem cantos vazios). */
+            cantos_do_retangulo(r, cantos);
+            for (int l = 1; l < 4; l++) {
+                Vector2 cartas[3][4];
+                int n = cartas_mesa_contornos_leque((visto + l) % 4, 3, giro, cartas);
+                for (int k = 0; k < n; k++) {
+                    if (convexos_cruzam(cantos, 4, cartas[k], 4)) {
+                        TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s encosta num leque (assento %d)",
+                                 objetos_mesa_nome(i), visto);
+                        achou++;
+                    }
+                }
+            }
+        }
+        achou += cruzar(objetos, OBJETOS_QTD, outros, QTD(outros), "encosta em");
+        achou += cruzar(objetos, OBJETOS_QTD, hud, qtdHud, "fica embaixo de");
+        achou += contra_zona(objetos, OBJETOS_QTD, contorno, ZONA_PONTOS, "invade");
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -214,6 +255,7 @@ int conferir_posicoes(void) {
     for (int i = 0; i < QTD(mesa); i++)
         achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
     achou += conferir_centro();
+    achou += conferir_objetos(hud, QTD(hud));
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

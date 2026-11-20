@@ -17,6 +17,24 @@ em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
 | `tampo_mesa.png` | 2048 x 2048 | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 869 px de diâmetro no meio. |
 | `ambiente.png` | 1920 x 1080 | O que fica em volta da mesa (chão, cantos do boteco), PARADO: não gira com a vez, então precisa ser simétrico em volta do centro da mesa (x 960, y 505) e escuro o bastante para a mesa se destacar. A mesa é desenhada por cima. |
 
+## objetos/
+Objetos soltos na mesa, presos ao tampo nas 4 diagonais (entre a zona
+central e os leques): quando a vez passa, eles deslizam em volta junto com
+a mesa. Cada imagem é desenhada DE PÉ e de frente para a câmera, esticada
+no tamanho do slot (`OBJETOS_SLOTS` em `gui/layout_mesa.h`): pinte o objeto
+como visto da câmera do jogo (de frente, um pouco de cima), com a BASE
+encostando na borda de baixo da imagem, fundo transparente e sem sombra (o
+jogo põe a sombra no tampo). Mantenha a proporção da tabela.
+
+| Arquivo | Tamanho | O que é |
+|---|---|---|
+| `copo.png` | 256 x 384 | Copo americano de cerveja, com colarinho. |
+| `petisqueira.png` | 384 x 180 | Tigelinha de amendoim (ou outro petisco). |
+| `garrafa.png` | 256 x 640 | Garrafa de cerveja. |
+| `cinzeiro.png` | 384 x 144 | Cinzeiro baixo. |
+
+Sem a imagem, o jogo desenha uma forma simples no lugar.
+
 ## retratos/
 | Arquivo | Tamanho | O que é |
 |---|---|---|

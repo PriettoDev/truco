@@ -28,6 +28,11 @@ typedef enum {
     REC_GRITO_NOVE,
     REC_GRITO_DOZE,
 
+    REC_OBJ_COPO,          /* os 4 objetos da mesa, na ordem de OBJETOS_SLOTS */
+    REC_OBJ_PETISQUEIRA,
+    REC_OBJ_GARRAFA,
+    REC_OBJ_CINZEIRO,
+
     REC_TOTAL
 } RecursoId;
 

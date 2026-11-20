@@ -15,6 +15,7 @@
 #include "tela.h"
 #include "recursos.h"
 #include "fundo_mesa.h"
+#include "objetos_mesa.h"
 #include "layout_mesa.h"
 #include "cartas_mesa.h"
 #include "desenho_cartas.h"
@@ -214,6 +215,9 @@ static void desenhar_mesa(void) {
        a direita e o proximo assento, a frente o parceiro, a esquerda o
        anterior (CLAUDE.md). */
     fundo_mesa_desenhar(layout_angulo_do_assento(visto));
+    /* Copo, petisqueira, garrafa e cinzeiro presos ao tampo: deslizam em
+       volta quando a camera gira. Antes das cartas: nao se encostam. */
+    objetos_mesa_desenhar(layout_angulo_do_assento(visto));
 
     /* Cartas da mesa em perspectiva (leques nas bordas; vira, monte e
        jogadas no centro), do fundo para a frente. Cada jogada fica do lado

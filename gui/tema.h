@@ -50,6 +50,12 @@
 #define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
 #define TEMA_IMG_GRITO_NOVE   "ui/grito_nove.png"
 #define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"
+/* Objetos da mesa: de frente, a base encostando na borda de baixo da
+   imagem, fundo transparente. Proporcao = a do slot em layout_mesa.h. */
+#define TEMA_IMG_OBJ_COPO        "objetos/copo.png"         /* 256 x 384 */
+#define TEMA_IMG_OBJ_PETISQUEIRA "objetos/petisqueira.png"  /* 384 x 180 */
+#define TEMA_IMG_OBJ_GARRAFA     "objetos/garrafa.png"      /* 256 x 640 */
+#define TEMA_IMG_OBJ_CINZEIRO    "objetos/cinzeiro.png"     /* 384 x 144 */
 
 #define TEMA_FONTE_TITULO "ui/fonte_titulo.ttf"
 #define TEMA_FONTE_TEXTO  "ui/fonte_texto.ttf"

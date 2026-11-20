@@ -28,6 +28,7 @@ static void desenhar_como(int visto) {
     HudDados hud = dados_do_hud();
     float giro = layout_angulo_do_assento(visto);
     fundo_mesa_desenhar(giro);
+    objetos_mesa_desenhar(giro);
     for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
     m.visto = visto;
     m.vira = partida.mesa.vira;

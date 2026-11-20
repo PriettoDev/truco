@@ -104,6 +104,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
   faces, esvaziar o lote (rlDrawRenderBatchActive) antes de religar.
+- gui/objetos_mesa.c: copo, petisqueira, garrafa e cinzeiro presos ao
+  tampo nas diagonais (OBJETOS_RAIO 0,57, slots em layout_mesa.h),
+  desenhados de pé e de frente para a câmera, do mais longe para o mais
+  perto, com sombra de contato; imagens em assets/objetos/ ou formas em
+  código. A conferência testa os 4 assentos contra a zona, cada carta dos
+  leques, o HUD, a mão e a tela.
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo
   real; em partida_gui.c só entram eventos e os nomes dos jogadores.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de

@@ -63,6 +63,9 @@ void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, 
    sao os 4 cantos projetados: quadrilateros convexos, mais justos que um
    retangulo para cartas giradas. */
 Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro);
+/* Contorno de cada carta do leque (devolve quantas): mais justo que o
+   retangulo, que tem cantos vazios onde as cartas abertas nao chegam. */
+int cartas_mesa_contornos_leque(int assento, int quantidade, float giro, Vector2 saida[3][4]);
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]);
 void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida[4]);
 void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]);
