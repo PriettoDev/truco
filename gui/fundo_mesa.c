@@ -162,8 +162,14 @@ static void gerar_tampo(void) {
 
 void fundo_mesa_iniciar(void) {
     if (recurso_existe(REC_FUNDO_TAMPO)) {
+        /* Qualquer lado ate o limite de 4096 (recursos.c recusa acima):
+           a grade usa coordenadas de 0 a 1, nao pixels. So precisa ser
+           quadrada, senao o disco vira elipse. */
         tampo = recurso_textura(REC_FUNDO_TAMPO);
         tampoInvertido = 0;
+        if (tampo.width != tampo.height)
+            TraceLog(LOG_WARNING, "RECURSO: assets/%s tem %dx%d px; o tampo precisa ser quadrado",
+                     recurso_nome(REC_FUNDO_TAMPO), tampo.width, tampo.height);
     } else {
         gerar_tampo();
     }

@@ -3,7 +3,7 @@
 
 /*
  * objetos_mesa.h - os objetos soltos em cima da mesa (copo, petisqueira,
- * garrafa, cinzeiro): dao vida ao boteco sem atrapalhar o jogo.
+ * garrafa, porta-guardanapos): dao vida ao boteco sem atrapalhar o jogo.
  *
  * Cada um esta preso ao tampo num slot de layout_mesa.h (nas diagonais,
  * entre a zona central e os leques): quando a camera gira, eles deslizam

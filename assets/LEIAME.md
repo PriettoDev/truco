@@ -14,7 +14,7 @@ em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
 ## fundo/
 | Arquivo | Tamanho | O que é |
 |---|---|---|
-| `tampo_mesa.png` | 2048 x 2048 | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 869 px de diâmetro no meio. |
+| `tampo_mesa.png` | 2048 x 2048 (aceita até 4096 x 4096, sempre quadrada) | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 42,5% do lado no meio (869 px em 2048). Objetos CHATOS que ficam deitados no tampo (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados NESTA imagem, fora da zona central: giram junto com a mesa. Objetos de pé (copo, garrafa...) são imagens separadas, em `objetos/`. |
 | `ambiente.png` | 1920 x 1080 | O que fica em volta da mesa (chão, cantos do boteco), PARADO: não gira com a vez, então precisa ser simétrico em volta do centro da mesa (x 960, y 505) e escuro o bastante para a mesa se destacar. A mesa é desenhada por cima. |
 
 ## objetos/
@@ -31,9 +31,10 @@ jogo põe a sombra no tampo). Mantenha a proporção da tabela.
 | `copo.png` | 256 x 384 | Copo americano de cerveja, com colarinho. |
 | `petisqueira.png` | 384 x 180 | Tigelinha de amendoim (ou outro petisco). |
 | `garrafa.png` | 256 x 640 | Garrafa de cerveja. |
-| `cinzeiro.png` | 384 x 144 | Cinzeiro baixo. |
+| `porta_guardanapos.png` | 400 x 360 | Porta-guardanapos de boteco com os guardanapos saindo por cima. |
 
-Sem a imagem, o jogo desenha uma forma simples no lugar.
+Sem a imagem, o jogo desenha uma forma simples no lugar. Nenhuma arte do
+jogo mostra cigarro (nada de cinzeiro, bituca ou fumaça).
 
 ## retratos/
 | Arquivo | Tamanho | O que é |

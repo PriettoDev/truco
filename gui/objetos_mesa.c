@@ -9,7 +9,7 @@
 typedef struct { float angulo, largura, altura; } SlotObjeto;
 
 static const SlotObjeto slots[OBJETOS_QTD] = OBJETOS_SLOTS;
-static const char *const nomes[OBJETOS_QTD] = { "copo", "petisqueira", "garrafa", "cinzeiro" };
+static const char *const nomes[OBJETOS_QTD] = { "copo", "petisqueira", "garrafa", "porta-guardanapos" };
 
 /* Ponto do tampo onde o objeto encosta (mesmo sentido dos assentos). */
 static Vector3 base_do_objeto(int i) {
@@ -93,14 +93,25 @@ static void forma_garrafa(Rectangle r) {
                (Vector2){ r.x + r.width * 0.22f, r.y + r.height * 0.95f }, 2.0f, (Color){ 255, 230, 200, 90 });
 }
 
-/* Cinzeiro de vidro baixo: borda elipitica, fundo escuro e uma bituca. */
-static void forma_cinzeiro(Rectangle r) {
-    float cx = r.x + r.width * 0.5f, ry = r.height * 0.42f, borda = r.y + ry;
-    meia_elipse(cx, borda, r.width * 0.5f, r.height - ry, (Color){ 120, 130, 136, 230 });
-    DrawEllipse((int)cx, (int)borda, r.width * 0.5f, ry, (Color){ 168, 178, 184, 240 });
-    DrawEllipse((int)cx, (int)borda, r.width * 0.36f, ry * 0.62f, (Color){ 58, 56, 54, 255 });
-    DrawRectanglePro((Rectangle){ cx + r.width * 0.05f, borda - ry * 0.25f, r.width * 0.28f, r.height * 0.12f },
-                     (Vector2){ 0, 0 }, -12.0f, (Color){ 236, 226, 206, 255 });
+/* Porta-guardanapos de boteco: caixinha de metal vermelha com os
+   guardanapos de papel saindo por cima, um pouco abertos em leque. */
+static void forma_porta_guardanapos(Rectangle r) {
+    float cx = r.x + r.width * 0.5f, caixa = r.y + r.height * 0.42f;
+    const float giros[4] = { -14.0f, -5.0f, 4.0f, 13.0f };
+    for (int k = 0; k < 4; k++) {   /* guardanapos: de tras para a frente */
+        float l = r.width * 0.30f, a = r.height * 0.62f;
+        Rectangle g = { cx + (k - 1.5f) * r.width * 0.13f, caixa + r.height * 0.06f, l, a };
+        DrawRectanglePro(g, (Vector2){ l * 0.5f, a }, giros[k], (Color){ 250, 250, 246, 255 });
+        DrawRectanglePro((Rectangle){ g.x, g.y, l, 2.0f }, (Vector2){ l * 0.5f, a }, giros[k],
+                         (Color){ 210, 210, 204, 255 });
+    }
+    DrawRectangleRounded((Rectangle){ r.x, caixa, r.width, r.y + r.height - caixa }, 0.18f, 6,
+                         (Color){ 178, 40, 34, 255 });
+    DrawRectangleRec((Rectangle){ r.x + r.width * 0.12f, caixa + (r.y + r.height - caixa) * 0.30f,
+                                  r.width * 0.76f, (r.y + r.height - caixa) * 0.34f },
+                     (Color){ 236, 206, 120, 255 });                                  /* plaquinha */
+    DrawLineEx((Vector2){ r.x + 3.0f, caixa + 3.0f }, (Vector2){ r.x + r.width - 3.0f, caixa + 3.0f }, 2.0f,
+               (Color){ 255, 200, 190, 140 });                                        /* brilho da quina */
 }
 
 /* Petisqueira de amendoim: tigela de barro com o monte de amendoim. */
@@ -164,7 +175,7 @@ void objetos_mesa_desenhar(float giro) {
             case 0: forma_copo(r); break;
             case 1: forma_petisqueira(r); break;
             case 2: forma_garrafa(r); break;
-            default: forma_cinzeiro(r); break;
+            default: forma_porta_guardanapos(r); break;
         }
     }
     rlDrawRenderBatchActive();

@@ -215,7 +215,7 @@ static void desenhar_mesa(void) {
        a direita e o proximo assento, a frente o parceiro, a esquerda o
        anterior (CLAUDE.md). */
     fundo_mesa_desenhar(layout_angulo_do_assento(visto));
-    /* Copo, petisqueira, garrafa e cinzeiro presos ao tampo: deslizam em
+    /* Copo, petisqueira, garrafa e porta-guardanapos presos ao tampo: deslizam em
        volta quando a camera gira. Antes das cartas: nao se encostam. */
     objetos_mesa_desenhar(layout_angulo_do_assento(visto));
 

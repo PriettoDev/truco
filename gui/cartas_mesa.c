@@ -3,7 +3,7 @@
 
 #include "cartas_mesa.h"
 #include "layout_mesa.h"
-#include "raymath.h"   /* Vector2Length */
+#include "raymath.h"   /* Vector2Length, Vector2Normalize... */
 #include "tema.h"
 #include "recursos.h"   /* fonte do rotulo VIRA */
 #include "rlgl.h"     /* triangulos texturizados e mistura do alfa no atlas */
@@ -488,13 +488,38 @@ static void desenhar_jogada(const MesaTela *m, int i, float giro, float k) {
     }
     desenhar_quad(celula_da_carta(j->carta), &q, giro, tinta);
     if (j->realce == REALCE_DESTAQUE) {
-        /* Moldura dourada por fora da carta, no plano dela. */
-        Vector2 p[4];
-        for (int c = 0; c < 4; c++) {
-            Vector3 w = bilinear(&q, c == 1 || c == 2 ? 1.06f : -0.06f, c >= 2 ? 1.045f : -0.045f);
-            p[c] = layout_projetar(w, giro, NULL);
+        /* Moldura dourada com a MESMA folga em pixels dos 4 lados. Medida no
+           mundo (uma porcentagem da carta), a perspectiva aumentava a folga
+           do lado de perto e a moldura parecia torta. Aqui cada lado da
+           carta projetada e empurrado para fora pela folga, e os cantos sao
+           o encontro dos lados vizinhos: mesma orientacao da carta. */
+        const float folga = 9.0f;
+        Vector2 c[4], m[4], centro = { 0.0f, 0.0f };
+        contorno_de(&q, giro, c);
+        for (int i = 0; i < 4; i++) { centro.x += c[i].x * 0.25f; centro.y += c[i].y * 0.25f; }
+        for (int i = 0; i < 4; i++) {
+            /* canto i = encontro do lado (i-1, i) com o lado (i, i+1), ambos deslocados */
+            Vector2 a0 = c[(i + 3) % 4], a1 = c[i], b0 = c[i], b1 = c[(i + 1) % 4];
+            Vector2 da = Vector2Normalize(Vector2Subtract(a1, a0)), db = Vector2Normalize(Vector2Subtract(b1, b0));
+            Vector2 na = { -da.y, da.x }, nb = { -db.y, db.x };
+            Vector2 meioA = Vector2Scale(Vector2Add(a0, a1), 0.5f), meioB = Vector2Scale(Vector2Add(b0, b1), 0.5f);
+            float cruz;
+            /* normal apontando para fora (para longe do centro) */
+            if (Vector2DotProduct(na, Vector2Subtract(meioA, centro)) < 0.0f) na = Vector2Negate(na);
+            if (Vector2DotProduct(nb, Vector2Subtract(meioB, centro)) < 0.0f) nb = Vector2Negate(nb);
+            a0 = Vector2Add(a0, Vector2Scale(na, folga));
+            b0 = Vector2Add(b0, Vector2Scale(nb, folga));
+            /* interseccao das retas a0 + t*da e b0 + u*db */
+            cruz = da.x * db.y - da.y * db.x;
+            if (fabsf(cruz) < 1e-5f) { m[i] = Vector2Add(c[i], Vector2Scale(na, folga)); continue; }
+            {
+                Vector2 d = Vector2Subtract(b0, a0);
+                float t = (d.x * db.y - d.y * db.x) / cruz;
+                m[i] = Vector2Add(a0, Vector2Scale(da, t));
+            }
         }
-        for (int c = 0; c < 4; c++) DrawLineEx(p[c], p[(c + 1) % 4], 5.0f, Fade(TEMA_COR_MOLDURA, k));
+        for (int i = 0; i < 4; i++) DrawLineEx(m[i], m[(i + 1) % 4], 4.0f, Fade(TEMA_COR_MOLDURA, k));
+        for (int i = 0; i < 4; i++) DrawCircleV(m[i], 2.0f, Fade(TEMA_COR_MOLDURA, k));   /* cantos sem falha */
     }
 }
 

@@ -100,7 +100,7 @@
     {  45.0f, 0.075f, 0.115f },   /* copo de cerveja */          \
     { 135.0f, 0.150f, 0.070f },   /* petisqueira de amendoim */  \
     { 225.0f, 0.080f, 0.200f },   /* garrafa */                  \
-    { 315.0f, 0.120f, 0.045f },   /* cinzeiro */                 \
+    { 315.0f, 0.100f, 0.090f },   /* porta-guardanapos */        \
 }
 
 /* Tamanho da carta no mundo (proporcao 2:3, como na tela). */

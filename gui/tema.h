@@ -38,7 +38,7 @@
 /* ---------------------------------------------------------------- imagens */
 
 /* Caminhos relativos a assets/. Mesma ordem do enum RecursoId (recursos.h). */
-#define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048, vista de cima */
+#define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048 (ate 4096), vista de cima */
 #define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
 #define TEMA_IMG_RETRATO_1    "retratos/p1_neutro.png"    /*  256 x 256  */
 #define TEMA_IMG_RETRATO_2    "retratos/p2_neutro.png"
@@ -55,7 +55,7 @@
 #define TEMA_IMG_OBJ_COPO        "objetos/copo.png"         /* 256 x 384 */
 #define TEMA_IMG_OBJ_PETISQUEIRA "objetos/petisqueira.png"  /* 384 x 180 */
 #define TEMA_IMG_OBJ_GARRAFA     "objetos/garrafa.png"      /* 256 x 640 */
-#define TEMA_IMG_OBJ_CINZEIRO    "objetos/cinzeiro.png"     /* 384 x 144 */
+#define TEMA_IMG_OBJ_GUARDANAPO  "objetos/porta_guardanapos.png"  /* 400 x 360 */
 
 #define TEMA_FONTE_TITULO "ui/fonte_titulo.ttf"
 #define TEMA_FONTE_TEXTO  "ui/fonte_texto.ttf"
