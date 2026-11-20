@@ -1,0 +1,16 @@
+# Ferramentas da interface gráfica
+
+Programas de apoio ao desenvolvimento da interface. **Não entram no jogo**:
+o `gui/Makefile` só compila os `.c` de `gui/` (não as subpastas). Ficam
+versionados aqui porque o scratchpad do assistente é apagado de tempos em
+tempos; o que for gerado por eles (imagens, saídas) vai para o scratchpad.
+
+| Arquivo | Para que serve | Como usar (da raiz do repositório) |
+|---|---|---|
+| `conferir_fontes.py` | Confere se as fontes de `assets/ui/` têm todos os caracteres que o jogo pede (a raylib troca o que falta por "?" sem avisar). As listas precisam bater com `montar_codepoints()` em `gui/recursos.c`. | `python3 gui/ferramentas/conferir_fontes.py` |
+| `geometria_mesa.py` | A mesma câmera congelada de `gui/layout_mesa.c`, em Python: projeta cartas deitadas e em pé na tela 1920x1080 e testa se se cruzam (eixo separador, como a conferência). Serve para procurar posições e tamanhos antes de mexer no C. Os valores `CAMERA_*` têm que bater com `layout_mesa.h`. | `python3 gui/ferramentas/geometria_mesa.py` mostra o centro e as bordas da mesa; para buscas, importe as funções (`from geometria_mesa import *`). |
+| `captura_mesa.c` | Roteiro de capturas: inclui o `main_gui.c` (com o `main` renomeado), joga uma partida fixa (`srand(7)`) sem mouse e tira `TakeScreenshot` nos momentos da revisão visual (início da mão, vez com a mão inteira, cobertura entrando, pouso, as 4 jogadas, apuração, assento ao lado). Constantes de `layout_mesa.h` podem ser trocadas na linha de comando para comparar opções. | Pelo `captura_mesa.sh`. |
+| `captura_mesa.sh` | Compila o `captura_mesa.c` com a raylib do Homebrew, roda na pasta dada e recorta cada imagem para 1920x1080 (`_r.png`). No Retina a imagem sai com o dobro do tamanho e a janela no quadrante de baixo à esquerda; se a janela não é 16:9, a cena fica centralizada com barras pretas (o letterbox da `tela.c`), e o recorte tira as barras. Precisa do Pillow (`pip install --user pillow`). | `sh gui/ferramentas/captura_mesa.sh <pasta> [-DCAPTURA_PREFIXO='"x"'] [-DCONSTANTE=valor ...]` |
+
+Regra do projeto (CLAUDE.md): para conferir a tela, só `TakeScreenshot` de
+dentro de um programa do jogo — nunca captura do sistema.

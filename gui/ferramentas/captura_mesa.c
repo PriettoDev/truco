@@ -1,0 +1,145 @@
+/*
+ * captura_mesa.c - roteiro de capturas da mesa (ferramenta, nao entra no jogo).
+ *
+ * Inclui o main_gui.c inteiro (com o main renomeado) e dirige a partida sem
+ * mouse, tirando TakeScreenshot nos momentos que a revisao visual pede. As
+ * imagens vao para a pasta onde o programa roda (use o scratchpad). Compilar
+ * e rodar: sh gui/ferramentas/captura_mesa.sh <pasta> [-DCONSTANTE=valor ...]
+ *
+ * No Retina a imagem sai com o dobro do tamanho e a cena no quadrante de
+ * baixo a esquerda (CLAUDE.md): o .sh recorta.
+ */
+#define main main_original
+#include "../main_gui.c"
+#undef main
+
+#ifndef CAPTURA_PREFIXO
+#define CAPTURA_PREFIXO "cap"
+#endif
+
+static int outroVisto = -1;     /* >= 0: desenha a mesa como se fosse deste assento */
+static int ultimoEstado = -1;   /* como no jogo: o estado ANTES da entrada */
+static const Vector2 LONGE = { -100, -100 };
+
+static void desenhar_como(int visto) {
+    const Jogador *j = partida.mesa.jogadores;
+    CartaJogadaTela jogadas[TOTAL_CARTAS];
+    MesaTela m = { 0 };
+    HudDados hud = dados_do_hud();
+    float giro = layout_angulo_do_assento(visto);
+    fundo_mesa_desenhar(giro);
+    for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
+    m.visto = visto;
+    m.vira = partida.mesa.vira;
+    m.temVira = 1;
+    m.qtdMonte = 4;
+    m.qtdJogadas = partida.qtdNaMesa;
+    for (int i = 0; i < m.qtdJogadas; i++) {
+        jogadas[i].carta = partida.naMesa[i].carta;
+        jogadas[i].assento = partida.naMesa[i].assento;
+        jogadas[i].pouso = cartas_mesa_pouso_padrao(jogadas[i].carta, jogadas[i].assento);
+        jogadas[i].realce = realce_da_carta(i);
+        jogadas[i].desdePouso = -1.0f;
+    }
+    m.jogadas = jogadas;
+    m.intensidadeRealce = intensidade_do_realce();
+    destaque_da_vira(&m);
+    cartas_mesa_desenhar(&m, giro);
+    desenho_mao_versos(j[visto].qtdCartas);
+    hud_desenhar(&hud, visto);
+}
+
+static void quadro(float dt, Vector2 mouse) {
+    int antes = ultimoEstado;
+    int qtdVez;
+    partida_atualizar(&partida, dt);
+    atualizar_vira(antes, dt);
+    qtdVez = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
+    desenho_mao_atualizar(partida.estado == PARTIDA_VEZ_DO_JOGADOR ? qtdVez : 0, mouse, dt);
+    desenho_voo_atualizar(dt);
+    desenho_mao_deslizar(partida.mesa.jogadores[partida_assento_visto(&partida)].qtdCartas, dt);
+    ultimoEstado = partida.estado;
+    tela_comecar_desenho();
+    if (outroVisto >= 0) desenhar_como(outroVisto);
+    else desenhar_estado();
+    tela_terminar_desenho();
+}
+
+static void passar(float segundos, Vector2 mouse) {
+    for (float t = 0; t < segundos; t += 1.0f / 60.0f) quadro(1.0f / 60.0f, mouse);
+}
+
+static void capturar(const char *nome, Vector2 mouse) {
+    quadro(1.0f / 60.0f, mouse);
+    quadro(0.0f, mouse);
+    TakeScreenshot(TextFormat("%s_%s.png", CAPTURA_PREFIXO, nome));
+}
+
+/* Confirma as telas ate chegar a vez de alguem. */
+static void abrir(void) {
+    for (int i = 0; i < 600 && partida.estado != PARTIDA_VEZ_DO_JOGADOR; i++) {
+        quadro(1.0f / 60.0f, LONGE);
+        partida_confirmar(&partida);
+    }
+}
+
+/* Joga a carta da posicao pos (com a trava da vez) e passa o voo. */
+static void jogar(int pos) {
+    const CartaNaMesa *jogada;
+    float giro, largura, graus;
+    Vector2 destino;
+    int qtd;
+    passar(PARTIDA_TEMPO_TRAVA + 0.05f, LONGE);
+    qtd = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
+    if (!partida_jogar_carta(&partida, pos)) TraceLog(LOG_WARNING, "CAPTURA: jogada recusada");
+    jogada = &partida.naMesa[partida.qtdNaMesa - 1];
+    giro = layout_angulo_do_assento(jogada->assento);
+    cartas_mesa_destino(jogada->assento, cartas_mesa_pouso_padrao(jogada->carta, jogada->assento), giro,
+                        &destino, &largura, &graus);
+    desenho_voo_iniciar(jogada->carta, pos, qtd, destino, largura, graus);
+    desenho_mao_retirar(pos, qtd);
+    passar(PARTIDA_TEMPO_VOO + 0.02f, LONGE);
+}
+
+int main(void) {
+    srand(7);   /* sempre a mesma partida: capturas comparaveis */
+    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
+    InitWindow(1920, 1080, "captura");
+    tela_iniciar();
+    recursos_carregar();
+    cartas_mesa_iniciar();
+    conferir_posicoes();
+    partida_iniciar(&partida);
+    quadro(1.0f / 60.0f, LONGE);
+
+    abrir();   /* primeira vez da mao: estouro da vira */
+    passar(0.22f, LONGE);
+    capturar("1_inicio_mao_vira", LONGE);
+
+    passar(1.0f, LONGE);
+    {   /* mouse em cima da carta da direita: levantada */
+        Rectangle a = desenho_area_mao(3);
+        Vector2 m = { a.x + a.width - 60, a.y + a.height - 40 };
+        passar(0.6f, m);
+        capturar("2_vez_mao_inteira", m);
+    }
+
+    jogar(0);
+    passar(PARTIDA_TEMPO_POUSO + 0.13f, LONGE);
+    capturar("7_cobertura_entrando", LONGE);
+    abrir(); jogar(0); abrir(); jogar(0); abrir(); jogar(0);
+    passar(0.10f, LONGE);
+    capturar("5_pouso_anel", LONGE);
+    passar(0.6f, LONGE);
+    capturar("3_quatro_jogadas", LONGE);
+    passar(0.5f, LONGE);
+    capturar("6_apuracao", LONGE);
+    outroVisto = (partida_assento_visto(&partida) + 1) % 4;
+    capturar("4_assento_ao_lado", LONGE);
+
+    cartas_mesa_encerrar();
+    recursos_descarregar();
+    tela_encerrar();
+    CloseWindow();
+    return 0;
+}

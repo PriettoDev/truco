@@ -46,43 +46,52 @@
 #define SLOT_LEQUE         ((Vector2){ 0.00f, 0.74f })
 #define SLOT_CRACHA        ((Vector2){ 0.32f, 0.86f })
 
-/* Cartas jogadas: em CATA-VENTO em volta da vira. Cada uma fica do lado
-   de quem jogou, deslocada para a direita dessa pessoa (x local 0,20): uma
-   coluna so (carta de longe, vira, carta de perto) nao cabe entre o leque
-   da frente e a mao. Assim as 4 e a vira aparecem inteiras, sem uma cobrir
-   a outra, nos 4 assentos (a conferencia testa com o pouso de -7 a +7).
-   Em pe e viradas para quem ve, como a vira: deitadas, a perspectiva
-   achatava as laterais numa faixa. */
-#define SLOT_CARTA_JOGADA   ((Vector2){ 0.20f, 0.20f })
-#define JOGADA_ESCALA       0.90f   /* em relacao a CARTA_MUNDO_* */
-#define JOGADA_INCLINACAO  20.0f    /* graus a partir do tampo */
+/* TAMANHO PADRAO das cartas da mesa (em relacao a CARTA_MUNDO_*): monte,
+   leques e cartas jogadas usam o mesmo; a vira e so sutilmente maior. A
+   mao de quem joga (2D) continua a maior de todas. */
+#define CARTA_PADRAO        0.81f   /* 138 px de largura no centro da mesa */
+#define VIRA_ESCALA         (1.08f * CARTA_PADRAO)
+
+/* Cartas jogadas em CRUZ em volta da vira: a de quem ve embaixo, a do
+   parceiro em cima, as dos adversarios a esquerda e a direita, todas a
+   JOGADA_RAIO do centro (espelho perfeito entre esquerda e direita). Em pe
+   e viradas para quem ve, como a vira, mas quase deitadas (5 graus): mais
+   em pe, a coluna do meio (parceiro, vira, quem ve) nao cabe entre o
+   leque da frente e a mao com o tamanho padrao (escolha de 20/11/2026,
+   entre 3 opcoes comparadas no jogo). A conferencia testa os 4 assentos
+   com o pouso de -7 a +7: nenhuma cobre outra. */
+#define JOGADA_RAIO         0.31f
+#define SLOT_CARTA_JOGADA   ((Vector2){ 0.00f, JOGADA_RAIO })
+#define JOGADA_INCLINACAO   5.0f    /* graus a partir do tampo */
 #define JOGADA_POUSO_MAX    7.0f    /* graus: angulo do pouso vai de -7 a +7 */
-/* Metade da compensacao de distancia: a carta de longe e desenhada maior
-   no mundo (e a de perto menor), na proporcao (dist / dist do centro)^0,5.
-   Com 1,0 todas teriam o mesmo tamanho na tela; com 0,5 ainda se percebe
-   a mesa em perspectiva, e a de longe continua legivel. */
-#define JOGADA_COMPENSACAO  0.5f
+/* Compensacao de profundidade: cada jogada e desenhada no mundo na
+   proporcao (profundidade / profundidade do centro), entao as 4 aparecem
+   do mesmo tamanho na tela (o tamanho padrao medido no centro). */
 
 /* Leque dos outros: cartas um pouco em pe, viradas para o dono (o verso
    olha para o centro e continua legivel com a camera baixa). Graus de
-   inclinacao a partir do tampo, girando na borda do lado do centro. Menores
-   que as do centro: quem chama a atencao e a vira e as jogadas. */
+   inclinacao a partir do tampo, girando na borda do lado do centro. Mesmo
+   tamanho no mundo das outras cartas da mesa. */
 #define LEQUE_INCLINACAO   40.0f
-#define LEQUE_ESCALA       0.82f
+#define LEQUE_ESCALA       CARTA_PADRAO
 #define LEQUE_ESPACO       (0.075f * LEQUE_ESCALA)   /* distancia entre as cartas do leque */
 #define LEQUE_ABERTURA      9.0f    /* graus entre uma carta e a seguinte */
 
-/* Vira: presa a camera no centro, em pe e virada para quem ve como as
-   jogadas, mas MENOR que elas (80%): o destaque vem do brilho dourado, do
-   rotulo e do lugar no meio. */
-#define SLOT_VIRA          ((Vector2){ 0.00f, 0.00f })
-#define VIRA_ESCALA        (0.80f * JOGADA_ESCALA)
+/* Vira: presa a camera no centro, em pe e virada para quem ve, com a
+   mesma inclinacao das jogadas. O destaque vem do brilho dourado, do
+   rotulo e do lugar no meio, mais do que do tamanho. */
+#define SLOT_VIRA          ((Vector2){ 0.00f, 0.04f })   /* um pouco para perto: equilibra a cruz */
 #define VIRA_INCLINACAO    JOGADA_INCLINACAO
 
-/* Monte: pequeno e deitado, a esquerda da vira, no vao entre a carta de
-   quem esta a esquerda e a carta do jogador da frente. */
-#define SLOT_MONTE         ((Vector2){ -0.40f, -0.06f })
-#define MONTE_ESCALA       0.62f
+/* Monte: deitado e ATRAVESSADO embaixo da vira (como no truco de verdade),
+   com as pontas aparecendo por igual dos dois lados. Nos eixos da cruz nao
+   cabe (atras da vira fica a carta do parceiro) e numa diagonal quebraria
+   a simetria. Mesmo tamanho das outras cartas. */
+#define SLOT_MONTE         SLOT_VIRA
+#define MONTE_GIRO         90.0f
+#define MONTE_ESCALA       CARTA_PADRAO
+#define MONTE_CAMADAS      4
+#define MONTE_ESPESSURA    0.004f   /* altura de cada camada no mundo */
 
 /* Tamanho da carta no mundo (proporcao 2:3, como na tela). */
 #define CARTA_MUNDO_LARGURA 0.17f

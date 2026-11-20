@@ -25,7 +25,7 @@
 #define GRADE_L 3
 #define GRADE_A 4
 
-#define CAMADAS_MONTE 4
+#define CAMADAS_MONTE MONTE_CAMADAS
 
 static RenderTexture2D atlas;
 static int atlasPronto;
@@ -264,10 +264,11 @@ Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro) {
 /* ------------------------------------------------ cartas em pe (centro) */
 
 /* Carta em pe virada para quem ve: a base (borda de baixo) apoiada no
-   tampo, na linha z = base.y local da camera, levantada "inc" graus para
+   tampo (ou a altura y0, se estiver sobre o monte), na linha z = base.y
+   local da camera, levantada "inc" graus para
    longe e girada "graus" no proprio plano em volta do centro (o pouso).
    Presa a camera na orientacao: de qualquer assento se le de frente. */
-static Quad quad_em_pe(float giro, Vector2 base, float largura, float altura, float inc, float graus) {
+static Quad quad_em_pe(float giro, Vector2 base, float y0, float largura, float altura, float inc, float graus) {
     float a = graus * DEG2RAD, c = cosf(a), s = sinf(a), t = inc * DEG2RAD;
     const float us[4] = { -largura * 0.5f, largura * 0.5f, largura * 0.5f, -largura * 0.5f };
     const float vs[4] = { altura, altura, 0.0f, 0.0f };   /* 0,1 em cima; 2,3 na base */
@@ -283,7 +284,7 @@ static Quad quad_em_pe(float giro, Vector2 base, float largura, float altura, fl
     for (int k = 0; k < 4; k++) {
         /* girada, uma ponta da base desceria abaixo do tampo: sobe tudo */
         float v = vv[k] - menor;
-        q.c[k] = layout_local_para_mundo(giro, (Vector3){ base.x + uu[k], v * sinf(t), base.y - v * cosf(t) });
+        q.c[k] = layout_local_para_mundo(giro, (Vector3){ base.x + uu[k], y0 + v * sinf(t), base.y - v * cosf(t) });
     }
     return q;
 }
@@ -297,17 +298,21 @@ static Quad no_chao(const Quad *q) {
 
 /* ------------------------------------------------------------ vira e monte */
 
-/* A vira cresce a partir da base (estouro, pulsada): a base nao se mexe. */
+/* A vira cresce a partir da base (estouro, pulsada): a base nao se mexe.
+   Ela fica apoiada em cima do monte, que esta atravessado embaixo dela. */
 static Quad quad_da_vira(float giro, float escala) {
     float e = VIRA_ESCALA * escala;
     Vector2 base = { SLOT_VIRA.x, SLOT_VIRA.y + CARTA_MUNDO_ALTURA * VIRA_ESCALA * 0.5f };
-    return quad_em_pe(giro, base, CARTA_MUNDO_LARGURA * e, CARTA_MUNDO_ALTURA * e, VIRA_INCLINACAO, 0.0f);
+    return quad_em_pe(giro, base, MONTE_CAMADAS * MONTE_ESPESSURA, CARTA_MUNDO_LARGURA * e, CARTA_MUNDO_ALTURA * e,
+                      VIRA_INCLINACAO, 0.0f);
 }
 
 static void quads_do_monte(float giro, Quad monte[CAMADAS_MONTE]) {
     for (int i = 0; i < CAMADAS_MONTE; i++) {
-        /* cada camada um pouco mais alta e torta: parece um monte de verdade */
-        monte[i] = quad_deitado(giro, SLOT_MONTE, 8.0f + 3.0f * (float)((i * 7) % 3 - 1), 0.004f * i, MONTE_ESCALA);
+        /* cada camada um pouco mais alta e com um desvio pequeno, simetrico
+           em volta do atravessado: parece um monte de verdade */
+        float desvio = 2.0f * (float)((i * 7) % 3 - 1);
+        monte[i] = quad_deitado(giro, SLOT_MONTE, MONTE_GIRO + desvio, MONTE_ESPESSURA * i, MONTE_ESCALA);
     }
 }
 
@@ -398,15 +403,21 @@ static Vector3 ponto_da_jogada(int assento) {
 static Quad quad_jogada_ex(int assento, float pouso, float giro, float desdePouso) {
     Vector3 p = ponto_da_jogada(assento);
     Vector3 local = layout_local_para_mundo(-giro, p);   /* no referencial de quem ve */
-    Vector3 olho = layout_local_para_mundo(giro, (Vector3){ 0.0f, CAMERA_ALTURA, CAMERA_DISTANCIA });
-    float dCentro = sqrtf(CAMERA_ALTURA * CAMERA_ALTURA + CAMERA_DISTANCIA * CAMERA_DISTANCIA);
-    float dx = p.x - olho.x, dy = p.y - olho.y, dz = p.z - olho.z;
-    float e = JOGADA_ESCALA * powf(sqrtf(dx * dx + dy * dy + dz * dz) / dCentro, JOGADA_COMPENSACAO);
-    float h = CARTA_MUNDO_ALTURA * e, l = CARTA_MUNDO_LARGURA * e;
+    float profCentro, prof, e, h, l;
     float k = mola_do_pouso(desdePouso);
+
+    /* Compensacao de profundidade: o tamanho na tela cai com a
+       profundidade (nao com a distancia: a carta do lado esta tao funda
+       quanto o centro, so mais longe na diagonal). Assim as 4 jogadas
+       aparecem do tamanho padrao. */
+    layout_projetar((Vector3){ 0.0f, 0.0f, 0.0f }, giro, &profCentro);
+    layout_projetar(p, giro, &prof);
+    e = CARTA_PADRAO * prof / profCentro;
+    h = CARTA_MUNDO_ALTURA * e;
+    l = CARTA_MUNDO_LARGURA * e;
     /* a base fica a meia altura do centro do pe, do lado de quem ve */
     Vector2 base = { local.x, local.z + h * 0.5f };
-    return quad_em_pe(giro, base, l * (1.0f + 0.05f * k), h * (1.0f - 0.12f * k), JOGADA_INCLINACAO, pouso);
+    return quad_em_pe(giro, base, 0.0f, l * (1.0f + 0.05f * k), h * (1.0f - 0.12f * k), JOGADA_INCLINACAO, pouso);
 }
 
 static Quad quad_jogada(int assento, float pouso, float giro) {

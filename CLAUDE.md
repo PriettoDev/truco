@@ -57,19 +57,20 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   y 505, laterais em x 27 e 1893. Mudar CAMERA_* ou MESA_RAIO obriga a
   refazer o fundo e o gabarito.
 - Zona central (raio 0,45): só vira, monte, cartas jogadas, efeitos e
-  anúncios. Cartas jogadas e vira ficam levemente em pé (20°) e viradas
-  para quem vê (presas à câmera na orientação): deitadas, a perspectiva
-  achatava as laterais numa faixa. Jogadas em CATA-VENTO: cada uma do lado
-  de quem jogou, deslocada para a direita dessa pessoa (SLOT_CARTA_JOGADA
-  0,20/0,20), porque uma coluna só (longe, vira, perto) não cabe entre o
-  leque da frente e a mão. Tamanho com metade da compensação de distância
-  (JOGADA_COMPENSACAO 0,5): a de longe cresce no mundo e continua legível.
-  A VIRA fica no centro, MENOR que as jogadas (80%), em destaque pelo
-  brilho dourado, pelo rótulo "VIRA" logo abaixo e pela posição; estoura no
-  início da mão e pulsa (0,4 s) no início de cada vez. Monte pequeno e
-  deitado à esquerda da vira. Leques dos outros nas bordas (frente no alto
-  ao centro, laterais a meia altura), 82% do tamanho, levemente em pé
-  (LEQUE_INCLINACAO 40°) e virados para o dono. Sombras só de contato,
+  anúncios. TAMANHO PADRÃO das cartas da mesa (CARTA_PADRAO 0,81, 138 px
+  de largura no centro): jogadas, monte e leques usam o mesmo; a vira é
+  1,08 vez maior; a mão de quem joga (2D) continua a maior. Jogadas em
+  CRUZ simétrica em volta da vira, todas a JOGADA_RAIO 0,31 do centro: quem
+  vê embaixo, parceiro em cima, adversários à esquerda e à direita. Vira e
+  jogadas ficam em pé e viradas para quem vê, mas quase deitadas (5°): mais
+  em pé a coluna do meio não cabe entre o leque da frente e a mão
+  (escolhida em 20/11/2026 entre 3 opções comparadas no jogo). Jogadas com
+  compensação de profundidade: as 4 aparecem do mesmo tamanho. A vira tem
+  brilho dourado, rótulo "VIRA" logo abaixo, estoura no início da mão e
+  pulsa (0,4 s) no início de cada vez. Monte deitado e atravessado embaixo
+  da vira, aparecendo por igual dos dois lados. Leques dos outros nas
+  bordas (frente no alto ao centro, laterais a meia altura), levemente em
+  pé (LEQUE_INCLINACAO 40°) e virados para o dono. Sombras só de contato,
   pequenas e macias. A mão de quem joga fica inteira na tela (20 px de
   margem embaixo). O alto ao centro é do jogador da frente: placar no canto
   superior esquerdo, cartas mais fortes no superior direito, botões embaixo
@@ -82,8 +83,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
   assentos, nenhuma carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já
-  na pulsada), o monte, o rótulo ou outra jogada; a mão não cobre nada do
-  centro; os leques cabem inteiros na tela. As cartas são testadas como
+  na pulsada), o monte, o rótulo, um leque ou outra jogada; a mão não cobre
+  nada do centro; os leques cabem inteiros na tela. As cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
   margem transparente) e cartas da mesa como quadriláteros do mundo
@@ -125,6 +126,10 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   (gui/testes/teste_partida.c); sai com código 1 se algo falhar.
 
 ## Conferência visual
+- Ferramentas versionadas em gui/ferramentas/ (LEIAME.md): geometria_mesa.py
+  (a câmera em Python, para buscar posições antes de mexer no C) e
+  captura_mesa.c/.sh (roteiro de capturas que recorta o Retina e o
+  letterbox). As imagens vão para o scratchpad.
 - Para conferir a tela, use só TakeScreenshot de dentro de um programa do
   jogo, com os arquivos no scratchpad. NUNCA use screencapture, osascript ou
   qualquer captura do sistema.

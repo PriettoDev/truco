@@ -85,7 +85,8 @@ static void cantos_do_retangulo(Rectangle r, Vector2 saida[4]) {
 
 /* O centro da mesa visto de cada um dos 4 assentos: nenhuma carta jogada
    (de nenhum assento, com o pouso nos dois extremos e no meio) cobre a
-   vira (ja na pulsada), o monte, o rotulo ou outra jogada; a mao de quem
+   vira (ja na pulsada), o monte, o rotulo, um leque ou outra jogada; a
+   mao de quem
    ve nao cobre nada disso; e os 3 leques cabem inteiros na tela. */
 static int conferir_centro(void) {
     static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
@@ -102,10 +103,8 @@ static int conferir_centro(void) {
         cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro), rotulo);
         cantos_do_retangulo(desenho_area_mao(3), mao);
 
-        if (convexos_cruzam(vira, 4, monte, 4)) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: o monte encosta na vira (assento %d)", visto);
-            achou++;
-        }
+        /* O monte fica de proposito embaixo da vira (atravessado): so as
+           jogadas e a mao nao podem encostar nele. */
         if (convexos_cruzam(mao, 4, vira, 4) || convexos_cruzam(mao, 4, monte, 4) ||
             convexos_cruzam(mao, 4, rotulo, 4)) {
             TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre o centro da mesa (assento %d)", visto);
@@ -121,6 +120,15 @@ static int conferir_centro(void) {
                     TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s cobre a vira, o monte ou o rotulo "
                              "(assento %d, pouso %.0f)", NOME_LADO[lado], visto, pousos[k]);
                     achou++;
+                }
+                for (int l2 = 1; l2 < 4; l2++) {
+                    Vector2 leque[4];
+                    cantos_do_retangulo(cartas_mesa_area_leque((visto + l2) % 4, 3, giro), leque);
+                    if (convexos_cruzam(c, 4, leque, 4)) {
+                        TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s encosta no leque %s (assento %d)",
+                                 NOME_LADO[lado], NOME_LADO[l2], visto);
+                        achou++;
+                    }
                 }
                 if (convexos_cruzam(c, 4, mao, 4)) {
                     TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre a carta jogada %s (assento %d)",
