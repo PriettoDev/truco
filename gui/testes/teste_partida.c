@@ -62,11 +62,17 @@ static void conferir_evento(const PartidaGui *p, TipoEvento tipo, int assento, i
 /* Avanca ate sair do estado de espera, passando tempo pequeno. */
 static void esperar(PartidaGui *p, float t) { partida_atualizar(p, t); }
 
+/* Depois de jogar a carta: o voo inteiro e a pausa do pouso. */
+static void voar_e_pousar(PartidaGui *p) {
+    partida_atualizar(p, PARTIDA_TEMPO_VOO + 0.01f);
+    partida_atualizar(p, PARTIDA_TEMPO_POUSO + 0.01f);
+}
+
 /* Confere as regras de travamento e privacidade no estado atual. */
 static void conferir_estado(PartidaGui *p) {
     EstadoPartida e = p->estado;
     int visivel = partida_mao_visivel(p);
-    if (e == PARTIDA_VEZ_DO_JOGADOR || e == PARTIDA_CARTA_VOANDO)
+    if (e == PARTIDA_VEZ_DO_JOGADOR || e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO)
         CONFERE(visivel == p->assentoDaVez, "mao deveria aparecer no estado %d", (int)e);
     else if (e == PARTIDA_RESPOSTA)
         CONFERE(visivel == p->assentoResponde, "na resposta so quem responde ve a mao (visivel %d)", visivel);
@@ -79,7 +85,7 @@ static void conferir_estado(PartidaGui *p) {
             "pedido %d fora da sequencia", p->mao.aposta.pedido);
     CONFERE(partida_pontos(p, 0) <= 12 && partida_pontos(p, 1) <= 12, "placar passou de 12: %d x %d",
             partida_pontos(p, 0), partida_pontos(p, 1));
-    if (e == PARTIDA_CARTA_VOANDO || e == PARTIDA_APURANDO || e == PARTIDA_ANUNCIO_PEDIDO) {
+    if (e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO || e == PARTIDA_APURANDO || e == PARTIDA_ANUNCIO_PEDIDO) {
         int antes = p->estado;
         CONFERE(partida_confirmar(p) == 0 && (int)p->estado == antes, "clique aceito no estado %d", antes);
         totTravas++;
@@ -217,12 +223,23 @@ static int jogar_partida(PartidaGui *p, int numero) {
             jogadas[qtdJogadas++] = escolhida;
             break;
         }
-        case PARTIDA_CARTA_VOANDO:
+        case PARTIDA_CARTA_VOANDO: {
+            int completa = (p->qtdNaMesa % 4) == 0;
             esperar(p, 0.2f);
             CONFERE(p->estado == PARTIDA_CARTA_VOANDO, "voo acabou antes de 0,35 s");
             esperar(p, 0.2f);
+            CONFERE(p->estado == PARTIDA_POUSO, "depois do voo deveria vir a pausa do pouso (estado %d)",
+                    (int)p->estado);
+            /* Na pausa nada muda: a mesa continua com as mesmas cartas e
+               a apuracao so vem depois de 1,0 s. */
+            esperar(p, 0.6f);
+            CONFERE(p->estado == PARTIDA_POUSO, "pausa do pouso acabou antes de 1,0 s");
+            esperar(p, 0.5f);
+            CONFERE(p->estado == (completa ? PARTIDA_APURANDO : PARTIDA_COBERTURA),
+                    "depois da pausa veio o estado %d", (int)p->estado);
             if (p->estado == PARTIDA_APURANDO) conferir_apuracao(p);
             break;
+        }
         case PARTIDA_APURANDO: {
             int resultado = p->resultadoRodada, abreAntes = abreRodada;
             int vencedor = p->mao.rodadas[p->mao.rodada_atual - 1].jogador_vencedor;
@@ -360,7 +377,7 @@ static void jogar_rodada_montada(PartidaGui *p, Carta vira, const Carta porAssen
         partida_confirmar(p);
         partida_atualizar(p, 0.31f);
         partida_jogar_carta(p, 0);
-        partida_atualizar(p, 0.4f);
+        voar_e_pousar(p);
     }
     CONFERE(p->estado == PARTIDA_APURANDO, "%s: nao chegou na apuracao", nome);
     CONFERE(p->resultadoRodada == resultadoEsperado, "%s: resultado %d, esperado %d", nome, p->resultadoRodada, resultadoEsperado);
@@ -448,7 +465,7 @@ static void casos_de_truco(PartidaGui *p) {
     partida_atualizar(p, 0.31f);
     ok = p->estado == PARTIDA_VEZ_DO_JOGADOR && !partida_pode_pedir(p, &prox) && prox == 0 && !partida_pedir_truco(p);
     partida_jogar_carta(p, 0);                       /* o assento 1 (outra dupla) tambem nao passa de 12 */
-    partida_atualizar(p, 0.4f);
+    voar_e_pousar(p);
     partida_atualizar(p, 0.31f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
@@ -467,7 +484,7 @@ static void casos_de_truco(PartidaGui *p) {
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
     partida_jogar_carta(p, 0);
-    partida_atualizar(p, 0.4f);
+    voar_e_pousar(p);
     partida_atualizar(p, 0.31f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);

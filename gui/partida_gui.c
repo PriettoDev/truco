@@ -18,8 +18,11 @@
  *   |                              +-------+--------+
  *   |                                      | clicou numa carta
  *   |                                      v
- *   |   faltam cartas na rodada    +----------------+
- *   +------------------------------|  CARTA_VOANDO  |  0,35 s
+ *   |                              +----------------+
+ *   |                              |  CARTA_VOANDO  |  0,35 s
+ *   |                              +-------+--------+
+ *   |   faltam cartas na rodada    +-------v--------+
+ *   +------------------------------|     POUSO      |  1,0 s (mesa a mostra)
  *   |                              +-------+--------+
  *   |                                      | 4 cartas na mesa
  *   |   a mao continua             +-------v--------+
@@ -52,7 +55,8 @@
  *                                 FIM_MAO  (a dupla que pediu leva o valor
  *                                           confirmado antes do pedido)
  *
- * Cliques e ESPACO sao ignorados em CARTA_VOANDO, APURANDO e ANUNCIO_PEDIDO.
+ * Cliques e ESPACO sao ignorados em CARTA_VOANDO, POUSO, APURANDO e
+ * ANUNCIO_PEDIDO.
  * Nas telas que esperam clique (as coberturas, RESPOSTA, FIM_MAO,
  * FIM_PARTIDA) e na escolha da carta, o clique so vale depois de
  * PARTIDA_TEMPO_TRAVA, para um clique duplo nao passar direto pela tela
@@ -409,7 +413,7 @@ int partida_confirmar(PartidaGui *p) {
         return 1;
     default:
         /* VEZ_DO_JOGADOR espera uma carta e RESPOSTA um botao, nao um
-           clique solto; CARTA_VOANDO, APURANDO e ANUNCIO_PEDIDO ignoram
+           clique solto; CARTA_VOANDO, POUSO, APURANDO e ANUNCIO_PEDIDO ignoram
            de proposito. */
         return 0;
     }
@@ -425,7 +429,11 @@ void partida_atualizar(PartidaGui *p, float dt) {
         comecar_mao(p);
         break;
     case PARTIDA_CARTA_VOANDO:
-        if (p->tempoNoEstado < PARTIDA_TEMPO_VOO) break;
+        if (p->tempoNoEstado >= PARTIDA_TEMPO_VOO) mudar_estado(p, PARTIDA_POUSO);
+        break;
+    case PARTIDA_POUSO:
+        /* Pausa so de ritmo: nada muda na mesa nem no modulo. */
+        if (p->tempoNoEstado < PARTIDA_TEMPO_POUSO) break;
         /* main.c 369: a rodada segue ate as 4 cartas estarem na mesa. */
         if (rodada_completa(&p->mao.rodadas[p->mao.rodada_atual])) apurar(p);
         else chamar_proximo(p);
@@ -466,7 +474,9 @@ int partida_mao_visivel(const PartidaGui *p) {
     /* Privacidade: so quem esta na vez ve a propria mao, e quem responde ao
        truco ve a dele para decidir. No anuncio, nas coberturas, na apuracao
        e nas telas de fim todos olham a tela, entao ninguem ve. */
-    if (p->estado == PARTIDA_VEZ_DO_JOGADOR || p->estado == PARTIDA_CARTA_VOANDO) return p->assentoDaVez;
+    /* Na pausa do pouso quem jogou ainda esta olhando: a mao continua dele. */
+    if (p->estado == PARTIDA_VEZ_DO_JOGADOR || p->estado == PARTIDA_CARTA_VOANDO || p->estado == PARTIDA_POUSO)
+        return p->assentoDaVez;
     if (p->estado == PARTIDA_RESPOSTA) return p->assentoResponde;
     return -1;
 }

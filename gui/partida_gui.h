@@ -19,6 +19,9 @@
 #define PARTIDA_TEMPO_APURACAO 1.5f
 #define PARTIDA_TEMPO_TRAVA    0.3f   /* clique duplo nao atravessa a tela */
 #define PARTIDA_TEMPO_ANUNCIO  1.2f   /* "TRUCO!" na tela antes da resposta */
+/* Depois do pouso, a mesa fica a mostra por um tempo antes da proxima tela
+   (ou da apuracao): todos veem a carta assentar. E ritmo, nao regra. */
+#define PARTIDA_TEMPO_POUSO    1.0f
 
 typedef enum {
     PARTIDA_INICIO_MAO,
@@ -31,7 +34,8 @@ typedef enum {
     /* Truco (no fim para os numeros dos estados antigos nao mudarem). */
     PARTIDA_ANUNCIO_PEDIDO,      /* "TRUCO!" com o nome de quem pediu */
     PARTIDA_COBERTURA_RESPOSTA,  /* passa o computador para quem responde */
-    PARTIDA_RESPOSTA             /* aceitar, correr ou pedir mais */
+    PARTIDA_RESPOSTA,            /* aceitar, correr ou pedir mais */
+    PARTIDA_POUSO                /* carta pousou: pausa com a mesa a mostra */
 } EstadoPartida;
 
 typedef enum { RESPOSTA_ACEITAR, RESPOSTA_CORRER, RESPOSTA_AUMENTAR } RespostaTruco;

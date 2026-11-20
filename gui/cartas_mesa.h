@@ -4,7 +4,8 @@
 /*
  * cartas_mesa.h - cartas desenhadas NO PLANO DA MESA, em perspectiva pela
  * camera virtual (layout_mesa.h): leques dos outros 3 nas bordas e, no
- * centro, a vira (em destaque), o monte e as cartas jogadas em volta dela. A mao de quem joga continua 2D (desenho_cartas.h).
+ * centro, a vira (em destaque), o monte e as cartas jogadas em volta dela.
+ * A vira e as jogadas ficam levemente em pe e viradas para quem ve. A mao de quem joga continua 2D (desenho_cartas.h).
  *
  * Como, sem shader: no inicio um atlas recebe as 40 faces e o verso (com as
  * mesmas funcoes de desenho_cartas.c). Cada carta na mesa e um quadrilatero
@@ -22,6 +23,7 @@ typedef struct {
     int assento;
     float pouso;           /* graus: angulo pequeno do pouso, em volta do centro dela */
     RealceCarta realce;
+    float desdePouso;      /* segundos desde que pousou (batidinha e anel de luz); < 0 = parada */
 } CartaJogadaTela;
 
 /* Tudo o que a mesa mostra num quadro. */
@@ -44,7 +46,8 @@ void cartas_mesa_iniciar(void);
 void cartas_mesa_encerrar(void);
 
 /* Desenha a mesa inteira do fundo para a frente: os 3 leques, depois o
-   centro (sombras, monte, brilho, jogadas, vira e o rotulo "VIRA").
+   centro (monte, sombras, aneis de pouso, brilho, cartas em pe da mais
+   longe para a mais perto e o rotulo "VIRA").
    giro = angulo da camera. */
 void cartas_mesa_desenhar(const MesaTela *m, float giro);
 

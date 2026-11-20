@@ -85,8 +85,8 @@ static void cantos_do_retangulo(Rectangle r, Vector2 saida[4]) {
 
 /* O centro da mesa visto de cada um dos 4 assentos: nenhuma carta jogada
    (de nenhum assento, com o pouso nos dois extremos e no meio) cobre a
-   vira (ja na pulsada), o monte ou o rotulo; a mao de quem ve nao cobre
-   nada disso; e os 3 leques cabem inteiros na tela. */
+   vira (ja na pulsada), o monte, o rotulo ou outra jogada; a mao de quem
+   ve nao cobre nada disso; e os 3 leques cabem inteiros na tela. */
 static int conferir_centro(void) {
     static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
     const float pousos[3] = { -JOGADA_POUSO_MAX, 0.0f, JOGADA_POUSO_MAX };
@@ -126,6 +126,22 @@ static int conferir_centro(void) {
                     TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre a carta jogada %s (assento %d)",
                              NOME_LADO[lado], visto);
                     achou++;
+                }
+            }
+            /* As jogadas entre si: nenhuma cobre outra, em nenhum pouso. */
+            for (int outro = lado + 1; outro < 4; outro++) {
+                int a2 = (visto + outro) % 4;
+                for (int k = 0; k < 3; k++) {
+                    for (int k2 = 0; k2 < 3; k2++) {
+                        Vector2 c1[4], c2[4];
+                        cartas_mesa_contorno_jogada(assento, pousos[k], giro, c1);
+                        cartas_mesa_contorno_jogada(a2, pousos[k2], giro, c2);
+                        if (convexos_cruzam(c1, 4, c2, 4)) {
+                            TraceLog(LOG_WARNING, "CONFERENCIA: as cartas jogadas %s e %s se cobrem (assento %d)",
+                                     NOME_LADO[lado], NOME_LADO[outro], visto);
+                            achou++;
+                        }
+                    }
                 }
             }
             if (lado != 0) {

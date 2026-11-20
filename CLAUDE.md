@@ -50,30 +50,41 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   gira em volta do centro (giro = ângulo do assento de quem vê). Slots do
   assento (leque, carta jogada, crachá) presos à mesa; slots da câmera
   (monte, vira) presos à tela. Tudo que é desenhado na mesa sai daí.
-- CÂMERA CONGELADA (a arte do fundo é feita sobre ela): visão de quem está
+- CÂMERA CONGELADA (aprovada em 20/11/2026; a arte do fundo é feita sobre
+  ela): visão de quem está
   sentado, distância 1,20 do centro, altura 0,65, inclinação 30° abaixo do
   horizonte, campo de visão 46°. Na tela: borda de longe em y 234, centro em
   y 505, laterais em x 27 e 1893. Mudar CAMERA_* ou MESA_RAIO obriga a
   refazer o fundo e o gabarito.
 - Zona central (raio 0,45): só vira, monte, cartas jogadas, efeitos e
-  anúncios. A VIRA é a carta mais importante: presa à câmera no centro,
-  levemente em pé (8°) e virada para quem vê, 30% maior que as jogadas, com
-  rótulo "VIRA" e brilho dourado; estoura no início da mão e pulsa (0,4 s) no
-  início de cada vez. Monte pequeno na diagonal do fundo à esquerda. Cartas
-  jogadas em volta da vira, no mesmo raio (JOGADA_RAIO 0,33), cada uma do
-  lado de quem jogou. Leques dos outros nas bordas (frente no alto ao
-  centro, laterais a meia altura), 82% do tamanho, levemente em pé
+  anúncios. Cartas jogadas e vira ficam levemente em pé (20°) e viradas
+  para quem vê (presas à câmera na orientação): deitadas, a perspectiva
+  achatava as laterais numa faixa. Jogadas em CATA-VENTO: cada uma do lado
+  de quem jogou, deslocada para a direita dessa pessoa (SLOT_CARTA_JOGADA
+  0,20/0,20), porque uma coluna só (longe, vira, perto) não cabe entre o
+  leque da frente e a mão. Tamanho com metade da compensação de distância
+  (JOGADA_COMPENSACAO 0,5): a de longe cresce no mundo e continua legível.
+  A VIRA fica no centro, MENOR que as jogadas (80%), em destaque pelo
+  brilho dourado, pelo rótulo "VIRA" logo abaixo e pela posição; estoura no
+  início da mão e pulsa (0,4 s) no início de cada vez. Monte pequeno e
+  deitado à esquerda da vira. Leques dos outros nas bordas (frente no alto
+  ao centro, laterais a meia altura), 82% do tamanho, levemente em pé
   (LEQUE_INCLINACAO 40°) e virados para o dono. Sombras só de contato,
   pequenas e macias. A mão de quem joga fica inteira na tela (20 px de
   margem embaixo). O alto ao centro é do jogador da frente: placar no canto
   superior esquerdo, cartas mais fortes no superior direito, botões embaixo
   à direita.
+- Ritmo depois de jogar: o voo vai até o pouso; a carta dá uma batidinha
+  (achata e volta) e um anel de luz se abre no tampo; depois o estado
+  PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
+  quem jogou visível e sem destaque) e só então entra a cobertura, em
+  0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
   assentos, nenhuma carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já
-  na pulsada), o monte ou o rótulo; a mão não cobre nada do centro; os
-  leques cabem inteiros na tela. As cartas são testadas como quadriláteros
-  convexos (eixo separador), não pelos retângulos.
+  na pulsada), o monte, o rótulo ou outra jogada; a mão não cobre nada do
+  centro; os leques cabem inteiros na tela. As cartas são testadas como
+  quadriláteros convexos (eixo separador), não pelos retângulos.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
   margem transparente) e cartas da mesa como quadriláteros do mundo
   desenhados em grade 3x4 (sem shader, a grade evita a dobra da textura na

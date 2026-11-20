@@ -46,14 +46,22 @@
 #define SLOT_LEQUE         ((Vector2){ 0.00f, 0.74f })
 #define SLOT_CRACHA        ((Vector2){ 0.32f, 0.86f })
 
-/* Cartas jogadas: em volta da vira, todas no mesmo raio, cada uma do lado
-   de quem jogou. Raio compacto para a carta de perto e a de longe ficarem
-   parecidas em tamanho, mas sem nenhuma cobrir a vira (a conferencia testa
-   os 4 assentos com o pouso nos dois extremos). */
-#define JOGADA_RAIO        0.33f
-#define SLOT_CARTA_JOGADA  ((Vector2){ 0.00f, JOGADA_RAIO })
-#define JOGADA_ESCALA      0.84f   /* em relacao a CARTA_MUNDO_* */
-#define JOGADA_POUSO_MAX   7.0f    /* graus: angulo do pouso vai de -7 a +7 */
+/* Cartas jogadas: em CATA-VENTO em volta da vira. Cada uma fica do lado
+   de quem jogou, deslocada para a direita dessa pessoa (x local 0,20): uma
+   coluna so (carta de longe, vira, carta de perto) nao cabe entre o leque
+   da frente e a mao. Assim as 4 e a vira aparecem inteiras, sem uma cobrir
+   a outra, nos 4 assentos (a conferencia testa com o pouso de -7 a +7).
+   Em pe e viradas para quem ve, como a vira: deitadas, a perspectiva
+   achatava as laterais numa faixa. */
+#define SLOT_CARTA_JOGADA   ((Vector2){ 0.20f, 0.20f })
+#define JOGADA_ESCALA       0.90f   /* em relacao a CARTA_MUNDO_* */
+#define JOGADA_INCLINACAO  20.0f    /* graus a partir do tampo */
+#define JOGADA_POUSO_MAX    7.0f    /* graus: angulo do pouso vai de -7 a +7 */
+/* Metade da compensacao de distancia: a carta de longe e desenhada maior
+   no mundo (e a de perto menor), na proporcao (dist / dist do centro)^0,5.
+   Com 1,0 todas teriam o mesmo tamanho na tela; com 0,5 ainda se percebe
+   a mesa em perspectiva, e a de longe continua legivel. */
+#define JOGADA_COMPENSACAO  0.5f
 
 /* Leque dos outros: cartas um pouco em pe, viradas para o dono (o verso
    olha para o centro e continua legivel com a camera baixa). Graus de
@@ -64,16 +72,16 @@
 #define LEQUE_ESPACO       (0.075f * LEQUE_ESCALA)   /* distancia entre as cartas do leque */
 #define LEQUE_ABERTURA      9.0f    /* graus entre uma carta e a seguinte */
 
-/* Vira: a carta mais importante da mao, presa a camera no centro da mesa
-   (z local um pouco para perto, porque ela sobe para longe ao ficar em pe).
-   Levemente em pe e virada para quem ve, 30% maior que as jogadas. */
-#define SLOT_VIRA          ((Vector2){ 0.00f, 0.04f })
-#define VIRA_ESCALA        (1.30f * JOGADA_ESCALA)
-#define VIRA_INCLINACAO     8.0f
+/* Vira: presa a camera no centro, em pe e virada para quem ve como as
+   jogadas, mas MENOR que elas (80%): o destaque vem do brilho dourado, do
+   rotulo e do lugar no meio. */
+#define SLOT_VIRA          ((Vector2){ 0.00f, 0.00f })
+#define VIRA_ESCALA        (0.80f * JOGADA_ESCALA)
+#define VIRA_INCLINACAO    JOGADA_INCLINACAO
 
-/* Monte: pequeno, ao lado da vira, na diagonal do fundo a esquerda (entre a
-   carta jogada da frente e a da esquerda), sem disputar atencao. */
-#define SLOT_MONTE         ((Vector2){ -0.27f, -0.28f })
+/* Monte: pequeno e deitado, a esquerda da vira, no vao entre a carta de
+   quem esta a esquerda e a carta do jogador da frente. */
+#define SLOT_MONTE         ((Vector2){ -0.40f, -0.06f })
 #define MONTE_ESCALA       0.62f
 
 /* Tamanho da carta no mundo (proporcao 2:3, como na tela). */

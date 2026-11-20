@@ -31,10 +31,21 @@ static void texto_centro(Font fonte, const char *texto, float y, float tamanho, 
 
 /* Sem corpos na mesa: as telas mostram o retrato grande, com anel na cor
    da dupla, no meio da caixa que antes era do personagem. */
-static void personagem_de_frente(int assento, const char *nome, Rectangle caixa) {
+static void personagem_de_frente_ex(int assento, const char *nome, Rectangle caixa, float alfa) {
     float raio = (caixa.width < caixa.height ? caixa.width : caixa.height) * 0.42f;
-    retrato_desenhar(assento, nome, (Vector2){ caixa.x + caixa.width * 0.5f, caixa.y + caixa.height * 0.55f },
-                     raio, raio * 0.07f);
+    retrato_desenhar_ex(assento, nome, (Vector2){ caixa.x + caixa.width * 0.5f, caixa.y + caixa.height * 0.55f },
+                        raio, raio * 0.07f, alfa);
+}
+
+static void personagem_de_frente(int assento, const char *nome, Rectangle caixa) {
+    personagem_de_frente_ex(assento, nome, caixa, 1.0f);
+}
+
+/* Multiplica o alfa que a cor ja tem (a cobertura e quase opaca, nao
+   opaca: Fade trocaria o 246 por 255). */
+static Color com_alfa(Color c, float alfa) {
+    c.a = (unsigned char)(c.a * alfa);
+    return c;
 }
 
 /* O convite para clicar acende junto com o fim da trava: enquanto esta
@@ -47,14 +58,20 @@ static float convite(float tempo, float trava) {
 void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
+    /* Entra aos poucos (TELAS_TEMPO_ENTRADA), nunca de repente: a mesa,
+       com a carta que acabou de pousar, some por baixo. O convite so acende
+       depois, junto com o fim da trava. */
+    float a = tempo / TELAS_TEMPO_ENTRADA;
+    if (a > 1.0f) a = 1.0f;
+    a = a * a * (3.0f - 2.0f * a);   /* comeca e termina devagar */
 
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, com_alfa(COR_COBERTURA, a));
     /* O retrato grande diz de longe de quem e a vez, antes do nome. */
-    personagem_de_frente(assento, nome, COBERTURA_PERSONAGEM);
-    texto_centro(texto, "VEZ DE", 670.0f, 40.0f, COR_MOLDURA);
-    texto_centro(titulo, nome, 714.0f, 110.0f, COR_TEXTO);
+    personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
+    texto_centro(texto, "VEZ DE", 670.0f, 40.0f, com_alfa(COR_MOLDURA, a));
+    texto_centro(titulo, nome, 714.0f, 110.0f, com_alfa(COR_TEXTO, a));
     texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 880.0f, 46.0f,
-                 Fade(COR_TEXTO, convite(tempo, trava)));
+                 Fade(COR_TEXTO, a * convite(tempo, trava)));
 }
 
 void telas_resultado_rodada(ResultadoVisto resultado, float tempo) {

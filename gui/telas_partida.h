@@ -21,7 +21,9 @@ typedef enum { RODADA_NOS, RODADA_ELES, RODADA_EMPATE } ResultadoVisto;
 
 /* Cobre a tela inteira para o jogador da vez pegar o computador sem que
    ninguem veja as cartas. tempo = segundos desde que a cobertura abriu: o
-   convite para clicar aparece aos poucos ate a trava de clique acabar. */
+   convite para clicar aparece aos poucos ate a trava de clique acabar.
+   A cobertura inteira entra em TELAS_TEMPO_ENTRADA, sem corte seco. */
+#define TELAS_TEMPO_ENTRADA 0.3f
 void telas_cobertura(int assento, const char *nome, float tempo, float trava);
 
 /* "Rodada: Nos/Eles/Empate" durante a apuracao. tempo = segundos desde

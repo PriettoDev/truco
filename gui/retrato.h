@@ -14,4 +14,7 @@
 /* anel: espessura do anel na cor da dupla em volta (0 = sem anel). */
 void retrato_desenhar(int assento, const char *nome, Vector2 centro, float raio, float anel);
 
+/* O mesmo com transparencia (0 a 1), para as telas que entram aos poucos. */
+void retrato_desenhar_ex(int assento, const char *nome, Vector2 centro, float raio, float anel, float alfa);
+
 #endif

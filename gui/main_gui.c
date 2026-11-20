@@ -233,6 +233,10 @@ static void desenhar_mesa(void) {
             jogadas[i].assento = partida.naMesa[i].assento;
             jogadas[i].pouso = cartas_mesa_pouso_padrao(jogadas[i].carta, jogadas[i].assento);
             jogadas[i].realce = realce_da_carta(i);
+            /* A ultima carta acabou de pousar: a pausa do pouso conta o
+               tempo da batidinha e do anel de luz. */
+            jogadas[i].desdePouso = (partida.estado == PARTIDA_POUSO && i == partida.qtdNaMesa - 1)
+                                        ? partida.tempoNoEstado : -1.0f;
         }
         m.jogadas = jogadas;
         m.intensidadeRealce = intensidade;
