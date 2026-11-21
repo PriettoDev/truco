@@ -115,9 +115,16 @@ static void jogar_capturando(int pos) {
         feito = fracoes[i] * PARTIDA_TEMPO_VOO;
     }
     passar(PARTIDA_TEMPO_VOO - feito + 0.02f, LONGE);
-    /* no pouso, as que sobraram baixam ao leque */
-    passar(ANIMA_MAO_ESPERA_BAIXAR + 0.12f, LONGE);
-    capturar("22_mao_baixando", LONGE);
+    /* no pouso, as que sobraram baixam ao leque: 4 momentos */
+    {
+        const float ts[4] = { 0.25f, 0.40f, 0.55f, 0.72f };
+        for (int k = 0; k < 4; k++) {
+            char nome[32];
+            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+            snprintf(nome, sizeof nome, "24_baixar_%d", k);
+            capturar(nome, LONGE);
+        }
+    }
 }
 
 static void jogar(int pos) {
@@ -159,7 +166,15 @@ int main(void) {
     passar(0.36f, LONGE);
     capturar("17_dist_vira_pousou", LONGE);
     abrir();   /* primeira vez da mao */
-    passar(0.22f, LONGE);
+    {   /* o levantar, em 5 momentos (depois do borrao sumir) */
+        const float ts[5] = { 0.45f, 0.60f, 0.75f, 0.95f, 1.15f };
+        for (int k = 0; k < 5; k++) {
+            char nome[32];
+            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+            snprintf(nome, sizeof nome, "23_levantar_%d", k);
+            capturar(nome, LONGE);
+        }
+    }
     capturar("1_inicio_mao_vira", LONGE);
 
     passar(1.0f, LONGE);

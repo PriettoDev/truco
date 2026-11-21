@@ -115,7 +115,9 @@ static void mudar_estado(PartidaGui *p, EstadoPartida novo) {
 
 float partida_tempo_mao(int qtd, int levantar) {
     if (qtd <= 0) return 0.0f;
-    return (levantar ? ANIMA_MAO_LEVANTA : ANIMA_MAO_BAIXA) + ANIMA_MAO_ATRASO * (float)(qtd - 1);
+    /* O levantar espera o borrao sumir (e uma pausa) antes da 1a carta. */
+    if (levantar) return ANIMA_MAO_INICIO_LEVANTAR + ANIMA_MAO_LEVANTA + ANIMA_MAO_ATRASO * (float)(qtd - 1);
+    return ANIMA_MAO_BAIXA + ANIMA_MAO_ATRASO * (float)(qtd - 1);
 }
 
 int partida_assento_da_camera(const PartidaGui *p) {

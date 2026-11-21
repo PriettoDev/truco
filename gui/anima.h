@@ -21,12 +21,26 @@
 #define ANIMA_VOO_ARCO           0.035f  /* altura do arco (mundo) */
 #define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
 
+/* Troca de jogador: o borrao entra e sai (main_gui.c). */
+#define ANIMA_BORRAR             0.30f
+#define ANIMA_DESBORRAR          0.25f
+
 /* Mao de quem joga: as mesmas cartas do leque deitado, que levantam ate a
    mao (em pe, de frente para a camera) e baixam de volta ao leque. */
-#define ANIMA_MAO_LEVANTA        0.45f   /* cada carta, do leque ate a mao */
-#define ANIMA_MAO_BAIXA          0.40f   /* cada carta, da mao ate o leque */
-#define ANIMA_MAO_ATRASO         0.06f   /* entre uma carta e a seguinte */
+#define ANIMA_MAO_LEVANTA        0.60f   /* cada carta, do leque ate a mao */
+#define ANIMA_MAO_BAIXA          0.50f   /* cada carta, da mao ate o leque */
+#define ANIMA_MAO_ATRASO         0.10f   /* entre uma carta e a seguinte */
 #define ANIMA_MAO_ESPERA_BAIXAR  0.15f   /* depois do pouso, antes de baixar */
+/* O levantar so comeca quando o borrao sumiu de todo, e mais uma pausa. */
+#define ANIMA_MAO_PAUSA_LEVANTAR 0.10f
+#define ANIMA_MAO_INICIO_LEVANTAR (ANIMA_DESBORRAR + ANIMA_MAO_PAUSA_LEVANTAR)
+/* Forma do movimento (fracoes do tempo de cada carta): */
+#define ANIMA_MAO_DESCOLA        0.25f   /* fase 1: a borda de longe descola devagar */
+#define ANIMA_MAO_DESCOLA_GRAUS  15.0f   /* ...ate uns 15 graus, quase sem sair do lugar */
+#define ANIMA_MAO_ASSENTA        0.03f   /* chega passando 3% do ponto e volta */
+#define ANIMA_MAO_ABRE           0.40f   /* as cartas se abrem nos ultimos 40% */
+#define ANIMA_MAO_INCLINA_GRAUS  3.0f    /* inclinacao lateral sorteada (zera na chegada) */
+#define ANIMA_MAO_DESLIZA        0.20f   /* baixar: fracao final deslizando no tampo */
 
 /* Distribuicao da mao nova (estado DISTRIBUINDO, distribuicao.c): uma
    carta de cada vez, como alguem dando as cartas. */

@@ -12,6 +12,7 @@
 #include <time.h>     /* time */
 
 #include "raylib.h"
+#include "raymath.h"   /* Vector3Add... (poses da mao) */
 #include "tela.h"
 #include "recursos.h"
 #include "fundo_mesa.h"
@@ -221,8 +222,8 @@ static void destaque_da_vira(MesaTela *m) {
       acende quando a camera chega;
    4. no clique o borrao some e as cartas do leque do novo jogador
       levantam ate a mao. Tempos em anima.h. */
-#define TROCA_TEMPO_BORRAR    0.30f
-#define TROCA_TEMPO_DESBORRAR 0.25f
+#define TROCA_TEMPO_BORRAR    ANIMA_BORRAR
+#define TROCA_TEMPO_DESBORRAR ANIMA_DESBORRAR
 #define TROCA_ESCURECER       0.30f    /* preto por cima do borrao: leve, nunca opaco */
 
 static float giroCamera;               /* angulo da camera na tela, em graus */
@@ -329,6 +330,14 @@ static float alfa_do_borrao(void) {
    a partida guarda (maoBaixando): nenhum relogio proprio. */
 typedef enum { MAO_NA_MESA, MAO_LEVANTANDO, MAO_NO_ALTO, MAO_BAIXANDO } FaseMao;
 
+/* Sorteio fixo de -1 a 1 pela mao e pela carta: as tres cartas nao se
+   movem identicas, e a mesma mao repete o mesmo movimento. */
+static float sorteio_da_mao(unsigned semente, int carta) {
+    unsigned h = semente * 2654435761u + (unsigned)(carta + 900) * 40503u;
+    h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
+    return (float)(h % 2001u) / 1000.0f - 1.0f;
+}
+
 static FaseMao fase_da_mao(int *dono) {
     float t = partida.tempoNoEstado;
     *dono = -1;
@@ -367,21 +376,36 @@ static void desenhar_mao(void) {
         else desenho_mao_versos(qtd);
         return;
     }
-    for (int i = 0; i < qtd; i++) {
-        PoseCarta mesa, mao;
-        Vector3 cantos[4];
-        float u, f;
-        cartas_mesa_pose_mesa(dono, i, qtd, semente, &mesa);
-        cartas_mesa_pose_mao(desenho_mao_area_carta(i, qtd), giroCamera, &mao);
-        if (fase == MAO_LEVANTANDO) {
-            u = (t - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_LEVANTA;
-            f = anima_freia(u);                 /* sai rapido do leque e chega freando na mao */
-        } else {
-            u = (t - partida.maoBaixaInicio - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_BAIXA;
-            f = 1.0f - anima_freia(u);          /* sai rapido da mao e chega freando no leque */
+    {
+        PoseCarta mesa[3], mao[3];
+        Vector3 olho, frente, direita, cima, s0 = { 0 }, e0 = { 0 };
+        if (qtd > 3) qtd = 3;
+        layout_eixos_da_camera(giroCamera, &olho, &frente, &direita, &cima);
+        for (int i = 0; i < qtd; i++) {
+            cartas_mesa_pose_mesa(dono, i, qtd, semente, &mesa[i]);
+            cartas_mesa_pose_mao(desenho_mao_area_carta(i, qtd), giroCamera, &mao[i]);
+            s0 = Vector3Add(s0, Vector3Scale(mesa[i].centro, 1.0f / qtd));
+            e0 = Vector3Add(e0, Vector3Scale(mao[i].centro, 1.0f / qtd));
         }
-        cartas_mesa_caminho_da_mao(&mesa, &mao, f, cantos);
-        cartas_mesa_desenhar_carta(j[dono].mao[i], mostrar, cantos, giroCamera, anima_trecho(f, 0.85f, 0.15f));
+        for (int i = 0; i < qtd; i++) {
+            Vector3 cantos[4], desvio;
+            float u, sombra;
+            /* Enquanto nao se abrem, as cartas guardam entre si o
+               espacamento do leque (na direcao da largura da tela). */
+            float noLeque = Vector3DotProduct(Vector3Subtract(mesa[i].centro, s0), direita);
+            float naMao = Vector3DotProduct(Vector3Subtract(mao[i].centro, e0), direita);
+            desvio = Vector3Scale(direita, noLeque - naMao);
+            if (fase == MAO_LEVANTANDO) {
+                u = (t - ANIMA_MAO_INICIO_LEVANTAR - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_LEVANTA;
+                sombra = anima_trecho(u, 0.85f, 0.15f);
+            } else {
+                u = (t - partida.maoBaixaInicio - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_BAIXA;
+                sombra = 1.0f - anima_trecho(u, 0.0f, 0.15f);
+            }
+            cartas_mesa_caminho_da_mao(&mesa[i], &mao[i], u, fase == MAO_BAIXANDO,
+                                       ANIMA_MAO_INCLINA_GRAUS * sorteio_da_mao(semente, dono * 3 + i), desvio, cantos);
+            cartas_mesa_desenhar_carta(j[dono].mao[i], mostrar, cantos, giroCamera, sombra);
+        }
     }
 }
 

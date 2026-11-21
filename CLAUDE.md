@@ -144,11 +144,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   cada carta é UM objeto com duas poses projetadas pela câmera: MESA
   (deitada de costas no leque de quem vê, com o desalinho) e MÃO (em pé,
   de frente para a câmera, no retângulo da mão 2D). LEVANTAR (na vez e na
-  resposta, depois do clique): da MESA à MÃO, girando pela borda de perto
-  (a borda de longe sobe e vem na direção do jogador, a face aparece no
-  caminho), 0,45 s por carta com 0,06 s entre elas; o clique para jogar só
-  vale quando a última chega (partida_trava). BAIXAR (depois da jogada, do
-  pedido e da resposta): o caminho de volta, 0,40 s por carta, 0,15 s
+  resposta, depois do clique, só quando o borrão sumiu + 0,10 s): da MESA à
+  MÃO em duas fases (a borda de longe descola devagar uns 15° nos
+  primeiros 25%; depois a carta sobe, termina o giro de ~240° pela borda
+  de perto, acelera, freia e assenta passando 3% e voltando), o centro em
+  curva (sobe, depois vem para a câmera), o desalinho se desfaz aos poucos,
+  as cartas se abrem nos últimos 40% e cada uma tem uma inclinação lateral
+  sorteada (até 3°, zera na chegada); 0,60 s por carta, 0,10 s entre elas;
+  o clique para jogar só vale quando a última chega (partida_trava).
+  BAIXAR (depois da jogada, do pedido e da resposta): o espelho (inclina,
+  desce em curva e desliza no tampo até parar), 0,50 s por carta, 0,15 s
   depois do pouso (termina dentro da pausa de 1 s). Parada no alto, a mão é
   o desenho 2D (nítido, com o destaque do mouse). Se a câmera vai para
   outro assento (depois de uma resposta), o giro espera a mão baixar

@@ -445,13 +445,18 @@ static int conferir_mao(void) {
                     Vector3 c[4];
                     cartas_mesa_pose_mesa(s, i, qtd, semente, &mesa);
                     cartas_mesa_pose_mao(r, giro, &mao);
-                    /* levantar comeca em f = 0 e acaba em 1; baixar, o contrario */
-                    cartas_mesa_caminho_da_mao(&mesa, &mao, 0.0f, c);
-                    for (int k = 0; k < 4; k++)
-                        pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
-                    cartas_mesa_caminho_da_mao(&mesa, &mao, 1.0f, c);
-                    for (int k = 0; k < 4; k++)
-                        pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
+                    /* levantar: comeca no leque e acaba na mao; baixar, o contrario
+                       (com inclinacao e desvio quaisquer: tem que zerar nas pontas) */
+                    for (int baixando = 0; baixando < 2; baixando++) {
+                        const Vector3 desvio = { 0.05f, 0.0f, -0.03f };
+                        cartas_mesa_caminho_da_mao(&mesa, &mao, baixando ? 1.0f : 0.0f, baixando, 3.0f, desvio, c);
+                        for (int k = 0; k < 4; k++)
+                            pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
+                        cartas_mesa_caminho_da_mao(&mesa, &mao, baixando ? 0.0f : 1.0f, baixando, 3.0f, desvio, c);
+                        for (int k = 0; k < 4; k++)
+                            pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
+                        /* e o quadro logo depois da ponta nao salta (continuidade) */
+                    }
                 }
             }
         }

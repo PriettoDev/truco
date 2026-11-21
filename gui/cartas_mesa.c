@@ -617,41 +617,90 @@ static Vector3 girar_em_volta(Vector3 v, Vector3 k, float graus) {
                       Vector3Scale(k, Vector3DotProduct(k, v) * (1.0f - c)));
 }
 
-void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float f, Vector3 saida[4]) {
+/* Chega passando um pouco do ponto e volta (assentamento leve): acelera e
+   freia ate 103% em 80% do tempo e assenta no resto. Sem quique: so uma
+   volta, e devagar. */
+static float assentando(float v) {
+    const float A = ANIMA_MAO_ASSENTA;
+    v = anima_prender(v);
+    if (v < 0.8f) return (1.0f + A) * anima_entra_e_sai(v / 0.8f);
+    return (1.0f + A) - A * anima_suave((v - 0.8f) / 0.2f);
+}
+
+void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float u, int baixando,
+                                 float inclina, Vector3 desvioFechado, Vector3 saida[4]) {
     PoseCarta p;
-    Vector3 xa, ta, xb, tb, ancora, tmao;
-    float total;
-    f = anima_prender(f);
+    Vector3 xa, ta, xb, tb, tmao, s0, e0, k, n;
+    float total, r, q, abre, d1;
+    u = anima_prender(u);
+    /* Pontas exatas: a pose de onde sai e a pose aonde chega. */
+    if ((!baixando && u <= 0.0f) || (baixando && u >= 1.0f)) { cartas_mesa_cantos_da_pose(mesa, saida); return; }
+    if ((!baixando && u >= 1.0f) || (baixando && u <= 0.0f)) { cartas_mesa_cantos_da_pose(mao, saida); return; }
+
     /* Quanto a carta gira em volta da propria largura: de costas no tampo
        ate de frente na mao, sempre no sentido em que a borda de longe sobe
-       (por isso o caminho longo, por cima da borda de perto: ~240 graus). */
+       (o caminho longo, por cima da borda de perto: ~240 graus). */
     tmao = Vector3Subtract(mao->t, Vector3Scale(mesa->x, Vector3DotProduct(mao->t, mesa->x)));
     total = atan2f(Vector3DotProduct(Vector3CrossProduct(mesa->t, tmao), mesa->x),
                    Vector3DotProduct(mesa->t, tmao)) * RAD2DEG;
     if (total < 0.0f) total += 360.0f;
-    /* Duas aproximacoes que se encontram: a pose da mesa girada ate f e a
-       pose da mao "desgirada" do que falta. No caminho elas so diferem pelo
-       giro em pe (o leque e aberto) e se misturam aos poucos: em f = 0 e a
-       da mesa, em f = 1 a da mao, exatas. */
+    d1 = ANIMA_MAO_DESCOLA_GRAUS / total;
+
+    /* r = fracao do giro, q = fracao do caminho (0 na MESA, 1 na MAO),
+       abre = quanto as cartas ja se abriram ate os lugares da mao. */
+    if (!baixando) {
+        if (u < ANIMA_MAO_DESCOLA) {
+            /* fase 1: a borda de longe descola devagar e a carta quase nao sai */
+            float v = anima_suave(u / ANIMA_MAO_DESCOLA);
+            r = d1 * v;
+            q = 0.03f * v;
+        } else {
+            /* fase 2: sobe e termina o giro, acelera, freia e assenta */
+            float v = assentando((u - ANIMA_MAO_DESCOLA) / (1.0f - ANIMA_MAO_DESCOLA));
+            r = d1 + (1.0f - d1) * v;
+            q = 0.03f + 0.97f * v;
+        }
+        abre = anima_suave(anima_trecho(u, 1.0f - ANIMA_MAO_ABRE, ANIMA_MAO_ABRE));
+    } else {
+        /* espelhado: inclina para a frente, desce em curva e, ja deitada,
+           desliza os ultimos centimetros no tampo ate parar */
+        float deita = 1.0f - ANIMA_MAO_DESLIZA;
+        float v = anima_entra_e_sai(u / deita);
+        r = 1.0f - v;
+        q = (u < deita) ? 1.0f - 0.96f * v : 0.04f * (1.0f - anima_freia((u - deita) / ANIMA_MAO_DESLIZA));
+        abre = 1.0f - anima_suave(anima_trecho(u, 0.0f, ANIMA_MAO_ABRE));
+    }
+
+    /* Duas aproximacoes que se encontram: a pose da mesa girada ate r e a
+       pose da mao "desgirada" do que falta. Elas so diferem pelo giro em pe
+       (leque aberto e desalinhado), que se desfaz aos poucos. */
     xa = mesa->x;
-    ta = girar_em_volta(mesa->t, mesa->x, total * f);
+    ta = girar_em_volta(mesa->t, mesa->x, total * r);
     xb = mao->x;
-    tb = girar_em_volta(mao->t, mao->x, total * (f - 1.0f));
-    p.x = Vector3Normalize(Vector3Lerp(xa, xb, f));
-    p.t = Vector3Normalize(Vector3Lerp(ta, tb, f));
+    tb = girar_em_volta(mao->t, mao->x, total * (r - 1.0f));
+    p.x = Vector3Normalize(Vector3Lerp(xa, xb, r));
+    p.t = Vector3Normalize(Vector3Lerp(ta, tb, r));
     p.t = Vector3Normalize(Vector3Subtract(p.t, Vector3Scale(p.x, Vector3DotProduct(p.x, p.t))));
-    p.l = anima_mistura(mesa->l, mao->l, f);
-    p.a = anima_mistura(mesa->a, mao->a, f);
-    /* Gira pela borda de perto: ela (o topo da face) vai da beira do leque
-       ate o topo da carta na mao, e o centro fica pendurado nela. */
-    ancora = Vector3Lerp(Vector3Add(mesa->centro, Vector3Scale(mesa->t, mesa->a)),
-                         Vector3Add(mao->centro, Vector3Scale(mao->t, mao->a)), f);
-    p.centro = Vector3Subtract(ancora, Vector3Scale(p.t, p.a));
-    if (f <= 0.0f) p = *mesa;
-    if (f >= 1.0f) p = *mao;
+    /* Inclinacao lateral da carta (sorteada), que zera nas duas pontas. */
+    n = Vector3CrossProduct(p.x, p.t);
+    p.x = girar_em_volta(p.x, n, inclina * sinf(PI * u));
+    p.t = girar_em_volta(p.t, n, inclina * sinf(PI * u));
+    p.l = anima_mistura(mesa->l, mao->l, q);
+    p.a = anima_mistura(mesa->a, mao->a, q);
+
+    /* O caminho da borda de perto (o topo da face): uma curva. Levantando,
+       primeiro sobe e depois vem para a camera; baixando, desce e chega
+       rente ao tampo (desliza). Ate se abrirem, as cartas vao juntas. */
+    s0 = Vector3Add(mesa->centro, Vector3Scale(mesa->t, mesa->a));
+    e0 = Vector3Add(Vector3Add(mao->centro, Vector3Scale(mao->t, mao->a)), Vector3Scale(desvioFechado, 1.0f - abre));
+    k = baixando ? (Vector3){ (s0.x + e0.x) * 0.5f, s0.y, (s0.z + e0.z) * 0.5f } : (Vector3){ s0.x, e0.y, s0.z };
+    {
+        float a = (1.0f - q) * (1.0f - q), b = 2.0f * q * (1.0f - q), c = q * q;
+        Vector3 ancora = Vector3Add(Vector3Add(Vector3Scale(s0, a), Vector3Scale(k, b)), Vector3Scale(e0, c));
+        p.centro = Vector3Subtract(ancora, Vector3Scale(p.t, p.a));
+    }
     cartas_mesa_cantos_da_pose(&p, saida);
-    /* No meio do caminho nenhum canto entra no tampo. */
-    if (f > 0.0f && f < 1.0f) {
+    {   /* no caminho, nenhum canto entra no tampo */
         float baixo = 1e9f;
         for (int i = 0; i < 4; i++) baixo = fminf(baixo, saida[i].y);
         if (baixo < JOGADA_ALTURA)
