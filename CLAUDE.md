@@ -124,7 +124,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   (assets/fundo/tampo_mesa.png, 2048x2048, o disco ocupando o quadrado),
   projetada pela câmera numa grade 32x32: gira junto com a câmera. Sem o
   arquivo, o tampo de madeira é desenhado em código numa textura igual, uma
-  vez, no início (fundo_mesa_iniciar). O AMBIENTE em volta
+  vez, no início (fundo_mesa_iniciar); o anel da zona e os 4 losangos só
+  existem nessa madeira provisória (com o arquivo, não são desenhados). O AMBIENTE em volta
   (assets/fundo/ambiente.png ou o degradê) fica parado; lateral e sombra no
   chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
@@ -169,7 +170,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 ## Gabarito da arte
 - make -C gui gabarito (gui/ferramentas/gabarito.c) gera assets/gabarito/
   com a mesma geometria do jogo: tampo_molde.png (tampo visto de cima, com
-  zona, leques, objetos e áreas livres), mesa_assentoN.png e
+  zona, leques, objetos e áreas livres), ambiente_molde.png (o que do
+  ambiente fica visível, igual nos 4 assentos), mesa_assentoN.png e
   mesa_assentoN_cartas.png (perspectiva de cada assento, sem HUD) e
   objeto_*.png (cada objeto a 29° de elevação, 1024 px de altura, fundo
   transparente). Explicação em assets/gabarito/LEIAME.md; a lista de

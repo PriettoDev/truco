@@ -9,6 +9,7 @@
  * interfere).
  *
  *  tampo_molde.png            o tampo visto de cima, 2048 px, com as areas
+ *  ambiente_molde.png         o que do ambiente fica a vista atras da mesa
  *  mesa_assentoN.png          a mesa vista do assento N, sem nada em cima
  *  mesa_assentoN_cartas.png   a mesma com leques, monte, vira, jogadas e objetos
  *  objeto_*.png               cada objeto sozinho, 1024 px de altura, a 29 graus
@@ -23,6 +24,7 @@
 #include "cartas_mesa.h"
 #include "objetos_mesa.h"
 #include "recursos.h"
+#include "hud.h"
 
 #define PASTA "../assets/gabarito/"
 #define BORDA_RAIO 1.06f   /* o mesmo de fundo_mesa.c: o disco ocupa o quadrado */
@@ -170,10 +172,88 @@ static void gerar_molde(void) {
     legenda((Vector2){ 24, MOLDE - 200 }, COR_LEQUE, "leques", "deitados, não pintar");
     legenda((Vector2){ 24, MOLDE - 114 }, COR_OBJETO, "objetos", "base, não pintar");
     legenda((Vector2){ MOLDE - 330, MOLDE - 200 }, COR_SOMBRA, "sombra do objeto", "o jogo desenha");
-    texto("2048 px = 2,12 do mundo", (Vector2){ MOLDE - 330, MOLDE - 100 }, 24, (Color){ 70, 70, 70, 255 });
-    texto("zona: 869 px de diâmetro", (Vector2){ MOLDE - 330, MOLDE - 70 }, 24, (Color){ 70, 70, 70, 255 });
+    texto("2048 px = 2,12 do mundo", (Vector2){ MOLDE - 330, MOLDE - 110 }, 24, (Color){ 70, 70, 70, 255 });
+    texto("zona: 869 px de diâmetro", (Vector2){ MOLDE - 330, MOLDE - 82 }, 24, (Color){ 70, 70, 70, 255 });
+    texto("anel na borda da zona: opcional,", (Vector2){ MOLDE - 330, MOLDE - 54 }, 22, (Color){ 70, 70, 70, 255 });
+    texto("discreto (o código não desenha)", (Vector2){ MOLDE - 330, MOLDE - 30 }, 22, (Color){ 70, 70, 70, 255 });
     EndTextureMode();
     salvar(rt, "tampo_molde.png", MOLDE, MOLDE, 0);
+    UnloadRenderTexture(rt);
+}
+
+/* ------------------------------------------------------- molde do ambiente */
+
+/* O ambiente fica parado atras da mesa. A mesa e redonda e a camera so gira
+   em volta do centro: a parte coberta pelo tampo (topo e lateral) e a
+   sombra no chao sao IGUAIS nos 4 assentos (as mesmas contas de
+   fundo_mesa.c, BORDA_RAIO, lateral de 0,09 e sombra 1,12 x a 0,55 abaixo). */
+#define AMB_VISIVEL ((Color){ 120, 200, 210, 255 })
+#define AMB_SOMBRA  ((Color){  70, 130, 140, 255 })
+#define AMB_COBERTO ((Color){  60,  60,  60, 255 })
+#define AMB_HUD     ((Color){ 230, 120,  60, 255 })
+
+static float lado_de(Vector2 o, Vector2 a, Vector2 b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+
+/* Casca convexa dos pontos dados, desenhada cheia (leque a partir do
+   primeiro ponto). */
+static void casca_cheia(Vector2 *p, int n, Color cor) {
+    Vector2 c[512];
+    int m = 0;
+    for (int a = 1; a < n; a++) {   /* ordena por x, depois y */
+        Vector2 t = p[a];
+        int b = a - 1;
+        while (b >= 0 && (p[b].x > t.x || (p[b].x == t.x && p[b].y > t.y))) { p[b + 1] = p[b]; b--; }
+        p[b + 1] = t;
+    }
+    for (int a = 0; a < n; a++) {
+        while (m >= 2 && lado_de(c[m - 2], c[m - 1], p[a]) <= 0) m--;
+        c[m++] = p[a];
+    }
+    for (int a = n - 2, base = m + 1; a >= 0; a--) {
+        while (m >= base && lado_de(c[m - 2], c[m - 1], p[a]) <= 0) m--;
+        c[m++] = p[a];
+    }
+    rlDisableBackfaceCulling();
+    for (int k = 1; k + 1 < m - 1; k++) DrawTriangle(c[0], c[k], c[k + 1], cor);
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
+}
+
+static int anel_na_tela(float r, float y, Vector2 *saida) {
+    for (int i = 0; i < 180; i++) {
+        float a = 2.0f * PI * i / 180;
+        saida[i] = layout_projetar((Vector3){ r * cosf(a), y, r * sinf(a) }, 0.0f, NULL);
+    }
+    return 180;
+}
+
+static void marcar(Rectangle r, const char *nome) {
+    DrawRectangleRec(r, Fade(AMB_HUD, 0.55f));
+    DrawRectangleLinesEx(r, 4.0f, AMB_HUD);
+    texto_centrado(nome, (Vector2){ r.x + r.width * 0.5f, r.y + r.height * 0.5f }, 30, BLACK);
+}
+
+static void gerar_ambiente_molde(void) {
+    RenderTexture2D rt = LoadRenderTexture(1920, 1080);
+    Vector2 p[360];
+    int n;
+    BeginTextureMode(rt);
+    ClearBackground(AMB_VISIVEL);
+    /* Sombra no chao: o codigo escurece por cima do ambiente. Com esta
+       camera ela fica inteira atras do tampo; a cor so aparece se a camera
+       mudar. */
+    n = anel_na_tela(BORDA_RAIO * 1.12f, -0.55f, p);
+    casca_cheia(p, n, AMB_SOMBRA);
+    /* Tampo e lateral: o ambiente nunca aparece aqui. */
+    n = anel_na_tela(BORDA_RAIO, 0.0f, p);
+    n += anel_na_tela(BORDA_RAIO, -0.09f, p + n);
+    casca_cheia(p, n, AMB_COBERTO);
+    marcar(HUD_PLACAR, "placar");
+    marcar(HUD_CARTAS_FORTES, "cartas mais fortes");
+    texto_centrado("coberto pelo tampo (igual nos 4 assentos)", (Vector2){ 960, 520 }, 40, (Color){ 220, 220, 220, 255 });
+    texto_centrado("visível: o ambiente vai aqui", (Vector2){ 960, 80 }, 40, BLACK);
+    EndTextureMode();
+    salvar(rt, "ambiente_molde.png", 1920, 1080, 0);
     UnloadRenderTexture(rt);
 }
 
@@ -265,6 +345,7 @@ int main(void) {
     fundo_mesa_iniciar();
     MakeDirectory(em_pasta(""));
     gerar_molde();
+    gerar_ambiente_molde();
     gerar_mesas();
     gerar_objetos();
     fundo_mesa_encerrar();

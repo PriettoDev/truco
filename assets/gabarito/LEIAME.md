@@ -27,6 +27,26 @@ direita. Pinte o tampo por cima deste molde.
 Os cantos fora do disco são transparentes na imagem de verdade; no molde
 eles guardam a legenda.
 
+Anel e losangos: sem `fundo/tampo_mesa.png`, o jogo pinta na madeira um
+anel duplo na borda da zona e 4 losangos nas direções dos assentos. Com o
+tampo pintado, o código NÃO desenha nem um nem outro: a arte pode pintar um
+anel discreto na borda da zona (869 px de diâmetro, centrado), se quiser.
+
+## ambiente_molde.png (1920 x 1080)
+A tela inteira com o que o ambiente (`fundo/ambiente.png`) mostra de
+verdade. A mesa é redonda e a câmera só gira em volta do centro, então a
+parte coberta é a mesma nos 4 assentos.
+
+| Cor | Área | O que fazer |
+|---|---|---|
+| azul claro | visível | Todo o conteúdo do ambiente (chão, paredes, cantos do boteco) vai aqui. |
+| cinza escuro | coberta pelo tampo e pela lateral da mesa | Nunca aparece: pode ficar só na cor do fundo. |
+| laranja | placar e painel das cartas mais fortes (HUD) | Ficam por cima do ambiente: nada importante embaixo deles. |
+
+A sombra da mesa no chão (o jogo escurece por cima do ambiente) fica
+inteira atrás do tampo nesta câmera. Objetos altos, como a garrafa, podem
+passar por cima da parte visível.
+
 ## mesa_assento0.png a mesa_assento3.png (1920 x 1080)
 A mesa como cada jogador a vê, com o tampo e o ambiente que estão no jogo
 agora (desenhados em código enquanto não há arte), sem nada em cima: sem

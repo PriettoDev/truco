@@ -95,7 +95,9 @@ static void tabuas_no_tampo(void) {
 
 /* Centro com identidade: anel duplo marcado na madeira no limite da zona
    central, com quatro losangos incrustados nas direcoes dos assentos.
-   Discreto (a arte troca depois) e preso a mesa: gira com a camera. */
+   Discreto e preso a mesa: gira com a camera. So existe na madeira
+   provisoria: com assets/fundo/tampo_mesa.png nada disto e desenhado (a
+   arte pode pintar um anel discreto de 869 px; assets/LEIAME.md). */
 static void anel_central_no_tampo(void) {
     const float raios[2] = { ZONA_CENTRAL_RAIO, ZONA_CENTRAL_RAIO * 0.93f };
     for (int k = 0; k < 2; k++) {
