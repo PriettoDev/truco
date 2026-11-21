@@ -24,6 +24,8 @@
 #include "conferencia.h"
 #include "partida_gui.h"
 #include "telas_partida.h"
+#include "anima.h"
+#include "distribuicao.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -47,6 +49,9 @@ static HudDados dados_do_hud(void) {
     d.valorMao = partida.mao.aposta.valor;
     for (int i = 0; i < 3; i++) d.resultados[i] = partida.mao.resultados[i];
     d.vira = partida.mesa.vira;
+    /* A vira so aparece no painel quando pousa na mesa. */
+    d.viraEscondida = (partida.estado == PARTIDA_DISTRIBUINDO && partida.tempoNoEstado < DIST_VIRA_POUSA) ||
+                      partida.estado == PARTIDA_INICIO_MAO;
     d.valorPedido = partida.mao.aposta.pedido;   /* 0 sem pedido pendente */
 
     /* Ativo so quando o modulo aceita o pedido (testado numa copia) e a
@@ -106,6 +111,11 @@ static void tratar_entrada(float dt) {
             desenho_mao_retirar(sob, qtd);
         }
         break;
+    case PARTIDA_DISTRIBUINDO:
+        /* Clique ou ESPACO so pulam a animacao: a cobertura que vem depois
+           comeca do zero, com a trava dela. */
+        if (clique || espaco) partida_pular_animacao(&partida);
+        break;
     case PARTIDA_RESPOSTA:
         /* So os botoes respondem: um clique solto ou ESPACO nao pode
            aceitar um truco sem querer. */
@@ -149,10 +159,10 @@ static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
     snprintf(saida, (size_t)tamanho, "%s e %s", partida_nome(dupla), partida_nome(dupla + 2));
 }
 
-/* Vira em destaque. PROVISORIO ate o kit de animacao (anima.h, commit dos
-   efeitos): as curvas ficam aqui por enquanto.
-   - inicio de cada mao: estouro (cresce com folga e volta, halo dourado
-     que se espalha e some), 0,9 s;
+/* Vira em destaque (curvas em anima.h):
+   - quando ela pousa no monte na distribuicao (ou quando a distribuicao e
+     pulada): estouro (cresce com folga e volta, halo dourado que se
+     espalha e some), 0,9 s;
    - inicio de cada vez: uma pulsada curta, 0,4 s.
    Nos dois casos o relogio e o tempo real (tempoVira, somado no laco). */
 #define VIRA_TEMPO_ESTOURO 0.9f
@@ -161,24 +171,19 @@ static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
 
 static enum { VIRA_PARADA, VIRA_ESTOURO, VIRA_PULSO } animacaoVira = VIRA_PARADA;
 static float tempoVira;
-static int revelarNaProximaVez = 1;   /* a primeira vez da partida revela */
+static int viraRevelada = 1;   /* 0 do comeco da distribuicao ate a vira pousar */
 
-static float suave_com_folga(float t) {
-    /* easeOutBack: passa um pouco do fim e volta, como um estouro */
-    const float c1 = 1.70158f, c3 = c1 + 1.0f;
-    float u = t - 1.0f;
-    return 1.0f + c3 * u * u * u + c1 * u * u;
-}
-
-/* Chamado uma vez por quadro, depois da partida andar. A mao nova so e
-   revelada quando a cobertura sai (antes disso a mesa esta tapada). */
+/* Chamado uma vez por quadro, depois da partida andar. */
 static void atualizar_vira(int estadoAntes, float dt) {
     int estado = partida.estado;
-    if (estado == PARTIDA_INICIO_MAO || estado == PARTIDA_FIM_MAO || estado == PARTIDA_FIM_PARTIDA)
-        revelarNaProximaVez = 1;
-    if (estado == PARTIDA_VEZ_DO_JOGADOR && estadoAntes != PARTIDA_VEZ_DO_JOGADOR) {
-        animacaoVira = revelarNaProximaVez ? VIRA_ESTOURO : VIRA_PULSO;
-        revelarNaProximaVez = 0;
+    if (estado == PARTIDA_DISTRIBUINDO && estadoAntes != PARTIDA_DISTRIBUINDO) viraRevelada = 0;
+    if (!viraRevelada && (estado != PARTIDA_DISTRIBUINDO || partida.tempoNoEstado >= DIST_VIRA_POUSA)) {
+        animacaoVira = VIRA_ESTOURO;
+        tempoVira = 0.0f;
+        viraRevelada = 1;
+    }
+    if (estado == PARTIDA_VEZ_DO_JOGADOR && estadoAntes != PARTIDA_VEZ_DO_JOGADOR && animacaoVira != VIRA_ESTOURO) {
+        animacaoVira = VIRA_PULSO;
         tempoVira = 0.0f;
     }
     tempoVira += dt;
@@ -194,7 +199,7 @@ static void destaque_da_vira(MesaTela *m) {
         float t = tempoVira / VIRA_TEMPO_ESTOURO;
         float cresce = tempoVira < 0.45f ? tempoVira / 0.45f : 1.0f;
         /* de 70% ao tamanho normal passando de leve (folga do easeOutBack) */
-        m->viraEscala = 0.7f + 0.3f * suave_com_folga(cresce);
+        m->viraEscala = 0.7f + 0.3f * anima_com_folga(cresce);
         m->viraBrilho = VIRA_BRILHO_BASE + (1.0f - VIRA_BRILHO_BASE) * (1.0f - t);
         m->viraEstouro = t;
     } else if (animacaoVira == VIRA_PULSO) {
@@ -231,20 +236,6 @@ static int qtdMaoNaTela;               /* quantas cartas a mao mostrou no ultimo
 static int qtdMaoSaindo;               /* as que descem na cobertura */
 static char resumo[128];               /* o ultimo acontecimento, para o "VEZ DE" */
 static unsigned eventoVisto;
-
-static float suave(float t) {
-    if (t <= 0.0f) return 0.0f;
-    if (t >= 1.0f) return 1.0f;
-    return t * t * (3.0f - 2.0f * t);
-}
-
-/* Sai e chega devagar, com o meio rapido: um giro de camera que parece de
-   gente virando a cabeca, e nao de maquina. */
-static float entra_e_sai(float t) {
-    if (t <= 0.0f) return 0.0f;
-    if (t >= 1.0f) return 1.0f;
-    return t < 0.5f ? 4.0f * t * t * t : 1.0f - powf(-2.0f * t + 2.0f, 3.0f) * 0.5f;
-}
 
 static int em_cobertura(void) {
     return partida.estado == PARTIDA_COBERTURA || partida.estado == PARTIDA_COBERTURA_RESPOSTA;
@@ -306,7 +297,7 @@ static void atualizar_troca(int estadoAntes, float dt) {
     }
     if (giroDuracao > 0.0f) {
         giroTempo += dt;
-        giroCamera = giroDe + (giroPara - giroDe) * entra_e_sai(giroTempo / giroDuracao);
+        giroCamera = giroDe + (giroPara - giroDe) * anima_entra_e_sai(giroTempo / giroDuracao);
         if (giroTempo >= giroDuracao) {
             giroCamera = layout_angulo_do_assento(visto);
             giroDuracao = 0.0f;
@@ -322,9 +313,9 @@ static void atualizar_troca(int estadoAntes, float dt) {
    (VEZ_DO_JOGADOR e RESPOSTA so comecam por clique numa cobertura). */
 static float alfa_do_borrao(void) {
     float t = partida.tempoNoEstado;
-    if (em_cobertura()) return suave(t / TROCA_TEMPO_BORRAR);
+    if (em_cobertura()) return anima_suave(t / TROCA_TEMPO_BORRAR);
     if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
-        return 1.0f - suave(t / TROCA_TEMPO_DESBORRAR);
+        return 1.0f - anima_suave(t / TROCA_TEMPO_DESBORRAR);
     return 0.0f;
 }
 
@@ -341,23 +332,27 @@ static float descida_do_leque(int visto) {
 
 static float alfa_do_leque_sumindo(void) {
     if (partida.estado != PARTIDA_VEZ_DO_JOGADOR && partida.estado != PARTIDA_RESPOSTA) return 0.0f;
-    return 1.0f - suave(partida.tempoNoEstado / (TROCA_TEMPO_SUBIR * 0.7f));
+    return 1.0f - anima_suave(partida.tempoNoEstado / (TROCA_TEMPO_SUBIR * 0.7f));
 }
 
 static void desenhar_mao_da_vez(int visto, int visivel) {
     const Jogador *j = partida.mesa.jogadores;
     float t = partida.tempoNoEstado;
 
+    if (partida.estado == PARTIDA_DISTRIBUINDO) {   /* as cartas estao nos leques */
+        qtdMaoNaTela = 0;
+        return;
+    }
     if (partida.estado == PARTIDA_POUSO && visivel >= 0) {
         float virada = (t - (PARTIDA_TEMPO_POUSO - TROCA_TEMPO_VIRAR)) / TROCA_TEMPO_VIRAR;
-        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, suave(virada), 0.0f);
+        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, anima_suave(virada), 0.0f);
         qtdMaoNaTela = j[visivel].qtdCartas;
     } else if (em_cobertura()) {
-        desenho_mao_ex(NULL, qtdMaoSaindo, 1.0f, TROCA_DESCIDA * suave(t / TROCA_TEMPO_DESCER));
+        desenho_mao_ex(NULL, qtdMaoSaindo, 1.0f, TROCA_DESCIDA * anima_suave(t / TROCA_TEMPO_DESCER));
     } else if (visivel >= 0) {
         float descida = 0.0f;
         if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
-            descida = descida_do_leque(visto) * (1.0f - suave(t / TROCA_TEMPO_SUBIR));
+            descida = descida_do_leque(visto) * (1.0f - anima_suave(t / TROCA_TEMPO_SUBIR));
         desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, 0.0f, descida);
         qtdMaoNaTela = j[visivel].qtdCartas;
     } else {
@@ -400,9 +395,20 @@ static void desenhar_mesa(void) {
            de quem vai jogar): a mao 2D so aparece depois do clique. */
         m.visto = em_cobertura() ? -1 : visto;
         m.lequeSumindo = alfa_do_leque_sumindo();
+        if (partida.estado == PARTIDA_DISTRIBUINDO) {
+            /* As cartas chegam aos 4 leques deitados (inclusive o de quem
+               ve: a mao 2D so sobe depois do clique na cobertura). */
+            static CartaSolta soltas[DIST_MAX_SOLTAS];
+            m.visto = -1;
+            m.abre = partida.mao.jogador_abre;
+            m.semente = (unsigned)partida.mesa.numeroDaRodada;
+            distribuicao_montar(&partida, partida.tempoNoEstado, &m, soltas);
+        }
         m.vira = partida.mesa.vira;
-        m.temVira = 1;
-        m.qtdMonte = MONTE_CAMADAS;
+        if (partida.estado != PARTIDA_DISTRIBUINDO) {
+            m.temVira = 1;
+            m.qtdMonte = MONTE_CAMADAS;
+        }
         m.abre = partida.mao.jogador_abre;
         m.semente = (unsigned)partida.mesa.numeroDaRodada;   /* numero da MAO (nome enganoso) */
         m.qtdJogadas = partida.qtdNaMesa - (voando ? 1 : 0);

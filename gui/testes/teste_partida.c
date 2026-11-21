@@ -19,7 +19,9 @@
  *    de quem fez o ultimo pedido, a corrida da o valor confirmado a dupla
  *    que pediu, quem estava na vez volta a jogar depois do aceite, nenhum
  *    placar passa de 12 e cada pedido/resposta gera um evento;
- *  - ninguem ve a mao fora da propria vez ou da propria resposta.
+ *  - ninguem ve a mao fora da propria vez ou da propria resposta;
+ *  - a distribuicao dura 2,2 s, o clique nela nao confirma nada e o pulo
+ *    leva a cobertura com a trava zerada.
  * Tambem roda casos montados de empate, de parceiros com cartas iguais e
  * de truco (aceito, corrido, seis corrido, doze aceito, passar de 12...).
  *
@@ -37,6 +39,7 @@ static int mesma(Carta a, Carta b) { return a.naipe == b.naipe && a.valor == b.v
 /* Estatisticas */
 static int totMaos, totRodadas, totEmpates, totParceirosIguais, totMaosEmpatadas, totTravas;
 static int totPedidos, totAceites, totAumentos, totCorridas, totDozes, totBotaoRecusado;
+static int totPulos, totInteiras;
 
 /* Sequencia de valores esperada: a do aposta.c hoje (1, 3, 6, 12). E de
    proposito uma tabela do teste, e nao uma chamada ao modulo: se o time
@@ -87,7 +90,8 @@ static void conferir_estado(PartidaGui *p) {
             "pedido %d fora da sequencia", p->mao.aposta.pedido);
     CONFERE(partida_pontos(p, 0) <= 12 && partida_pontos(p, 1) <= 12, "placar passou de 12: %d x %d",
             partida_pontos(p, 0), partida_pontos(p, 1));
-    if (e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO || e == PARTIDA_APURANDO || e == PARTIDA_ANUNCIO_PEDIDO) {
+    if (e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO || e == PARTIDA_APURANDO || e == PARTIDA_ANUNCIO_PEDIDO ||
+        e == PARTIDA_DISTRIBUINDO) {
         int antes = p->estado;
         CONFERE(partida_confirmar(p) == 0 && (int)p->estado == antes, "clique aceito no estado %d", antes);
         totTravas++;
@@ -177,13 +181,34 @@ static int jogar_partida(PartidaGui *p, int numero) {
                     CONFERE(!mesma(dadas[i], dadas[j]), "carta repetida na mao %d da partida %d", numMao, numero);
             CONFERE(p->mao.jogador_abre == abreEsperado, "mao %d abriu com %d, esperado %d",
                     numMao, p->mao.jogador_abre, abreEsperado);
-            CONFERE(p->assentoDaVez == abreEsperado, "primeiro da vez errado");
+            CONFERE(p->estado == PARTIDA_DISTRIBUINDO, "mao nova sem distribuicao (estado %d)", (int)p->estado);
             CONFERE(p->mao.manilha == manilha_da_vira(p->mesa.vira), "manilha errada");
             abreRodada = abreEsperado;
             abreEsperado = (abreEsperado + 1) % 4;
             qtdJogadas = 0;
             valorT = 1; pedidoT = 0; ultimaDuplaT = -1; voltaPara = -1; corridaNaMao = 0;
             CONFERE(p->mao.aposta.valor == 1, "mao comecou valendo %d", p->mao.aposta.valor);
+            break;
+        case PARTIDA_DISTRIBUINDO:
+            /* So ritmo: a camera fica com quem estava, o clique nao confirma
+               nada e o pulo (uma mao sim, outra nao) leva a cobertura. */
+            CONFERE(partida_assento_visto(p) == vistoAntes, "a camera mudou na distribuicao");
+            esperar(p, 0.5f);
+            CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_DISTRIBUINDO, "clique confirmou na distribuicao");
+            if (numMao % 2 == 0) {
+                CONFERE(partida_pular_animacao(p) == 1, "pulo da distribuicao recusado");
+                totPulos++;
+            } else {
+                esperar(p, PARTIDA_TEMPO_DISTRIBUICAO - 0.5f - 0.05f);
+                CONFERE(p->estado == PARTIDA_DISTRIBUINDO, "distribuicao acabou antes de 2,2 s");
+                esperar(p, 0.06f);
+                totInteiras++;
+            }
+            CONFERE(p->estado == PARTIDA_COBERTURA && p->tempoNoEstado == 0.0f,
+                    "depois da distribuicao: estado %d, tempo %.2f", (int)p->estado, p->tempoNoEstado);
+            CONFERE(p->assentoDaVez == abreRodada, "primeiro da vez errado");
+            CONFERE(partida_confirmar(p) == 0, "o pulo confirmou a cobertura");
+            CONFERE(partida_pular_animacao(p) == 0, "pulo aceito fora da animacao");
             break;
         case PARTIDA_COBERTURA:
             conferir_trava_do_giro(p, "cobertura");
@@ -385,7 +410,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
 static void jogar_rodada_montada(PartidaGui *p, Carta vira, const Carta porAssento[4], const char *nome,
                                  int resultadoEsperado, int dest0, int dest1) {
     partida_iniciar(p);
-    partida_atualizar(p, 0.016f);              /* INICIO_MAO -> COBERTURA, assento 0 abre */
+    partida_atualizar(p, 0.016f);              /* INICIO_MAO -> DISTRIBUINDO, assento 0 abre */
+    partida_atualizar(p, PARTIDA_TEMPO_DISTRIBUICAO);   /* -> COBERTURA */
     p->mesa.vira = vira;
     p->manilha = manilha_da_vira(vira);
     p->mao.manilha = p->manilha;
@@ -417,7 +443,8 @@ static void ate_vez_do_assento0(PartidaGui *p, int pontos0, int pontos1) {
     partida_iniciar(p);
     p->mesa.pontosDupla1 = pontos0;
     p->mesa.pontosDupla2 = pontos1;
-    partida_atualizar(p, 0.016f);
+    partida_atualizar(p, 0.016f);                       /* -> DISTRIBUINDO */
+    partida_atualizar(p, PARTIDA_TEMPO_DISTRIBUICAO);   /* -> COBERTURA */
     partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     partida_atualizar(p, 0.31f);
@@ -567,12 +594,14 @@ int main(void) {
     printf("  maos empatadas (0 pontos)  : %d\n", totMaosEmpatadas);
     printf("  cliques bloqueados conferidos: %d\n", totTravas);
     printf("  giros da camera conferidos : %d de 90 graus | %d de 180 graus\n", totGiros90, totGiros180);
+    printf("  distribuicoes              : %d puladas | %d inteiras\n", totPulos, totInteiras);
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
            totPedidos, totAceites, totAumentos, totCorridas, totDozes);
     printf("  botao de pedir desativado conferido: %d vezes\n", totBotaoRecusado);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");
+    CONFERE(totPulos > 0 && totInteiras > 0, "faltou distribuicao pulada ou inteira");
     CONFERE(totAceites > 0 && totAumentos > 0 && totCorridas > 0 && totDozes > 0 && totBotaoRecusado > 0,
             "faltou algum caso natural de truco");
     printf("%s\n", (erros == 0 && falhasTotais == 0 && terminaram == 200) ? "TUDO CERTO" : "FALHOU");

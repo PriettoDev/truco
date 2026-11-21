@@ -92,6 +92,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
   quem jogou visível e sem destaque) e só então entra a cobertura, em
   0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
+- Mão nova (estado PARTIDA_DISTRIBUINDO, 2,2 s, gui/distribuicao.c): a
+  partida já deu as cartas; a mesa mostra as 12 saindo de costas do topo do
+  monte, uma a cada 0,10 s em 3 voltas de 4 a partir de quem abre, voando
+  0,35 s em arco até os 4 leques deitados (crescem carta a carta; o monte
+  baixa de 9 para 6 camadas); depois a carta de cima levanta, gira
+  mostrando a face e pousa deslocada no monte (0,5 s), com estouro e
+  brilho. O painel das cartas mais fortes fica de costas até a vira pousar.
+  A câmera fica com quem estava; o giro até quem abre vem na cobertura.
+  Clique ou ESPAÇO pula (partida_pular_animacao) e não conta como
+  confirmação. Curvas de animação em gui/anima.h.
 - Troca de jogador (giro visível, gui/main_gui.c + gui/borrao.c): nos
   últimos 0,25 s do pouso a mão de quem jogou vira de costas; na cobertura
   ela desce, a cena borra (reduzida até 1/8 e ampliada, sem shader) e
@@ -144,7 +154,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   copo) não são objetos: fazem parte da textura do tampo. NADA DE CIGARRO
   em nenhuma arte (nem cinzeiro, nem bituca).
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo
-  real; em partida_gui.c só entram eventos e os nomes dos jogadores.
+  real; em partida_gui.c só entram eventos, os nomes dos jogadores e os
+  estados de ritmo (POUSO, DISTRIBUINDO), que não mudam regra.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de
   quem joga; os outros 3 aparecem à esquerda, à frente (parceiro) e à direita.
   Entre as vezes, a mesa borra e gira até o próximo (mãos de costas).

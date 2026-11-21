@@ -28,6 +28,19 @@ typedef struct {
     float desdePouso;      /* segundos desde que pousou (batidinha e anel de luz); < 0 = parada */
 } CartaJogadaTela;
 
+/* Carta solta no ar ou deitada, fora dos lugares fixos (distribuicao e
+   recolhimento): a pose e do mundo. graus = giro em volta do eixo Y, no
+   mesmo sentido de layout_local_para_mundo (as poses de
+   cartas_mesa_pose_* ja vem assim); virada = giro em volta do comprimento
+   da carta: 0 de costas, 180 de face para cima. */
+typedef struct {
+    Vector3 centro;
+    float graus;
+    float virada;
+    float escala;          /* tamanho, como CARTA_PADRAO */
+    Carta carta;           /* a face, quando aparece */
+} CartaSolta;
+
 /* Tudo o que a mesa mostra num quadro. */
 typedef struct {
     int qtdCartas[4];      /* cartas na mao de cada assento */
@@ -35,9 +48,13 @@ typedef struct {
                               -1 = camera girando, os 4 leques na mesa */
     float lequeSumindo;    /* > 0: o leque de quem ve ainda aparece, com esse alfa
                               (a mao 2D sobe a partir dele na revelacao) */
+    int lequeCheio;        /* 1: cada leque nas posicoes de 3 cartas, mesmo com
+                              menos (na distribuicao ele cresce sem pular) */
+    const CartaSolta *soltas;   /* por cima das cartas deitadas, do fundo para a frente */
+    int qtdSoltas;
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
-    int qtdMonte;          /* camadas de verso no monte (0 = sem monte) */
+    int qtdMonte;          /* camadas de verso no monte (0 = sem monte; ate MONTE_CAMADAS_MAX) */
     int abre;              /* assento de quem abre a mao: monte e vira viram para ele */
     unsigned semente;      /* sorteio da bagunca do monte, um por mao */
     const CartaJogadaTela *jogadas;
@@ -70,6 +87,17 @@ Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro);
    retangulo, que tem cantos vazios onde as cartas abertas nao chegam. */
 int cartas_mesa_contornos_leque(int assento, int quantidade, float giro, Vector2 saida[3][4]);
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]);
+/* Poses no mundo (centro e giro, como CartaSolta) dos lugares fixos: a
+   carta indice de um leque de qtd (com lequeCheio, use qtd 3), a camada de
+   cima de um monte com 'camadas' camadas e a vira. */
+void cartas_mesa_pose_leque(int assento, int indice, int qtd, Vector3 *centro, float *graus);
+void cartas_mesa_pose_monte(int abre, unsigned semente, int camadas, Vector3 *centro, float *graus);
+void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus);
+
+/* Camadas do monte com tantas cartas (MONTE_CAMADAS com as 27 que sobram
+   depois de dar as cartas e a vira; ate MONTE_CAMADAS_MAX com 40). */
+int cartas_mesa_camadas_do_monte(int cartas);
+
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);
 int cartas_mesa_leque_no_mundo(int assento, int quantidade, Vector3 saida[3][4]);

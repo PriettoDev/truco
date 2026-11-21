@@ -229,9 +229,10 @@ static int quads_do_leque(int assento, int quantidade, Quad saida[3]) {
     return quantidade;
 }
 
-static void desenhar_leque(int assento, int quantidade, float giro, float alfa) {
+static void desenhar_leque(int assento, int quantidade, int cheio, float giro, float alfa) {
     Quad cartas[3];
-    int n = quads_do_leque(assento, quantidade, cartas);
+    int n = quads_do_leque(assento, cheio ? 3 : quantidade, cartas);
+    if (n > quantidade) n = quantidade;   /* cheio: as posicoes de 3, so as que ja chegaram */
     /* Deitadas e empilhadas pela altura: a de cima e a ultima. */
     for (int i = 0; i < n; i++) sombra_de_contato(&cartas[i], 0.22f * alfa, giro);
     for (int i = 0; i < n; i++) desenhar_quad(CELULA_VERSO, &cartas[i], giro, Fade(WHITE, alfa));
@@ -264,11 +265,13 @@ static float sorteio(unsigned semente, int camada, int canal) {
 /* Camadas do monte, de baixo para cima. Cada uma com um desvio pequeno; duas
    (escolhidas pela semente, nunca a de cima, que fica sob a vira) saem do
    bloco com um deslocamento e um angulo maiores. */
-static void quads_do_monte(int abre, unsigned semente, Quad monte[CAMADAS_MONTE]) {
+static void quads_do_monte(int abre, unsigned semente, Quad monte[MONTE_CAMADAS_MAX]) {
     float angulo = layout_angulo_do_assento(abre);
     int saiA = (int)((sorteio(semente, 99, 0) + 1.0f) * 0.5f * (CAMADAS_MONTE - 1)) % (CAMADAS_MONTE - 1);
     int saiB = (saiA + 2) % (CAMADAS_MONTE - 1);
-    for (int i = 0; i < CAMADAS_MONTE; i++) {
+    /* As camadas acima de MONTE_CAMADAS (baralho inteiro, antes de dar as
+       cartas) ficam alinhadas: so as do monte da mao saem do bloco. */
+    for (int i = 0; i < MONTE_CAMADAS_MAX; i++) {
         Vector2 c = { SLOT_MONTE.x + 0.004f * sorteio(semente, i, 0), SLOT_MONTE.y + 0.004f * sorteio(semente, i, 1) };
         float graus = 1.5f * sorteio(semente, i, 2);
         if (i == saiA || i == saiB) {
@@ -296,10 +299,10 @@ static Quad quad_da_vira(int abre, float escala) {
    angulo deles: com a vira de lado, o monte aparece embaixo dela e o
    rotulo nao pode tapa-lo. Conta o monte desta mao (as cartas que saem do
    bloco mudam com a semente). */
-static void quads_do_monte(int abre, unsigned semente, Quad monte[CAMADAS_MONTE]);
+static void quads_do_monte(int abre, unsigned semente, Quad monte[MONTE_CAMADAS_MAX]);
 
 Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente) {
-    Quad v = quad_da_vira(abre, 1.0f), monte[CAMADAS_MONTE];
+    Quad v = quad_da_vira(abre, 1.0f), monte[MONTE_CAMADAS_MAX];
     float baixo = -1e9f, meio = 0.0f;
     quads_do_monte(abre, semente, monte);
     for (int k = 0; k < 4; k++) {
@@ -323,8 +326,8 @@ static void desenhar_rotulo_vira(float giro, int abre, unsigned semente) {
 }
 
 static void desenhar_monte(const MesaTela *m, float giro) {
-    Quad monte[CAMADAS_MONTE];
-    int camadas = m->qtdMonte > CAMADAS_MONTE ? CAMADAS_MONTE : m->qtdMonte;
+    Quad monte[MONTE_CAMADAS_MAX];
+    int camadas = m->qtdMonte > MONTE_CAMADAS_MAX ? MONTE_CAMADAS_MAX : m->qtdMonte;
     if (camadas <= 0) return;
     quads_do_monte(m->abre, m->semente, monte);
     sombra_de_contato(&monte[0], 0.32f, giro);
@@ -355,7 +358,7 @@ void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida
 }
 
 void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]) {
-    Quad monte[CAMADAS_MONTE];
+    Quad monte[MONTE_CAMADAS_MAX];
     Rectangle r;
     quads_do_monte(abre, semente, monte);
     /* retangulo de todas as camadas, inclusive as que saem do bloco */
@@ -364,6 +367,95 @@ void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 
     saida[1] = (Vector2){ r.x + r.width, r.y };
     saida[2] = (Vector2){ r.x + r.width, r.y + r.height };
     saida[3] = (Vector2){ r.x, r.y + r.height };
+}
+
+/* ------------------------------------------------------------ poses */
+
+/* Centro e giro (em volta de Y) de um quadrilatero deitado: o giro sai da
+   direcao da largura (c0 -> c1), no sentido de layout_local_para_mundo. */
+static void pose_de(const Quad *q, Vector3 *centro, float *graus) {
+    Vector3 c = { 0 };
+    for (int i = 0; i < 4; i++) {
+        c.x += q->c[i].x * 0.25f; c.y += q->c[i].y * 0.25f; c.z += q->c[i].z * 0.25f;
+    }
+    *centro = c;
+    *graus = atan2f(-(q->c[1].z - q->c[0].z), q->c[1].x - q->c[0].x) * RAD2DEG;
+}
+
+void cartas_mesa_pose_leque(int assento, int indice, int qtd, Vector3 *centro, float *graus) {
+    Quad cartas[3];
+    int n = quads_do_leque(assento, qtd, cartas);
+    if (indice < 0) indice = 0;
+    if (indice >= n) indice = n - 1;
+    pose_de(&cartas[indice], centro, graus);
+}
+
+void cartas_mesa_pose_monte(int abre, unsigned semente, int camadas, Vector3 *centro, float *graus) {
+    Quad monte[MONTE_CAMADAS_MAX];
+    if (camadas < 1) camadas = 1;
+    if (camadas > MONTE_CAMADAS_MAX) camadas = MONTE_CAMADAS_MAX;
+    quads_do_monte(abre, semente, monte);
+    pose_de(&monte[camadas - 1], centro, graus);
+}
+
+void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus) {
+    Quad v = quad_da_vira(abre, 1.0f);
+    pose_de(&v, centro, graus);
+}
+
+int cartas_mesa_camadas_do_monte(int cartas) {
+    /* 27 cartas = MONTE_CAMADAS (o monte de sempre); o baralho inteiro passa
+       um pouco: a diferenca se ve quando as cartas saem. */
+    int c = (int)((float)cartas * MONTE_CAMADAS / 27.0f + 0.5f);
+    if (cartas <= 0) return 0;
+    return c < 1 ? 1 : (c > MONTE_CAMADAS_MAX ? MONTE_CAMADAS_MAX : c);
+}
+
+/* Quadrilatero de uma carta solta: largura girada 'virada' graus em volta
+   do comprimento (levanta um lado), depois o giro em Y e o centro. Com a
+   face para cima (virada > 90) os cantos trocam de lado: a face sai
+   desespelhada. */
+static Quad quad_solto(const CartaSolta *s, int *face) {
+    const float hl = CARTA_MUNDO_LARGURA * 0.5f * s->escala, ha = CARTA_MUNDO_ALTURA * 0.5f * s->escala;
+    const float cx[4] = { -hl, hl, hl, -hl }, cz[4] = { -ha, -ha, ha, ha };
+    float v = s->virada * DEG2RAD, sobe = hl * fabsf(sinf(v));   /* a borda de baixo nao entra na mesa */
+    Quad q;
+    for (int i = 0; i < 4; i++) {
+        Vector3 l = layout_local_para_mundo(s->graus, (Vector3){ cx[i] * cosf(v), 0.0f, cz[i] });
+        q.c[i] = (Vector3){ s->centro.x + l.x, s->centro.y + sobe + cx[i] * sinf(v), s->centro.z + l.z };
+    }
+    *face = s->virada > 90.0f;
+    if (*face) {
+        Vector3 t = q.c[0]; q.c[0] = q.c[1]; q.c[1] = t;
+        t = q.c[2]; q.c[2] = q.c[3]; q.c[3] = t;
+    }
+    return q;
+}
+
+/* As soltas por cima de tudo o que esta deitado, da mais longe para a mais
+   perto, cada uma com a sombra no tampo (mais clara quanto mais alta). */
+static void desenhar_soltas(const MesaTela *m, float giro) {
+    int n = m->qtdSoltas > 32 ? 32 : m->qtdSoltas, ordem[32];
+    float prof[32];
+    for (int i = 0; i < n; i++) {
+        ordem[i] = i;
+        layout_projetar(m->soltas[i].centro, giro, &prof[i]);
+    }
+    for (int a = 0; a < n; a++)
+        for (int b = a + 1; b < n; b++)
+            if (prof[ordem[b]] > prof[ordem[a]]) { int t = ordem[a]; ordem[a] = ordem[b]; ordem[b] = t; }
+    for (int k = 0; k < n; k++) {
+        const CartaSolta *s = &m->soltas[ordem[k]];
+        CartaSolta chao = *s;
+        int face, f2;
+        Quad q = quad_solto(s, &face), sombra;
+        float alto = s->centro.y;
+        chao.centro.y = 0.0f;
+        chao.virada = 0.0f;
+        sombra = quad_solto(&chao, &f2);
+        sombra_de_contato(&sombra, 0.24f * fmaxf(0.0f, 1.0f - alto / 0.12f), giro);
+        desenhar_quad(face ? celula_da_carta(s->carta) : CELULA_VERSO, &q, giro, WHITE);
+    }
 }
 
 /* --------------------------------------------------------- cartas jogadas */
@@ -541,8 +633,8 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
        cobrem: a ordem entre eles nao importa. leque de quem ve pode
        aparecer sumindo (lequeSumindo) enquanto a mao sobe dele. */
     for (int s = 0; s < 4; s++) {
-        if (s != m->visto) desenhar_leque(s, m->qtdCartas[s], giro, 1.0f);
-        else if (m->lequeSumindo > 0.0f) desenhar_leque(s, m->qtdCartas[s], giro, m->lequeSumindo);
+        if (s != m->visto) desenhar_leque(s, m->qtdCartas[s], m->lequeCheio, giro, 1.0f);
+        else if (m->lequeSumindo > 0.0f) desenhar_leque(s, m->qtdCartas[s], m->lequeCheio, giro, m->lequeSumindo);
     }
 
     desenhar_monte(m, giro);
@@ -558,6 +650,7 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
         desenhar_quad(celula_da_carta(m->vira), &vira, giro, WHITE);
     }
     for (int i = 0; i < n; i++) desenhar_jogada(m, i, giro, k);
+    if (m->qtdSoltas > 0) desenhar_soltas(m, giro);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
     if (m->temVira) desenhar_rotulo_vira(giro, m->abre, m->semente);

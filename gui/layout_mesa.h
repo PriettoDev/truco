@@ -85,7 +85,8 @@
    brilho dourado e do rotulo, mais do que do tamanho. */
 #define SLOT_MONTE         ((Vector2){ 0.00f, 0.00f })
 #define MONTE_ESCALA       CARTA_PADRAO
-#define MONTE_CAMADAS      6
+#define MONTE_CAMADAS      6        /* o monte da mao, com as 27 cartas que sobram */
+#define MONTE_CAMADAS_MAX  9        /* o baralho inteiro (40), antes de dar as cartas */
 #define MONTE_ESPESSURA    0.004f   /* altura de cada camada no mundo */
 #define MONTE_BAGUNCA      0.025f   /* quanto as cartas soltas saem do bloco */
 #define VIRA_DESLOCAMENTO  ((Vector2){ 0.030f, 0.012f })   /* em relacao ao monte, local de quem abre */

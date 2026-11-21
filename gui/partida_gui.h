@@ -28,6 +28,11 @@
    convite so acende quando a camera chega. E ritmo, nao regra. */
 #define PARTIDA_TEMPO_GIRO_90  1.0f
 #define PARTIDA_TEMPO_GIRO_180 1.4f
+/* Mao nova: as cartas saem do monte uma a uma ate os leques e a vira
+   levanta, gira e pousa (DISTRIBUINDO). As cartas ja estao nas maos (e o
+   baralho ja foi feito) antes da animacao: e ritmo, nao regra. Um clique
+   pula a animacao e nao conta como confirmacao. */
+#define PARTIDA_TEMPO_DISTRIBUICAO 2.2f
 
 typedef enum {
     PARTIDA_INICIO_MAO,
@@ -41,7 +46,8 @@ typedef enum {
     PARTIDA_ANUNCIO_PEDIDO,      /* "TRUCO!" com o nome de quem pediu */
     PARTIDA_COBERTURA_RESPOSTA,  /* passa o computador para quem responde */
     PARTIDA_RESPOSTA,            /* aceitar, correr ou pedir mais */
-    PARTIDA_POUSO                /* carta pousou: pausa com a mesa a mostra */
+    PARTIDA_POUSO,               /* carta pousou: pausa com a mesa a mostra */
+    PARTIDA_DISTRIBUINDO         /* cartas saindo do monte, vira aparecendo */
 } EstadoPartida;
 
 typedef enum { RESPOSTA_ACEITAR, RESPOSTA_CORRER, RESPOSTA_AUMENTAR } RespostaTruco;
@@ -128,6 +134,11 @@ float partida_tempo_giro(int de, int para);
 /* Trava de clique do estado atual: nas coberturas, o giro inteiro (no
    minimo PARTIDA_TEMPO_TRAVA); nas outras telas, PARTIDA_TEMPO_TRAVA. */
 float partida_trava(const PartidaGui *p);
+
+/* Clique ou ESPACO durante DISTRIBUINDO: pula o resto da animacao (vai
+   para a cobertura). Nao e confirmacao:
+   a tela seguinte comeca do zero, com a trava dela. Devolve 1 se pulou. */
+int partida_pular_animacao(PartidaGui *p);
 
 /* Clique ou ESPACO. Devolve 1 se foi aceito (mudou de estado). */
 int partida_confirmar(PartidaGui *p);

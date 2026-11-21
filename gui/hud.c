@@ -142,7 +142,10 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     painel(r);
     texto_centro(texto, "CARTAS MAIS FORTES", r.x + r.width * 0.5f, r.y + 12.0f, 30.0f, COR_MOLDURA);
 
-    desenho_carta_face(d->vira, (Rectangle){ x, y, largura, altura });
+    /* Na distribuicao a vira so aparece quando pousa na mesa: ate la o
+       painel fica de costas, para nao estragar a revelacao. */
+    if (d->viraEscondida) desenho_carta_verso((Rectangle){ x, y, largura, altura });
+    else desenho_carta_face(d->vira, (Rectangle){ x, y, largura, altura });
     texto_centro(texto, "vira", x + largura * 0.5f, y + altura + 8.0f, 22.0f, COR_TEXTO);
 
     /* Separador entre a vira e as manilhas: a vira nao e uma delas. */
@@ -152,7 +155,8 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     manilhas_em_ordem(d->vira, manilhas);
     x += largura + 34.0f;
     for (int i = 0; i < 4; i++) {
-        desenho_carta_face(manilhas[i], (Rectangle){ x + i * passo, y, largura, altura });
+        if (d->viraEscondida) desenho_carta_verso((Rectangle){ x + i * passo, y, largura, altura });
+        else desenho_carta_face(manilhas[i], (Rectangle){ x + i * passo, y, largura, altura });
     }
     /* So caracteres carregados em recursos.c: uma seta viraria "?". */
     texto_centro(texto, "da mais forte à mais fraca", x + (3 * passo + largura) * 0.5f,

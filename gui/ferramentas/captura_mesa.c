@@ -123,7 +123,17 @@ int main(void) {
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
 
-    abrir();   /* primeira vez da mao: estouro da vira */
+    /* Distribuicao (o quadro acima ja passou a INICIO_MAO): cartas voando,
+       leques quase cheios, a vira girando no ar e a vira pousada. */
+    passar(0.45f, LONGE);
+    capturar("14_dist_voando", LONGE);
+    passar(0.80f, LONGE);
+    capturar("15_dist_leques", LONGE);
+    passar(0.55f, LONGE);
+    capturar("16_dist_vira_girando", LONGE);
+    passar(0.27f, LONGE);
+    capturar("17_dist_vira_pousou", LONGE);
+    abrir();   /* primeira vez da mao */
     passar(0.22f, LONGE);
     capturar("1_inicio_mao_vira", LONGE);
 
