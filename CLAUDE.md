@@ -91,7 +91,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
   carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
   carta pousada (a conferência mede no máximo 1 px nos 4 cantos, no começo
-  e no fim). Posição, inclinação, giro e tamanho mudam juntos, projetados
+  e no fim; a mão, no começo e no fim de levantar e baixar, também).
+  Posição, inclinação, giro e tamanho mudam juntos, projetados
   pela câmera a cada quadro: sai rápido e chega freando, arco baixo,
   começa a deitar em 30% do caminho e acaba de deitar ao tocar a mesa, sem
   quique. 0,50 s (ANIMA_VOO_CARTA). Todos os tempos de animação ficam em
@@ -118,7 +119,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
   carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
   carta pousada (a conferência mede no máximo 1 px nos 4 cantos, no começo
-  e no fim). Posição, inclinação, giro e tamanho mudam juntos, projetados
+  e no fim; a mão, no começo e no fim de levantar e baixar, também).
+  Posição, inclinação, giro e tamanho mudam juntos, projetados
   pela câmera a cada quadro: sai rápido e chega freando, arco baixo,
   começa a deitar em 30% do caminho e acaba de deitar ao tocar a mesa, sem
   quique. 0,50 s (ANIMA_VOO_CARTA). Todos os tempos de animação ficam em
@@ -138,18 +140,31 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   A câmera fica com quem estava; o giro até quem abre vem na cobertura.
   Clique ou ESPAÇO pula (partida_pular_animacao) e não conta como
   confirmação. Curvas de animação em gui/anima.h.
-- Troca de jogador (giro visível, gui/main_gui.c + gui/borrao.c): nos
-  últimos 0,25 s do pouso a mão de quem jogou vira de costas; na cobertura
-  ela desce, a cena borra (reduzida até 1/8 e ampliada, sem shader) e
-  escurece de leve, e a câmera GIRA em volta do centro até o assento de
-  quem vai jogar, pelo menor caminho, saindo e chegando devagar: 1,0 s
-  para 90° e 1,4 s para 180° (partida_tempo_giro), em toda troca de
-  câmera. Durante o giro os 4 leques ficam na mesa. "VEZ DE", retrato e o
-  resumo do último acontecimento aparecem num painel já no começo; a trava
-  do clique das coberturas é o próprio giro (partida_trava), e o convite
-  acende quando a câmera chega. No clique o borrão some em 0,25 s e a mão
-  nova sobe. Nenhuma face de carta de mão aparece do início da virada até
-  o clique.
+- Mão de quem joga (gui/main_gui.c desenhar_mao, poses em cartas_mesa):
+  cada carta é UM objeto com duas poses projetadas pela câmera: MESA
+  (deitada de costas no leque de quem vê, com o desalinho) e MÃO (em pé,
+  de frente para a câmera, no retângulo da mão 2D). LEVANTAR (na vez e na
+  resposta, depois do clique): da MESA à MÃO, girando pela borda de perto
+  (a borda de longe sobe e vem na direção do jogador, a face aparece no
+  caminho), 0,45 s por carta com 0,06 s entre elas; o clique para jogar só
+  vale quando a última chega (partida_trava). BAIXAR (depois da jogada, do
+  pedido e da resposta): o caminho de volta, 0,40 s por carta, 0,15 s
+  depois do pouso (termina dentro da pausa de 1 s). Parada no alto, a mão é
+  o desenho 2D (nítido, com o destaque do mouse). Se a câmera vai para
+  outro assento (depois de uma resposta), o giro espera a mão baixar
+  (partida.atrasoGiro). Privacidade: a face só aparece quando
+  partida_mao_visivel deixa, e o teste confere em fatias de 0,05 s que
+  isso só acontece com a câmera parada no dono. Tempos ANIMA_MAO_*.
+- Troca de jogador (giro visível, gui/main_gui.c + gui/borrao.c): depois
+  que a mão baixa ao leque, na cobertura a cena borra (reduzida até 1/8 e
+  ampliada, sem shader) e escurece de leve, e a câmera GIRA em volta do
+  centro até o assento de quem vai jogar, pelo menor caminho, saindo e
+  chegando devagar: 1,0 s para 90° e 1,4 s para 180° (partida_tempo_giro),
+  em toda troca de câmera. Durante o giro os 4 leques ficam na mesa. "VEZ
+  DE", retrato e o resumo do último acontecimento aparecem num painel já
+  no começo; a trava do clique das coberturas é a espera da mão mais o
+  giro (partida_trava), e o convite acende quando a câmera chega. No
+  clique o borrão some e as cartas do leque levantam até a mão.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
   assentos, com os 4 casos de quem abre e 16 sorteios do monte, nenhuma
@@ -194,7 +209,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   estados de ritmo (POUSO, DISTRIBUINDO), que não mudam regra.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de
   quem joga; os outros 3 aparecem à esquerda, à frente (parceiro) e à direita.
-  Entre as vezes, a mesa borra e gira até o próximo (mãos de costas).
+  Entre as vezes, a mão baixa ao leque, a mesa borra e gira até o próximo.
 - Assentos (sentido anti-horário): vista do assento A: direita = (A+1)%4,
   frente = (A+2)%4 (parceiro), esquerda = (A+3)%4. O retrato do assento s é
   assets/retratos/p(s+1)_neutro.png; sem ele, círculo na cor da dupla com a

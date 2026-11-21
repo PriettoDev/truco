@@ -416,6 +416,55 @@ static int conferir_distribuicao(void) {
     return achou;
 }
 
+/* Distancia do ponto p ao canto mais perto entre os 4 (as poses guardam os
+   cantos em outra ordem que os quadrilateros do leque). */
+static float ao_canto_mais_perto(Vector2 p, const Vector2 c[4]) {
+    float d = 1e9f;
+    for (int i = 0; i < 4; i++) d = fminf(d, Vector2Distance(p, c[i]));
+    return d;
+}
+
+/* A mao de quem joga: cada carta e um objeto so. No primeiro e no ultimo
+   quadro de levantar e de baixar, os 4 cantos caem nos da carta deitada
+   no leque e nos do retangulo da mao (1 px), nos 4 assentos, com 1, 2 e 3
+   cartas e alguns sorteios do desalinho. */
+static int conferir_mao(void) {
+    float pior = 0.0f;
+    int achou = 0;
+    for (int s = 0; s < 4; s++) {
+        float giro = layout_angulo_do_assento(s);
+        for (int qtd = 1; qtd <= 3; qtd++) {
+            for (unsigned semente = 0; semente < 4; semente++) {
+                Vector2 leque[3][4];
+                cartas_mesa_contornos_leque(s, qtd, semente, giro, leque);
+                for (int i = 0; i < qtd; i++) {
+                    Rectangle r = desenho_mao_area_carta(i, qtd);
+                    Vector2 naMao[4] = { { r.x, r.y }, { r.x + r.width, r.y }, { r.x + r.width, r.y + r.height },
+                                         { r.x, r.y + r.height } };
+                    PoseCarta mesa, mao;
+                    Vector3 c[4];
+                    cartas_mesa_pose_mesa(s, i, qtd, semente, &mesa);
+                    cartas_mesa_pose_mao(r, giro, &mao);
+                    /* levantar comeca em f = 0 e acaba em 1; baixar, o contrario */
+                    cartas_mesa_caminho_da_mao(&mesa, &mao, 0.0f, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
+                    cartas_mesa_caminho_da_mao(&mesa, &mao, 1.0f, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
+                }
+            }
+        }
+    }
+    if (pior > 1.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: a mao salta %.2f px no comeco ou no fim de levantar/baixar", pior);
+        achou++;
+    } else {
+        TraceLog(LOG_INFO, "CONFERENCIA: mao: maior diferenca no comeco/fim de levantar e baixar %.3f px", pior);
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -457,6 +506,7 @@ int conferir_posicoes(void) {
     achou += conferir_centro();
     achou += conferir_objetos();
     achou += conferir_voo();
+    achou += conferir_mao();
     achou += conferir_distribuicao();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;

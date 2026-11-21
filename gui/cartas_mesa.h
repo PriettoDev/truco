@@ -45,10 +45,8 @@ typedef struct {
 /* Tudo o que a mesa mostra num quadro. */
 typedef struct {
     int qtdCartas[4];      /* cartas na mao de cada assento */
-    int visto;             /* de quem e a camera: o leque dele nao aparece (a mao e 2D);
-                              -1 = camera girando, os 4 leques na mesa */
-    float lequeSumindo;    /* > 0: o leque de quem ve ainda aparece, com esse alfa
-                              (a mao 2D sobe a partir dele na revelacao) */
+    int visto;             /* dono da mao no ar: o leque dele nao aparece (sao as mesmas
+                              cartas, desenhadas pela mao); -1 = os 4 leques na mesa */
     int lequeCheio;        /* 1: cada leque nas posicoes de 3 cartas, mesmo com
                               menos (na distribuicao ele cresce sem pular) */
     const CartaSolta *soltas;   /* por cima das cartas deitadas, do fundo para a frente */
@@ -106,6 +104,27 @@ void cartas_mesa_voo_iniciar(Carta carta, Rectangle naMao, float giro, int assen
 /* u = fracao do voo (0 a 1). Os 4 cantos no mundo, na ordem dos da mesa. */
 void cartas_mesa_voo_cantos(float u, Vector3 saida[4]);
 void cartas_mesa_voo_desenhar(float u, float giro);
+
+/* MAO DE QUEM JOGA: cada carta e UM objeto com duas poses, projetado pela
+   camera em todo quadro:
+   - MESA: deitada no tampo, de costas, no lugar dela no leque de quem ve
+     (com o desalinho da mao);
+   - MAO: em pe, de frente para a camera, no retangulo da carta na mao.
+   O caminho (levantar e baixar sao o mesmo, em sentidos opostos) gira pela
+   borda de perto do jogador: a borda de longe sobe e vem na direcao dele,
+   e a face aparece no caminho. f = 0 na MESA, 1 na MAO. */
+typedef struct {
+    Vector3 centro, x, t;   /* largura e topo da FACE (a face fica do lado x * t) */
+    float l, a;             /* meia largura e meia altura */
+} PoseCarta;
+void cartas_mesa_pose_mesa(int assento, int indice, int qtd, unsigned semente, PoseCarta *p);
+void cartas_mesa_pose_mao(Rectangle naMao, float giro, PoseCarta *p);
+void cartas_mesa_cantos_da_pose(const PoseCarta *p, Vector3 saida[4]);
+void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float f, Vector3 saida[4]);
+/* A carta nos cantos dados: a face se estiver virada para a camera e
+   'mostrar' (privacidade), senao o verso. 'sombra' (0 a 1): a sombra
+   deslocada da carta 2D, para a carta em pe nao mudar quando vira 2D. */
+void cartas_mesa_desenhar_carta(Carta carta, int mostrar, const Vector3 cantos[4], float giro, float sombra);
 
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);

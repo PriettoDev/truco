@@ -118,6 +118,14 @@ typedef struct {
        agora (0 se e a mesma): a trava das coberturas. */
     int vistoAnterior;
     float tempoGiro;
+    /* Mao baixando ao leque neste estado (ritmo, nao regra): de quem (-1 =
+       nenhuma), quando comeca e quando acaba. Enquanto ela baixa a face
+       ainda pode aparecer; se a camera vai para outro assento, o giro
+       espera ela acabar (atrasoGiro). vistoDe: de quem era a camera. */
+    int maoBaixando;
+    float maoBaixaInicio, maoBaixaFim;
+    float atrasoGiro;
+    int vistoDe;
     int falhas;              /* quantas funcoes de src/ devolveram erro */
 } PartidaGui;
 
@@ -132,9 +140,18 @@ void partida_atualizar(PartidaGui *p, float dt);
    tela usa a mesma conta para animar a camera. */
 float partida_tempo_giro(int de, int para);
 
-/* Trava de clique do estado atual: nas coberturas, o giro inteiro (no
-   minimo PARTIDA_TEMPO_TRAVA); nas outras telas, PARTIDA_TEMPO_TRAVA. */
+/* Trava de clique do estado atual, no minimo PARTIDA_TEMPO_TRAVA: nas
+   coberturas, a espera da mao baixar mais o giro inteiro; na vez e na
+   resposta, ate a ultima carta chegar na mao (partida_tempo_mao). */
 float partida_trava(const PartidaGui *p);
+
+/* Quanto a mao de qtd cartas leva para levantar (1) ou baixar (0): a
+   ultima carta sai ANIMA_MAO_ATRASO depois de cada anterior. */
+float partida_tempo_mao(int qtd, int levantar);
+
+/* Onde a camera esta parada agora, ou -1 enquanto ela gira. Uma face de
+   mao so pode aparecer com a camera parada no assento do dono (teste). */
+int partida_assento_da_camera(const PartidaGui *p);
 
 /* Clique ou ESPACO durante DISTRIBUINDO: pula o resto da animacao (vai
    para a cobertura). Nao e confirmacao:

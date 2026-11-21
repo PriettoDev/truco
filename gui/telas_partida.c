@@ -61,6 +61,7 @@ static float convite(float tempo, float trava) {
    terminando devagar. */
 static float entrada(float tempo) {
     float a = tempo / TELAS_TEMPO_ENTRADA;
+    if (a < 0.0f) a = 0.0f;   /* a cobertura pode esperar a mao baixar (tempo negativo) */
     if (a > 1.0f) a = 1.0f;
     return a * a * (3.0f - 2.0f * a);
 }

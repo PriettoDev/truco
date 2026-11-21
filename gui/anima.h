@@ -21,6 +21,13 @@
 #define ANIMA_VOO_ARCO           0.035f  /* altura do arco (mundo) */
 #define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
 
+/* Mao de quem joga: as mesmas cartas do leque deitado, que levantam ate a
+   mao (em pe, de frente para a camera) e baixam de volta ao leque. */
+#define ANIMA_MAO_LEVANTA        0.45f   /* cada carta, do leque ate a mao */
+#define ANIMA_MAO_BAIXA          0.40f   /* cada carta, da mao ate o leque */
+#define ANIMA_MAO_ATRASO         0.06f   /* entre uma carta e a seguinte */
+#define ANIMA_MAO_ESPERA_BAIXAR  0.15f   /* depois do pouso, antes de baixar */
+
 /* Distribuicao da mao nova (estado DISTRIBUINDO, distribuicao.c): uma
    carta de cada vez, como alguem dando as cartas. */
 #define ANIMA_DIST_PRIMEIRA       0.05f   /* a primeira carta sai */

@@ -571,6 +571,121 @@ void cartas_mesa_voo_desenhar(float u, float giro) {
     rlEnableBackfaceCulling();
 }
 
+/* ------------------------------------------------------ mao de quem joga */
+
+void cartas_mesa_pose_mesa(int assento, int indice, int qtd, unsigned semente, PoseCarta *p) {
+    Quad cartas[3], q;
+    int n = quads_do_leque(assento, qtd, semente, cartas);
+    if (indice < 0) indice = 0;
+    if (indice >= n) indice = n - 1;
+    q = cartas[indice];
+    p->centro = Vector3Scale(Vector3Add(Vector3Add(q.c[0], q.c[1]), Vector3Add(q.c[2], q.c[3])), 0.25f);
+    /* De costas: a face olha para o tampo. O topo da face fica do lado do
+       dono (c0-c1 e a borda de longe, a ponta do leque): ao virar a carta
+       por cima da borda de perto, a face chega em pe e de cabeca para
+       cima. A largura sai de x = t * (-Y). */
+    p->t = Vector3Normalize(Vector3Subtract(q.c[3], q.c[0]));
+    p->x = Vector3CrossProduct(p->t, (Vector3){ 0.0f, -1.0f, 0.0f });
+    p->l = Vector3Distance(q.c[0], q.c[1]) * 0.5f;
+    p->a = Vector3Distance(q.c[0], q.c[3]) * 0.5f;
+}
+
+void cartas_mesa_pose_mao(Rectangle naMao, float giro, PoseCarta *p) {
+    Vector3 olho, frente, direita, cima;
+    float k = layout_mundo_por_pixel(VOO_PROFUNDIDADE);
+    layout_eixos_da_camera(giro, &olho, &frente, &direita, &cima);
+    p->centro = layout_desprojetar((Vector2){ naMao.x + naMao.width * 0.5f, naMao.y + naMao.height * 0.5f },
+                                   VOO_PROFUNDIDADE, giro);
+    p->x = direita;
+    p->t = cima;
+    p->l = naMao.width * 0.5f * k;
+    p->a = naMao.height * 0.5f * k;
+}
+
+void cartas_mesa_cantos_da_pose(const PoseCarta *p, Vector3 saida[4]) {
+    Vector3 lx = Vector3Scale(p->x, p->l), at = Vector3Scale(p->t, p->a);
+    saida[0] = Vector3Add(Vector3Subtract(p->centro, lx), at);
+    saida[1] = Vector3Add(Vector3Add(p->centro, lx), at);
+    saida[2] = Vector3Subtract(Vector3Add(p->centro, lx), at);
+    saida[3] = Vector3Subtract(Vector3Subtract(p->centro, lx), at);
+}
+
+/* Giro de v em volta do eixo unitario k (regra da mao direita). */
+static Vector3 girar_em_volta(Vector3 v, Vector3 k, float graus) {
+    float a = graus * DEG2RAD, c = cosf(a), s = sinf(a);
+    return Vector3Add(Vector3Add(Vector3Scale(v, c), Vector3Scale(Vector3CrossProduct(k, v), s)),
+                      Vector3Scale(k, Vector3DotProduct(k, v) * (1.0f - c)));
+}
+
+void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float f, Vector3 saida[4]) {
+    PoseCarta p;
+    Vector3 xa, ta, xb, tb, ancora, tmao;
+    float total;
+    f = anima_prender(f);
+    /* Quanto a carta gira em volta da propria largura: de costas no tampo
+       ate de frente na mao, sempre no sentido em que a borda de longe sobe
+       (por isso o caminho longo, por cima da borda de perto: ~240 graus). */
+    tmao = Vector3Subtract(mao->t, Vector3Scale(mesa->x, Vector3DotProduct(mao->t, mesa->x)));
+    total = atan2f(Vector3DotProduct(Vector3CrossProduct(mesa->t, tmao), mesa->x),
+                   Vector3DotProduct(mesa->t, tmao)) * RAD2DEG;
+    if (total < 0.0f) total += 360.0f;
+    /* Duas aproximacoes que se encontram: a pose da mesa girada ate f e a
+       pose da mao "desgirada" do que falta. No caminho elas so diferem pelo
+       giro em pe (o leque e aberto) e se misturam aos poucos: em f = 0 e a
+       da mesa, em f = 1 a da mao, exatas. */
+    xa = mesa->x;
+    ta = girar_em_volta(mesa->t, mesa->x, total * f);
+    xb = mao->x;
+    tb = girar_em_volta(mao->t, mao->x, total * (f - 1.0f));
+    p.x = Vector3Normalize(Vector3Lerp(xa, xb, f));
+    p.t = Vector3Normalize(Vector3Lerp(ta, tb, f));
+    p.t = Vector3Normalize(Vector3Subtract(p.t, Vector3Scale(p.x, Vector3DotProduct(p.x, p.t))));
+    p.l = anima_mistura(mesa->l, mao->l, f);
+    p.a = anima_mistura(mesa->a, mao->a, f);
+    /* Gira pela borda de perto: ela (o topo da face) vai da beira do leque
+       ate o topo da carta na mao, e o centro fica pendurado nela. */
+    ancora = Vector3Lerp(Vector3Add(mesa->centro, Vector3Scale(mesa->t, mesa->a)),
+                         Vector3Add(mao->centro, Vector3Scale(mao->t, mao->a)), f);
+    p.centro = Vector3Subtract(ancora, Vector3Scale(p.t, p.a));
+    if (f <= 0.0f) p = *mesa;
+    if (f >= 1.0f) p = *mao;
+    cartas_mesa_cantos_da_pose(&p, saida);
+    /* No meio do caminho nenhum canto entra no tampo. */
+    if (f > 0.0f && f < 1.0f) {
+        float baixo = 1e9f;
+        for (int i = 0; i < 4; i++) baixo = fminf(baixo, saida[i].y);
+        if (baixo < JOGADA_ALTURA)
+            for (int i = 0; i < 4; i++) saida[i].y += JOGADA_ALTURA - baixo;
+    }
+}
+
+void cartas_mesa_desenhar_carta(Carta carta, int mostrar, const Vector3 cantos[4], float giro, float sombra) {
+    Quad q;
+    Vector3 olho, frente, direita, cima, n, meio = { 0 };
+    int face;
+    for (int i = 0; i < 4; i++) {
+        q.c[i] = cantos[i];
+        meio = Vector3Add(meio, Vector3Scale(cantos[i], 0.25f));
+    }
+    layout_eixos_da_camera(giro, &olho, &frente, &direita, &cima);
+    n = Vector3CrossProduct(Vector3Subtract(cantos[1], cantos[0]), Vector3Subtract(cantos[0], cantos[3]));
+    face = Vector3DotProduct(n, Vector3Subtract(olho, meio)) > 0.0f;
+    rlDisableBackfaceCulling();
+    if (sombra > 0.0f) {
+        /* a mesma sombra deslocada da carta 2D (desenho_carta_face_ex) */
+        Vector2 p[4];
+        float larg;
+        for (int i = 0; i < 4; i++) p[i] = layout_projetar(cantos[i], giro, NULL);
+        larg = Vector2Distance(p[0], p[1]);
+        for (int i = 0; i < 4; i++) { p[i].x += larg * 0.03f; p[i].y += larg * 0.04f; }
+        DrawTriangle(p[0], p[3], p[2], Fade(BLACK, 0.35f * sombra));
+        DrawTriangle(p[0], p[2], p[1], Fade(BLACK, 0.35f * sombra));
+    }
+    desenhar_quad(face && mostrar ? celula_da_carta(carta) : CELULA_VERSO, &q, giro, WHITE);
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
+}
+
 float cartas_mesa_pouso_padrao(Carta carta, int assento) {
     /* -7 a +7 graus, sempre o mesmo para a mesma carta no mesmo lugar */
     int h = (int)carta.naipe * 7 + (int)carta.valor * 13 + assento * 29;
@@ -700,12 +815,9 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     rlDisableBackfaceCulling();
     /* Leques de todos menos quem ve (a mao dele e 2D); visto -1 (camera
        girando) = os 4 na mesa. Deitados e longe uns dos outros, nao se
-       cobrem: a ordem entre eles nao importa. leque de quem ve pode
-       aparecer sumindo (lequeSumindo) enquanto a mao sobe dele. */
+       cobrem: a ordem entre eles nao importa. */
     for (int s = 0; s < 4; s++) {
         if (s != m->visto) desenhar_leque(s, m->qtdCartas[s], m->lequeCheio, m->semente, giro, 1.0f);
-        else if (m->lequeSumindo > 0.0f)
-            desenhar_leque(s, m->qtdCartas[s], m->lequeCheio, m->semente, giro, m->lequeSumindo);
     }
 
     desenhar_monte(m, giro);

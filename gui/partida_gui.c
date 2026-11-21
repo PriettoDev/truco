@@ -86,11 +86,42 @@ static void falhou(PartidaGui *p, const char *oque) {
    chega). assentoDaVez pode ter mudado antes desta chamada (chamar_proximo),
    por isso o "de" e o que ficou guardado na troca anterior. */
 static void mudar_estado(PartidaGui *p, EstadoPartida novo) {
+    EstadoPartida velho = p->estado;
     int de = p->vistoAnterior;
+    /* A mao que estava no alto (na vez, no voo ou na resposta) e a de quem
+       a camera mostrava. */
+    int noAlto = (velho == PARTIDA_VEZ_DO_JOGADOR || velho == PARTIDA_CARTA_VOANDO || velho == PARTIDA_RESPOSTA)
+                     ? de : -1;
     p->estado = novo;
     p->tempoNoEstado = 0.0f;
     p->vistoAnterior = partida_assento_visto(p);
+    p->vistoDe = de;
     p->tempoGiro = partida_tempo_giro(de, p->vistoAnterior);
+    p->maoBaixando = -1;
+    p->maoBaixaInicio = p->maoBaixaFim = p->atrasoGiro = 0.0f;
+    /* Saiu da vez ou da resposta: a mao baixa ao leque aqui (no pouso, um
+       pouco depois de a carta parar). Se a camera vai para outro assento,
+       o giro espera a mao baixar: nenhuma face com a camera longe do dono. */
+    if (noAlto >= 0 && novo != PARTIDA_VEZ_DO_JOGADOR && novo != PARTIDA_CARTA_VOANDO && novo != PARTIDA_RESPOSTA) {
+        int qtd = p->mesa.jogadores[noAlto].qtdCartas;
+        if (qtd > 0) {
+            p->maoBaixando = noAlto;
+            p->maoBaixaInicio = (novo == PARTIDA_POUSO) ? ANIMA_MAO_ESPERA_BAIXAR : 0.0f;
+            p->maoBaixaFim = p->maoBaixaInicio + partida_tempo_mao(qtd, 0);
+            if (p->vistoAnterior != noAlto) p->atrasoGiro = p->maoBaixaFim;
+        }
+    }
+}
+
+float partida_tempo_mao(int qtd, int levantar) {
+    if (qtd <= 0) return 0.0f;
+    return (levantar ? ANIMA_MAO_LEVANTA : ANIMA_MAO_BAIXA) + ANIMA_MAO_ATRASO * (float)(qtd - 1);
+}
+
+int partida_assento_da_camera(const PartidaGui *p) {
+    if (p->tempoNoEstado < p->atrasoGiro) return p->vistoDe;
+    if (p->tempoNoEstado < p->atrasoGiro + p->tempoGiro) return -1;
+    return partida_assento_visto(p);
 }
 
 float partida_tempo_giro(int de, int para) {
@@ -100,10 +131,16 @@ float partida_tempo_giro(int de, int para) {
 }
 
 float partida_trava(const PartidaGui *p) {
-    if ((p->estado == PARTIDA_COBERTURA || p->estado == PARTIDA_COBERTURA_RESPOSTA) &&
-        p->tempoGiro > PARTIDA_TEMPO_TRAVA)
-        return p->tempoGiro;
-    return PARTIDA_TEMPO_TRAVA;
+    float t = PARTIDA_TEMPO_TRAVA, minimo = PARTIDA_TEMPO_TRAVA;
+    if (p->estado == PARTIDA_COBERTURA || p->estado == PARTIDA_COBERTURA_RESPOSTA)
+        t = p->atrasoGiro + p->tempoGiro;
+    else if (p->estado == PARTIDA_VEZ_DO_JOGADOR)
+        t = partida_tempo_mao(p->mesa.jogadores[p->assentoDaVez].qtdCartas, 1);
+    else if (p->estado == PARTIDA_RESPOSTA)
+        t = partida_tempo_mao(p->mesa.jogadores[p->assentoResponde].qtdCartas, 1);
+    else
+        t = p->atrasoGiro;   /* fim da mao depois de uma corrida: a mao baixa antes */
+    return t > minimo ? t : minimo;
 }
 
 const char *partida_nome(int assento) {
@@ -346,7 +383,7 @@ static void anunciar_pedido(PartidaGui *p, int quem) {
 int partida_pedir_truco(PartidaGui *p) {
     int assento = p->assentoDaVez;
 
-    if (p->estado != PARTIDA_VEZ_DO_JOGADOR || p->tempoNoEstado < PARTIDA_TEMPO_TRAVA) return 0;
+    if (p->estado != PARTIDA_VEZ_DO_JOGADOR || p->tempoNoEstado < partida_trava(p)) return 0;
     /* main.c 318: o modulo recusa pedido fora da regra; nao e falha. */
     if (!mao_pedir(&p->mao, assento % 2)) return 0;
     registrar_evento(p, EVENTO_PEDIU, assento, p->mao.aposta.pedido);
@@ -358,7 +395,7 @@ int partida_responder(PartidaGui *p, RespostaTruco resposta) {
     int assento = p->assentoResponde;
     int dupla = assento % 2;
 
-    if (p->estado != PARTIDA_RESPOSTA || p->tempoNoEstado < PARTIDA_TEMPO_TRAVA) return 0;
+    if (p->estado != PARTIDA_RESPOSTA || p->tempoNoEstado < partida_trava(p)) return 0;
 
     switch (resposta) {
     case RESPOSTA_ACEITAR:
@@ -394,7 +431,7 @@ int partida_jogar_carta(PartidaGui *p, int pos) {
     Carta carta, removida;
     int assento = p->assentoDaVez;
 
-    if (p->estado != PARTIDA_VEZ_DO_JOGADOR || p->tempoNoEstado < PARTIDA_TEMPO_TRAVA) return 0;
+    if (p->estado != PARTIDA_VEZ_DO_JOGADOR || p->tempoNoEstado < partida_trava(p)) return 0;
     jogador = &p->mesa.jogadores[assento];
     if (pos < 0 || pos >= jogador->qtdCartas) return 0;
 
@@ -513,11 +550,12 @@ int partida_assento_visto(const PartidaGui *p) {
 
 int partida_mao_visivel(const PartidaGui *p) {
     /* Privacidade: so quem esta na vez ve a propria mao, e quem responde ao
-       truco ve a dele para decidir. No anuncio, nas coberturas, na apuracao
-       e nas telas de fim todos olham a tela, entao ninguem ve. */
-    /* Na pausa do pouso quem jogou ainda esta olhando: a mao continua dele. */
-    if (p->estado == PARTIDA_VEZ_DO_JOGADOR || p->estado == PARTIDA_CARTA_VOANDO || p->estado == PARTIDA_POUSO)
-        return p->assentoDaVez;
+       truco ve a dele para decidir. Depois, a face ainda aparece enquanto a
+       mao baixa ao leque (com a camera parada no dono: o giro espera), e
+       so. No resto do anuncio, nas coberturas, na apuracao e nas telas de
+       fim todos olham a tela, entao ninguem ve. */
+    if (p->estado == PARTIDA_VEZ_DO_JOGADOR || p->estado == PARTIDA_CARTA_VOANDO) return p->assentoDaVez;
     if (p->estado == PARTIDA_RESPOSTA) return p->assentoResponde;
+    if (p->maoBaixando >= 0 && p->tempoNoEstado < p->maoBaixaFim) return p->maoBaixando;
     return -1;
 }

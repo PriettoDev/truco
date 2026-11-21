@@ -31,7 +31,7 @@ static void desenhar_como(int visto) {
     fundo_mesa_desenhar(giro);           /* camadas como no main_gui.c */
     objetos_mesa_desenhar_sombras(giro);
     for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
-    m.visto = visto;
+    m.visto = -1;   /* sem mao no ar: os 4 leques na mesa */
     m.vira = partida.mesa.vira;
     m.temVira = 1;
     m.qtdMonte = MONTE_CAMADAS;
@@ -50,7 +50,6 @@ static void desenhar_como(int visto) {
     destaque_da_vira(&m);
     cartas_mesa_desenhar(&m, giro);
     objetos_mesa_desenhar(giro);
-    desenho_mao_versos(j[visto].qtdCartas);
     hud_desenhar(&hud, visto);
 }
 
@@ -100,7 +99,7 @@ static void jogar_capturando(int pos) {
     Rectangle naMao;
     const float fracoes[3] = { 0.3f, 0.6f, 0.9f };
     float feito = 0.0f;
-    passar(PARTIDA_TEMPO_TRAVA + 0.05f, LONGE);
+    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);   /* a mao terminou de subir */
     qtd = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
     naMao = desenho_mao_area_carta(pos, qtd);
     partida_jogar_carta(&partida, pos);
@@ -116,13 +115,16 @@ static void jogar_capturando(int pos) {
         feito = fracoes[i] * PARTIDA_TEMPO_VOO;
     }
     passar(PARTIDA_TEMPO_VOO - feito + 0.02f, LONGE);
+    /* no pouso, as que sobraram baixam ao leque */
+    passar(ANIMA_MAO_ESPERA_BAIXAR + 0.12f, LONGE);
+    capturar("22_mao_baixando", LONGE);
 }
 
 static void jogar(int pos) {
     const CartaNaMesa *jogada;
     int qtd;
     Rectangle naMao;
-    passar(PARTIDA_TEMPO_TRAVA + 0.05f, LONGE);
+    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);   /* a mao terminou de subir */
     qtd = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
     naMao = desenho_mao_area_carta(pos, qtd);
     if (!partida_jogar_carta(&partida, pos)) TraceLog(LOG_WARNING, "CAPTURA: jogada recusada");
@@ -171,8 +173,8 @@ int main(void) {
     jogar_capturando(0);
     /* A troca de jogador: mao virando no fim do pouso, cobertura entrando,
        meio do giro, camera chegando e a mao nova subindo depois do clique. */
-    passar(PARTIDA_TEMPO_POUSO - 0.17f, LONGE);
-    capturar("8_mao_virando", LONGE);
+    passar(PARTIDA_TEMPO_POUSO - 0.17f - partida.tempoNoEstado, LONGE);
+    capturar("8_mao_no_leque", LONGE);
     passar(0.24f, LONGE);
     capturar("7_cobertura_entrando", LONGE);
     passar(0.36f, LONGE);

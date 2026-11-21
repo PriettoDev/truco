@@ -42,7 +42,7 @@ static HudDados dados_do_hud(void) {
     HudDados d = { 0 };
     char nome[16];
     int proximo = 0;
-    int travaPassou = partida.tempoNoEstado >= PARTIDA_TEMPO_TRAVA;
+    int travaPassou = partida.tempoNoEstado >= partida_trava(&partida);
 
     d.pontos[0] = partida_pontos(&partida, 0);
     d.pontos[1] = partida_pontos(&partida, 1);
@@ -210,28 +210,24 @@ static void destaque_da_vira(MesaTela *m) {
 /* ------------------------------------------------- troca de jogador */
 
 /* A troca de jogador acontece a vista de todos, sem nenhuma face de mao:
-   1. nos ultimos TROCA_TEMPO_VIRAR da pausa do pouso, a mao de quem jogou
-      vira de costas;
-   2. na cobertura, ela desce e sai pela borda de baixo; a cena borra e
-      escurece de leve e a camera GIRA em volta do centro ate o assento do
-      proximo (menor caminho, saindo e chegando devagar, no tempo que a
-      partida da: partida_tempo_giro, que tambem e a trava do clique);
+   1. depois da jogada (ou da resposta), a mao baixa ao leque deitado
+      (desenhar_mao); se a camera vai para outro assento, o giro espera
+      (partida.atrasoGiro);
+   2. na cobertura a cena borra e escurece de leve e a camera GIRA em volta
+      do centro ate o assento do proximo (menor caminho, saindo e chegando
+      devagar, no tempo que a partida da: partida_tempo_giro, que tambem e
+      a trava do clique);
    3. "VEZ DE" (telas_cobertura) aparece ja no comeco do giro; o convite
       acende quando a camera chega;
-   4. no clique o borrao some e a mao do novo jogador sobe. */
-#define TROCA_TEMPO_VIRAR     0.25f
-#define TROCA_TEMPO_DESCER    0.30f
-#define TROCA_TEMPO_SUBIR     0.30f
+   4. no clique o borrao some e as cartas do leque do novo jogador
+      levantam ate a mao. Tempos em anima.h. */
 #define TROCA_TEMPO_BORRAR    0.30f
 #define TROCA_TEMPO_DESBORRAR 0.25f
 #define TROCA_ESCURECER       0.30f    /* preto por cima do borrao: leve, nunca opaco */
-#define TROCA_DESCIDA         320.0f   /* px: do topo da mao (790) ate abaixo da tela */
 
 static float giroCamera;               /* angulo da camera na tela, em graus */
 static float giroDe, giroPara, giroTempo, giroDuracao;
 static int giroVisto = -1;             /* assento para onde a camera vai (ou esta) */
-static int qtdMaoNaTela;               /* quantas cartas a mao mostrou no ultimo quadro */
-static int qtdMaoSaindo;               /* as que descem na cobertura */
 static char resumo[128];               /* o ultimo acontecimento, para o "VEZ DE" */
 static unsigned eventoVisto;
 
@@ -289,80 +285,108 @@ static void atualizar_troca(int estadoAntes, float dt) {
         giroDe = giroCamera;
         giroPara = giroCamera + d;
         giroDuracao = partida_tempo_giro(giroVisto, visto);
-        giroTempo = 0.0f;
+        /* Se a mao de quem estava na camera ainda baixa, o giro espera. */
+        giroTempo = -partida.atrasoGiro;
         giroVisto = visto;
         if (giroDuracao <= 0.0f) giroCamera = layout_angulo_do_assento(visto);
     }
     if (giroDuracao > 0.0f) {
         giroTempo += dt;
-        giroCamera = giroDe + (giroPara - giroDe) * anima_entra_e_sai(giroTempo / giroDuracao);
+        giroCamera = giroDe + (giroPara - giroDe) * anima_entra_e_sai(fmaxf(giroTempo, 0.0f) / giroDuracao);
         if (giroTempo >= giroDuracao) {
             giroCamera = layout_angulo_do_assento(visto);
             giroDuracao = 0.0f;
         }
     }
-    if (em_cobertura() && (int)partida.estado != estadoAntes) {
-        qtdMaoSaindo = qtdMaoNaTela;   /* a mao que estava na tela e a que desce */
-        if (partida.estado == PARTIDA_COBERTURA) montar_resumo();
-    }
+    if (partida.estado == PARTIDA_COBERTURA && (int)partida.estado != estadoAntes) montar_resumo();
 }
 
 /* Quanto a cena esta borrada: entra com a cobertura e sai depois do clique
    (VEZ_DO_JOGADOR e RESPOSTA so comecam por clique numa cobertura). */
+/* Tempo da cobertura contado a partir de quando a troca comeca de verdade
+   (depois de a mao de quem respondeu baixar). */
+static float tempo_da_troca(void) {
+    return partida.tempoNoEstado - partida.atrasoGiro;
+}
+
 static float alfa_do_borrao(void) {
     float t = partida.tempoNoEstado;
-    if (em_cobertura()) return anima_suave(t / TROCA_TEMPO_BORRAR);
+    if (em_cobertura()) return anima_suave(tempo_da_troca() / TROCA_TEMPO_BORRAR);
     if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
         return 1.0f - anima_suave(t / TROCA_TEMPO_DESBORRAR);
     return 0.0f;
 }
 
-/* A mao 2D de acordo com o momento da troca (privacidade: face so de quem
-   esta na vez, e nunca durante o giro). */
-/* Na revelacao a mao 2D sobe A PARTIR do leque deitado de quem vai jogar:
-   comeca com o topo no topo do leque (na borda de baixo da tela) e o leque
-   some enquanto ela sobe. */
-static float descida_do_leque(int visto) {
-    Rectangle l = cartas_mesa_area_leque(visto, partida.mesa.jogadores[visto].qtdCartas,
-                                         (unsigned)partida.mesa.numeroDaRodada, giroCamera);
-    float d = l.y - DESENHO_MAO_TOPO;
-    return d > 0.0f ? d : 0.0f;
+/* ------------------------------------------------- mao de quem joga */
+
+/* Cada carta da mao e UM objeto com duas poses (cartas_mesa_pose_*): MESA,
+   deitada de costas no leque de quem ve; MAO, em pe e de frente para a
+   camera. LEVANTAR (na vez e na resposta, depois do clique): da MESA a
+   MAO, uma carta a cada ANIMA_MAO_ATRASO; BAIXAR (depois da jogada, da
+   resposta e do pedido): o caminho de volta, das que sobraram. Parada no
+   alto, a mao e o desenho 2D de sempre (nitido, com o destaque do mouse);
+   a pose MAO projeta exatamente nele. Tudo sai do tempo do estado e do que
+   a partida guarda (maoBaixando): nenhum relogio proprio. */
+typedef enum { MAO_NA_MESA, MAO_LEVANTANDO, MAO_NO_ALTO, MAO_BAIXANDO } FaseMao;
+
+static FaseMao fase_da_mao(int *dono) {
+    float t = partida.tempoNoEstado;
+    *dono = -1;
+    switch (partida.estado) {
+    case PARTIDA_VEZ_DO_JOGADOR:
+    case PARTIDA_RESPOSTA:
+        *dono = partida_mao_visivel(&partida);
+        return t < partida_tempo_mao(partida.mesa.jogadores[*dono].qtdCartas, 1) ? MAO_LEVANTANDO : MAO_NO_ALTO;
+    case PARTIDA_CARTA_VOANDO:
+        *dono = partida.assentoDaVez;
+        return MAO_NO_ALTO;
+    default:
+        if (partida.maoBaixando >= 0 && t < partida.maoBaixaFim) {
+            *dono = partida.maoBaixando;
+            return t < partida.maoBaixaInicio ? MAO_NO_ALTO : MAO_BAIXANDO;
+        }
+        return MAO_NA_MESA;
+    }
 }
 
-static float alfa_do_leque_sumindo(void) {
-    if (partida.estado != PARTIDA_VEZ_DO_JOGADOR && partida.estado != PARTIDA_RESPOSTA) return 0.0f;
-    return 1.0f - anima_suave(partida.tempoNoEstado / (TROCA_TEMPO_SUBIR * 0.7f));
-}
-
-static void desenhar_mao_da_vez(int visto, int visivel) {
+static void desenhar_mao(void) {
+    int dono, qtd;
+    FaseMao fase = fase_da_mao(&dono);
     const Jogador *j = partida.mesa.jogadores;
+    unsigned semente = (unsigned)partida.mesa.numeroDaRodada;
+    int mostrar;
     float t = partida.tempoNoEstado;
 
-    if (partida.estado == PARTIDA_DISTRIBUINDO) {   /* as cartas estao nos leques */
-        qtdMaoNaTela = 0;
+    if (fase == MAO_NA_MESA) return;   /* as cartas estao no leque (cartas_mesa) */
+    qtd = j[dono].qtdCartas;
+    /* Privacidade: a face so aparece quando a partida deixa (camera parada
+       no dono); fora disso, mesmo virada para a camera, e o verso. */
+    mostrar = (partida_mao_visivel(&partida) == dono);
+    if (fase == MAO_NO_ALTO) {
+        if (mostrar) desenho_mao(j[dono].mao, qtd);
+        else desenho_mao_versos(qtd);
         return;
     }
-    if (partida.estado == PARTIDA_POUSO && visivel >= 0) {
-        float virada = (t - (PARTIDA_TEMPO_POUSO - TROCA_TEMPO_VIRAR)) / TROCA_TEMPO_VIRAR;
-        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, anima_suave(virada), 0.0f);
-        qtdMaoNaTela = j[visivel].qtdCartas;
-    } else if (em_cobertura()) {
-        desenho_mao_ex(NULL, qtdMaoSaindo, 1.0f, TROCA_DESCIDA * anima_suave(t / TROCA_TEMPO_DESCER));
-    } else if (visivel >= 0) {
-        float descida = 0.0f;
-        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
-            descida = descida_do_leque(visto) * (1.0f - anima_suave(t / TROCA_TEMPO_SUBIR));
-        desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, 0.0f, descida);
-        qtdMaoNaTela = j[visivel].qtdCartas;
-    } else {
-        desenho_mao_versos(j[visto].qtdCartas);
-        qtdMaoNaTela = j[visto].qtdCartas;
+    for (int i = 0; i < qtd; i++) {
+        PoseCarta mesa, mao;
+        Vector3 cantos[4];
+        float u, f;
+        cartas_mesa_pose_mesa(dono, i, qtd, semente, &mesa);
+        cartas_mesa_pose_mao(desenho_mao_area_carta(i, qtd), giroCamera, &mao);
+        if (fase == MAO_LEVANTANDO) {
+            u = (t - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_LEVANTA;
+            f = anima_freia(u);                 /* sai rapido do leque e chega freando na mao */
+        } else {
+            u = (t - partida.maoBaixaInicio - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_BAIXA;
+            f = 1.0f - anima_freia(u);          /* sai rapido da mao e chega freando no leque */
+        }
+        cartas_mesa_caminho_da_mao(&mesa, &mao, f, cantos);
+        cartas_mesa_desenhar_carta(j[dono].mao[i], mostrar, cantos, giroCamera, anima_trecho(f, 0.85f, 0.15f));
     }
 }
 
 static void desenhar_mesa(void) {
     int visto = partida_assento_visto(&partida);
-    int visivel = partida_mao_visivel(&partida);
     const Jogador *j = partida.mesa.jogadores;
     HudDados hud = dados_do_hud();
     int voando = (partida.estado == PARTIDA_CARTA_VOANDO);
@@ -390,10 +414,13 @@ static void desenhar_mesa(void) {
         CartaJogadaTela jogadas[TOTAL_CARTAS];
         MesaTela m = { 0 };
         for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
-        /* Na troca de jogador todos os leques ficam na mesa (inclusive o
-           de quem vai jogar): a mao 2D so aparece depois do clique. */
-        m.visto = em_cobertura() ? -1 : visto;
-        m.lequeSumindo = alfa_do_leque_sumindo();
+        /* O leque de quem tem a mao no ar (ou no caminho) nao fica na mesa:
+           sao as mesmas cartas, desenhadas por desenhar_mao. Fora disso, os
+           4 leques ficam deitados (inclusive o de quem ve). */
+        {
+            int dono;
+            m.visto = (fase_da_mao(&dono) == MAO_NA_MESA) ? -1 : dono;
+        }
         if (partida.estado == PARTIDA_DISTRIBUINDO) {
             /* As cartas chegam aos 4 leques deitados (inclusive o de quem
                ve: a mao 2D so sobe depois do clique na cobertura). */
@@ -429,9 +456,8 @@ static void desenhar_mesa(void) {
 
     objetos_mesa_desenhar(giroCamera);   /* (c) */
 
-    /* (d) Privacidade: so quem esta na vez ve a propria mao; nas outras
-       telas todos olham, entao a mao aparece como versos. */
-    desenhar_mao_da_vez(visto, visivel);
+    /* (d) A mao de quem joga, levantando, no alto ou baixando. */
+    desenhar_mao();
 
     if (voando) cartas_mesa_voo_desenhar(partida.tempoNoEstado / PARTIDA_TEMPO_VOO, giroCamera);   /* (e) por cima da mao */
     hud_desenhar(&hud, visto);           /* (f) */
@@ -454,7 +480,8 @@ static void desenhar_telas(void) {
 
     switch (partida.estado) {
     case PARTIDA_COBERTURA:
-        telas_cobertura(visto, partida_nome(visto), resumo, partida.tempoNoEstado, partida_trava(&partida));
+        telas_cobertura(visto, partida_nome(visto), resumo, tempo_da_troca(),
+                        partida_trava(&partida) - partida.atrasoGiro);
         break;
     case PARTIDA_APURANDO:
         telas_resultado_rodada(resultado_visto(visto), partida.tempoNoEstado);
@@ -466,7 +493,7 @@ static void desenhar_telas(void) {
     case PARTIDA_COBERTURA_RESPOSTA:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
         telas_cobertura_resposta(visto, partida_nome(visto), partida_nome(partida.assentoPediu), valor,
-                                 partida.tempoNoEstado, partida_trava(&partida));
+                                 tempo_da_troca(), partida_trava(&partida) - partida.atrasoGiro);
         break;
     case PARTIDA_RESPOSTA:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
