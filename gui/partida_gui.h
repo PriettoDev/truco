@@ -34,6 +34,9 @@
    baralho ja foi feito) antes da animacao: e ritmo, nao regra. Um clique
    pula a animacao e nao conta como confirmacao. */
 #define PARTIDA_TEMPO_DISTRIBUICAO ANIMA_DISTRIBUICAO
+/* Fim da mao: as cartas voltam ao monte e ele e embaralhado (RECOLHENDO,
+   tambem pulavel). Nao acontece no fim da partida. */
+#define PARTIDA_TEMPO_RECOLHER     ANIMA_RECOLHER
 
 typedef enum {
     PARTIDA_INICIO_MAO,
@@ -48,7 +51,8 @@ typedef enum {
     PARTIDA_COBERTURA_RESPOSTA,  /* passa o computador para quem responde */
     PARTIDA_RESPOSTA,            /* aceitar, correr ou pedir mais */
     PARTIDA_POUSO,               /* carta pousou: pausa com a mesa a mostra */
-    PARTIDA_DISTRIBUINDO         /* cartas saindo do monte, vira aparecendo */
+    PARTIDA_DISTRIBUINDO,        /* cartas saindo do monte, vira aparecendo */
+    PARTIDA_RECOLHENDO           /* cartas voltando ao monte, embaralhar */
 } EstadoPartida;
 
 typedef enum { RESPOSTA_ACEITAR, RESPOSTA_CORRER, RESPOSTA_AUMENTAR } RespostaTruco;
@@ -154,8 +158,8 @@ float partida_tempo_mao(int qtd, int levantar);
    mao so pode aparecer com a camera parada no assento do dono (teste). */
 int partida_assento_da_camera(const PartidaGui *p);
 
-/* Clique ou ESPACO durante DISTRIBUINDO: pula o resto da animacao (vai
-   para a cobertura). Nao e confirmacao:
+/* Clique ou ESPACO durante DISTRIBUINDO ou RECOLHENDO: pula o resto da
+   animacao (vai para a cobertura, ou para a mao nova). Nao e confirmacao:
    a tela seguinte comeca do zero, com a trava dela. Devolve 1 se pulou. */
 int partida_pular_animacao(PartidaGui *p);
 

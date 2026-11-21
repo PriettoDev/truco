@@ -216,6 +216,29 @@ int main(void) {
     outroVisto = 1;
     capturar("4_assento_ao_lado", LONGE);
 
+    /* Recolhimento: joga ate o fim da mao, clica e captura 4 momentos. */
+    outroVisto = -1;
+    for (int i = 0; i < 5000 && partida.estado != PARTIDA_FIM_MAO; i++) {
+        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR) {
+            jogar(0);
+        } else {
+            quadro(1.0f / 60.0f, LONGE);
+            partida_confirmar(&partida);
+        }
+    }
+    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
+    capturar("25_fim_da_mao", LONGE);
+    partida_confirmar(&partida);
+    {
+        const float ts[4] = { 0.15f, 0.45f, 0.86f, 1.08f };
+        for (int k = 0; k < 4; k++) {
+            char nome[32];
+            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+            snprintf(nome, sizeof nome, "26_recolher_%d", k);
+            capturar(nome, LONGE);
+        }
+    }
+
     fundo_mesa_encerrar();
     borrao_encerrar();
     cartas_mesa_encerrar();

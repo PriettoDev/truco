@@ -57,7 +57,7 @@ void distribuicao_montar(const PartidaGui *p, float t, MesaTela *m, CartaSolta s
     horarios(m->semente, inicio);
     for (int s = 0; s < 4; s++) m->qtdCartas[s] = 0;
     m->qtdSoltas = 0;
-    m->lequeCheio = 1;
+    for (int s = 0; s < 4; s++) m->lequeTotal[s] = 3;   /* o leque cresce sem pular */
     m->temVira = (t >= ANIMA_DIST_VIRA_POUSA);
 
     /* A k-esima vai para o assento (abre + k) % 4, na posicao k / 4 do leque

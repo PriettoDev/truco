@@ -11,6 +11,7 @@
 #include "telas_partida.h"
 #include "objetos_mesa.h"
 #include "distribuicao.h"
+#include "recolhimento.h"
 #include "raymath.h"   /* Vector2Distance (depois do raylib.h) */
 
 typedef struct {
@@ -470,6 +471,63 @@ static int conferir_mao(void) {
     return achou;
 }
 
+/* Recolhimento: cada carta e um objeto so. No primeiro quadro do voo dela,
+   os 4 cantos caem nos da carta como estava (jogada de face ou no leque,
+   1 px); no ultimo, no topo do monte. Mesa montada com 3 jogadas e
+   leques de 2, 1, 0 e 1 carta, nos 4 assentos e nos 4 casos de quem abre. */
+static int conferir_recolhimento(void) {
+    static PartidaGui p;
+    const Carta mesa[3] = { { OUROS, SETE }, { COPAS, REI }, { ESPADAS, DOIS } };
+    const int naMao[4] = { 2, 1, 0, 1 };
+    float pior = 0.0f;
+    int achou = 0;
+    for (int i = 0; i < 3; i++) p.naMesa[i] = (CartaNaMesa){ mesa[i], (i + 1) % 4, 0 };
+    p.qtdNaMesa = 3;
+    for (int s = 0; s < 4; s++) {
+        p.mesa.jogadores[s].qtdCartas = naMao[s];
+        for (int c = 0; c < naMao[s]; c++) p.mesa.jogadores[s].mao[c] = (Carta){ PAUS, (Valor)(c + s) };
+    }
+    for (int abre = 0; abre < 4; abre++) {
+        p.mao.jogador_abre = abre;
+        for (int visto = 0; visto < 4; visto++) {
+            float giro = layout_angulo_do_assento(visto);
+            int n = recolhimento_quantas(&p);
+            for (int k = 0; k < n; k++) {
+                CartaSolta sol;
+                Vector3 c[4];
+                Vector2 antes[4];
+                int jogada = k < p.qtdNaMesa;
+                recolhimento_carta(&p, 1u, k, 0.0f, &sol);
+                cartas_mesa_cantos_da_solta(&sol, c);
+                if (jogada) {
+                    const CartaNaMesa *j = &p.naMesa[k];
+                    cartas_mesa_contorno_jogada(j->assento, cartas_mesa_pouso_padrao(j->carta, j->assento), giro,
+                                                antes);
+                } else {
+                    Vector2 leque[3][4];
+                    int resto = k - p.qtdNaMesa, s = -1, indice = 0;
+                    for (int q = 0; q < 4 && s < 0; q++) {   /* a mesma ordem do recolhimento */
+                        int quem = (abre + q) % 4;
+                        if (resto < naMao[quem]) { s = quem; indice = naMao[quem] - 1 - resto; }
+                        else resto -= naMao[quem];
+                    }
+                    cartas_mesa_contornos_leque(s, naMao[s], 1u, giro, leque);
+                    for (int i = 0; i < 4; i++) antes[i] = leque[indice][i];
+                }
+                for (int i = 0; i < 4; i++)
+                    pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[i], giro, NULL), antes));
+            }
+        }
+    }
+    if (pior > 1.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: o recolhimento salta %.2f px quando a carta sai do lugar", pior);
+        achou++;
+    } else {
+        TraceLog(LOG_INFO, "CONFERENCIA: recolhimento: maior diferenca na saida de cada carta %.3f px", pior);
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -512,6 +570,7 @@ int conferir_posicoes(void) {
     achou += conferir_objetos();
     achou += conferir_voo();
     achou += conferir_mao();
+    achou += conferir_recolhimento();
     achou += conferir_distribuicao();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;

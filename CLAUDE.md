@@ -87,6 +87,17 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   na tela (20 px de margem embaixo). O alto ao centro é do jogador da
   frente: placar no canto superior esquerdo, cartas mais fortes no superior
   direito, botões embaixo à direita.
+- Fim da mão (estado PARTIDA_RECOLHENDO, 1,2 s, gui/recolhimento.c),
+  depois do clique no fim da mão (não no fim da partida): cada carta é um
+  objeto só que sai exatamente da pose em que está e chega exatamente no
+  topo do monte, uma depois da outra (no máximo a cada 0,07 s, voo de
+  0,30 s em arco, saindo rápido e freando): primeiro as jogadas (viram de
+  costas no ar), depois as dos leques, a partir de quem abriu, sempre a de
+  cima (de costas). O monte cresce. A vira levanta, vira de costas e entra
+  no MEIO do monte (desenhada entre as metades); o monte embaralha (as
+  metades vão para os lados e voltam) e fica do tamanho do baralho
+  inteiro, de onde a distribuição seguinte parte. Clique ou ESPAÇO pula.
+  A conferência mede 0 px na saída de cada carta.
 - Voo da carta jogada (cartas_mesa_voo_*): UM objeto só, da mão até a
   mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
   carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
@@ -211,7 +222,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   em nenhuma arte (nem cinzeiro, nem bituca).
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo
   real; em partida_gui.c só entram eventos, os nomes dos jogadores e os
-  estados de ritmo (POUSO, DISTRIBUINDO), que não mudam regra.
+  estados de ritmo (POUSO, DISTRIBUINDO, RECOLHENDO), que não mudam regra.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de
   quem joga; os outros 3 aparecem à esquerda, à frente (parceiro) e à direita.
   Entre as vezes, a mão baixa ao leque, a mesa borra e gira até o próximo.

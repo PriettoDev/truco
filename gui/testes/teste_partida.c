@@ -40,7 +40,7 @@ static int mesma(Carta a, Carta b) { return a.naipe == b.naipe && a.valor == b.v
 /* Estatisticas */
 static int totMaos, totRodadas, totEmpates, totParceirosIguais, totMaosEmpatadas, totTravas;
 static int totPedidos, totAceites, totAumentos, totCorridas, totDozes, totBotaoRecusado;
-static int totPulos, totInteiras;
+static int totPulos, totInteiras, totRecolhePulos, totRecolheInteiros;
 
 /* Sequencia de valores esperada: a do aposta.c hoje (1, 3, 6, 12). E de
    proposito uma tabela do teste, e nao uma chamada ao modulo: se o time
@@ -123,7 +123,7 @@ static void conferir_estado(PartidaGui *p) {
     CONFERE(partida_pontos(p, 0) <= 12 && partida_pontos(p, 1) <= 12, "placar passou de 12: %d x %d",
             partida_pontos(p, 0), partida_pontos(p, 1));
     if (e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO || e == PARTIDA_APURANDO || e == PARTIDA_ANUNCIO_PEDIDO ||
-        e == PARTIDA_DISTRIBUINDO) {
+        e == PARTIDA_DISTRIBUINDO || e == PARTIDA_RECOLHENDO) {
         int antes = p->estado;
         CONFERE(partida_confirmar(p) == 0 && (int)p->estado == antes, "clique aceito no estado %d", antes);
         totTravas++;
@@ -435,6 +435,26 @@ static int jogar_partida(PartidaGui *p, int numero) {
             CONFERE(partida_confirmar(p) == 0, "fim da mao aceitou clique antes de 0,3 s");
             passar_trava(p);
             CONFERE(partida_confirmar(p) == 1, "fim da mao nao avancou");
+            if (p->estado != PARTIDA_FIM_PARTIDA)
+                CONFERE(p->estado == PARTIDA_RECOLHENDO, "fim da mao foi para o estado %d, esperado recolher",
+                        (int)p->estado);
+            break;
+        }
+        case PARTIDA_RECOLHENDO: {
+            /* So ritmo: o clique nao confirma nada e o pulo (uma mao sim,
+               outra nao) leva a mao nova. */
+            esperar(p, 0.3f);
+            CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_RECOLHENDO, "clique confirmou no recolher");
+            if (numMao % 2 == 1) {
+                CONFERE(partida_pular_animacao(p) == 1, "pulo do recolher recusado");
+                totRecolhePulos++;
+            } else {
+                esperar(p, PARTIDA_TEMPO_RECOLHER - 0.3f - 0.05f);
+                CONFERE(p->estado == PARTIDA_RECOLHENDO, "recolher acabou antes de %.1f s", PARTIDA_TEMPO_RECOLHER);
+                esperar(p, 0.06f);
+                totRecolheInteiros++;
+            }
+            CONFERE(p->estado == PARTIDA_INICIO_MAO, "depois do recolher veio o estado %d", (int)p->estado);
             break;
         }
         default:
@@ -641,6 +661,7 @@ int main(void) {
     printf("  cliques bloqueados conferidos: %d\n", totTravas);
     printf("  giros da camera conferidos : %d de 90 graus | %d de 180 graus\n", totGiros90, totGiros180);
     printf("  distribuicoes              : %d puladas | %d inteiras\n", totPulos, totInteiras);
+    printf("  recolhimentos              : %d pulados | %d inteiros\n", totRecolhePulos, totRecolheInteiros);
     printf("  privacidade da mao conferida: %d vezes | giros que esperaram a mao baixar: %d\n", totPrivacidade,
            totAtrasos);
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
@@ -650,6 +671,7 @@ int main(void) {
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");
     CONFERE(totPulos > 0 && totInteiras > 0, "faltou distribuicao pulada ou inteira");
+    CONFERE(totRecolhePulos > 0 && totRecolheInteiros > 0, "faltou recolhimento pulado ou inteiro");
     CONFERE(totAceites > 0 && totAumentos > 0 && totCorridas > 0 && totDozes > 0 && totBotaoRecusado > 0,
             "faltou algum caso natural de truco");
     printf("%s\n", (erros == 0 && falhasTotais == 0 && terminaram == 200) ? "TUDO CERTO" : "FALHOU");

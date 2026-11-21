@@ -34,8 +34,9 @@
  *                                  +-------+--------+
  *                                          | mao terminou
  *                                  +-------v--------+  clique
- *        INICIO_MAO <--------------|    FIM_MAO     |-----------+
- *        (ninguem chegou a 12)     +----------------+           | uma dupla fez 12
+ *        RECOLHENDO <--------------|    FIM_MAO     |-----------+
+ *        1,2 s (clique pula),      +----------------+           | uma dupla fez 12
+ *        depois INICIO_MAO         (ninguem chegou a 12)        |
  *                                                               v
  *                                  +----------------+  clique   +-------------+
  *                                  |  nova partida  |<----------| FIM_PARTIDA |
@@ -60,7 +61,7 @@
  *                                           confirmado antes do pedido)
  *
  * Cliques e ESPACO sao ignorados em CARTA_VOANDO, POUSO, APURANDO e
- * ANUNCIO_PEDIDO. Em DISTRIBUINDO eles so pulam a animacao
+ * ANUNCIO_PEDIDO. Em DISTRIBUINDO e RECOLHENDO eles so pulam a animacao
  * (partida_pular_animacao), nunca confirmam a tela seguinte.
  * Nas telas que esperam clique (as coberturas, RESPOSTA, FIM_MAO,
  * FIM_PARTIDA) e na escolha da carta, o clique so vale depois de
@@ -474,7 +475,7 @@ int partida_confirmar(PartidaGui *p) {
             p->duplaVencedoraPartida = (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER) ? 0 : 1;
             mudar_estado(p, PARTIDA_FIM_PARTIDA);
         } else {
-            mudar_estado(p, PARTIDA_INICIO_MAO);
+            mudar_estado(p, PARTIDA_RECOLHENDO);   /* as cartas voltam ao monte */
         }
         return 1;
     case PARTIDA_FIM_PARTIDA:
@@ -493,6 +494,10 @@ int partida_pular_animacao(PartidaGui *p) {
         comecar_rodada(p);
         return 1;
     }
+    if (p->estado == PARTIDA_RECOLHENDO) {
+        mudar_estado(p, PARTIDA_INICIO_MAO);
+        return 1;
+    }
     return 0;
 }
 
@@ -507,6 +512,9 @@ void partida_atualizar(PartidaGui *p, float dt) {
         break;
     case PARTIDA_DISTRIBUINDO:
         if (p->tempoNoEstado >= PARTIDA_TEMPO_DISTRIBUICAO) comecar_rodada(p);
+        break;
+    case PARTIDA_RECOLHENDO:
+        if (p->tempoNoEstado >= PARTIDA_TEMPO_RECOLHER) mudar_estado(p, PARTIDA_INICIO_MAO);
         break;
     case PARTIDA_CARTA_VOANDO:
         if (p->tempoNoEstado >= PARTIDA_TEMPO_VOO) mudar_estado(p, PARTIDA_POUSO);

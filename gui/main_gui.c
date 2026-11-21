@@ -27,6 +27,7 @@
 #include "telas_partida.h"
 #include "anima.h"
 #include "distribuicao.h"
+#include "recolhimento.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -111,7 +112,8 @@ static void tratar_entrada(float dt) {
         }
         break;
     case PARTIDA_DISTRIBUINDO:
-        /* Clique ou ESPACO so pulam a animacao: a cobertura que vem depois
+    case PARTIDA_RECOLHENDO:
+        /* Clique ou ESPACO so pulam a animacao: a tela que vem depois
            comeca do zero, com a trava dela. */
         if (clique || espaco) partida_pular_animacao(&partida);
         break;
@@ -473,6 +475,11 @@ static void desenhar_mesa(void) {
                                         ? partida.tempoNoEstado : -1.0f;
         }
         m.jogadas = jogadas;
+        if (partida.estado == PARTIDA_RECOLHENDO) {
+            /* As cartas voltam ao monte, a vira entra nele e ele embaralha. */
+            static CartaSolta soltas[RECOLHER_MAX_SOLTAS];
+            recolhimento_montar(&partida, partida.tempoNoEstado, &m, jogadas, soltas);
+        }
         m.intensidadeRealce = intensidade;
         destaque_da_vira(&m);
         cartas_mesa_desenhar(&m, giroCamera);

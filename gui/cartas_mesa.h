@@ -47,10 +47,16 @@ typedef struct {
     int qtdCartas[4];      /* cartas na mao de cada assento */
     int visto;             /* dono da mao no ar: o leque dele nao aparece (sao as mesmas
                               cartas, desenhadas pela mao); -1 = os 4 leques na mesa */
-    int lequeCheio;        /* 1: cada leque nas posicoes de 3 cartas, mesmo com
-                              menos (na distribuicao ele cresce sem pular) */
+    int lequeTotal[4];     /* > 0: o leque fica nas posicoes de tantas cartas, mesmo
+                              com menos (na distribuicao ele cresce e no
+                              recolhimento ele esvazia sem as outras pularem) */
     const CartaSolta *soltas;   /* por cima das cartas deitadas, do fundo para a frente */
     int qtdSoltas;
+    /* Recolhimento: uma solta (a vira) entrando no MEIO do monte e
+       desenhada entre as metades (soltaNoMonte = indice + 1; 0 = nenhuma),
+       e o monte aberto em duas metades para o lado (0 a 1). */
+    int soltaNoMonte;
+    float monteAbertura;
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte; ate MONTE_CAMADAS_MAX) */
@@ -83,11 +89,18 @@ Rectangle cartas_mesa_area_leque(int assento, int quantidade, unsigned semente, 
 int cartas_mesa_contornos_leque(int assento, int quantidade, unsigned semente, float giro, Vector2 saida[3][4]);
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]);
 /* Poses no mundo (centro e giro, como CartaSolta) dos lugares fixos: a
-   carta indice de um leque de qtd (com lequeCheio, use qtd 3), a camada de
+   carta indice de um leque de qtd (com lequeTotal, use o total), a camada de
    cima de um monte com 'camadas' camadas e a vira. */
 void cartas_mesa_pose_leque(int assento, int indice, int qtd, unsigned semente, Vector3 *centro, float *graus);
 void cartas_mesa_pose_monte(int abre, unsigned semente, int camadas, Vector3 *centro, float *graus);
 void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus);
+
+/* Os 4 cantos no mundo de uma carta solta (a mesma conta do desenho). */
+void cartas_mesa_cantos_da_solta(const CartaSolta *s, Vector3 saida[4]);
+/* Pose de uma carta jogada (deitada, de face para cima: virada 180). */
+void cartas_mesa_pose_jogada(int assento, float pouso, Vector3 *centro, float *graus);
+/* Camadas do monte dividido: as de baixo (ate a metade) e as de cima. */
+#define CARTAS_MESA_MEIO_DO_MONTE(camadas) ((camadas) / 2)
 
 /* Camadas do monte com tantas cartas (MONTE_CAMADAS com as 27 que sobram
    depois de dar as cartas e a vira; ate MONTE_CAMADAS_MAX com 40). */

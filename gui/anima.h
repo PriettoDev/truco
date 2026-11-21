@@ -59,6 +59,20 @@
 #define ANIMA_DIST_VIRA_INICIO    (ANIMA_DIST_ULTIMA_POUSA + ANIMA_DIST_PAUSA)
 #define ANIMA_DIST_VIRA_POUSA     (ANIMA_DIST_VIRA_INICIO + ANIMA_DIST_VIRA)
 #define ANIMA_DISTRIBUICAO        (ANIMA_DIST_VIRA_POUSA + 0.05f)   /* 4,30 s */
+/* Fim da mao (estado RECOLHENDO, recolhimento.c): as cartas voltam ao
+   monte, uma depois da outra, a vira entra no meio dele e ele e
+   embaralhado. 1,2 s no total. */
+#define ANIMA_RECOLHER            1.20f
+#define ANIMA_RECOLHER_VOO        0.30f   /* voo de cada carta ate o monte */
+#define ANIMA_RECOLHER_INTERVALO  0.07f   /* entre uma carta e a seguinte (no maximo) */
+#define ANIMA_RECOLHER_ULTIMA     0.42f   /* a ultima sai ate aqui (encurta o intervalo) */
+#define ANIMA_RECOLHER_ARCO       0.06f   /* altura do arco (mundo) */
+#define ANIMA_RECOLHER_VIRA_INICIO 0.74f  /* a vira levanta, vira de costas e entra no monte */
+#define ANIMA_RECOLHER_VIRA       0.26f
+#define ANIMA_EMBARALHAR_INICIO   1.00f   /* duas metades se separam e se juntam */
+#define ANIMA_EMBARALHAR          0.20f
+#define ANIMA_EMBARALHAR_ABRE     0.09f   /* quanto cada metade vai para o lado (mundo) */
+
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */
 #define ANIMA_DIST_ARCO_VARIA     0.20f
