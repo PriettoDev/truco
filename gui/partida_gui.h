@@ -33,7 +33,7 @@
    levanta, gira e pousa (DISTRIBUINDO). As cartas ja estao nas maos (e o
    baralho ja foi feito) antes da animacao: e ritmo, nao regra. Um clique
    pula a animacao e nao conta como confirmacao. */
-#define PARTIDA_TEMPO_DISTRIBUICAO 2.2f
+#define PARTIDA_TEMPO_DISTRIBUICAO ANIMA_DISTRIBUICAO
 
 typedef enum {
     PARTIDA_INICIO_MAO,

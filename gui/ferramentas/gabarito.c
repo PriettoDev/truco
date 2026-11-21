@@ -145,7 +145,7 @@ static void gerar_molde(void) {
     }
     for (int s = 0; s < 4; s++) {   /* leques deitados, 3 cartas */
         Vector3 q[3][4];
-        int n = cartas_mesa_leque_no_mundo(s, 3, q);
+        int n = cartas_mesa_leque_no_mundo(s, 3, 0, q);   /* semente 0: um desalinho de exemplo */
         for (int k = 0; k < n; k++) quad_no_molde(q[k], COR_LEQUE, (Color){ 20, 40, 110, 255 });
     }
     for (int i = 0; i < OBJETOS_QTD; i++) {   /* objetos: sombra e base */

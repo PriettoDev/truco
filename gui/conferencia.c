@@ -10,6 +10,7 @@
 #include "hud.h"
 #include "telas_partida.h"
 #include "objetos_mesa.h"
+#include "distribuicao.h"
 #include "raymath.h"   /* Vector2Distance (depois do raylib.h) */
 
 typedef struct {
@@ -182,6 +183,10 @@ static int leque_escondido(const Vector2 carta[4], float giro, const char *lado,
    vira (ja na pulsada), o monte, o rotulo, um leque ou outra jogada; a
    mao de quem
    ve nao cobre nada disso; e os 3 leques cabem inteiros na tela. */
+/* Sorteios da mao conferidos: a bagunca do monte e o desalinho dos leques
+   mudam com o numero da mao. */
+#define SEMENTES 16u
+
 static int conferir_centro(void) {
     static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
     const float pousos[3] = { -JOGADA_POUSO_MAX, 0.0f, JOGADA_POUSO_MAX };
@@ -199,14 +204,17 @@ static int conferir_centro(void) {
                embaixo da vira: so as jogadas e a mao nao podem encostar. */
             Vector2 vira[4];
             cartas_mesa_contorno_vira(giro, abre, CARTAS_MESA_VIRA_PULSO, vira);
-            /* Leques dos outros 3: nenhuma carta atras de um objeto. */
-            for (int lado = 1; lado < 4; lado++) {
-                Vector2 cartas[3][4];
-                int n = cartas_mesa_contornos_leque((visto + lado) % 4, 3, giro, cartas);
-                for (int k = 0; k < n; k++)
-                    achou += leque_escondido(cartas[k], giro, NOME_LADO[lado], visto, abre);
+            /* Leques dos outros 3, com 16 sorteios do desalinho: nenhuma
+               carta escondida alem do permitido atras de um objeto. */
+            for (unsigned semente = 0; semente < SEMENTES; semente++) {
+                for (int lado = 1; lado < 4; lado++) {
+                    Vector2 cartas[3][4];
+                    int n = cartas_mesa_contornos_leque((visto + lado) % 4, 3, semente, giro, cartas);
+                    for (int k = 0; k < n; k++)
+                        achou += leque_escondido(cartas[k], giro, NOME_LADO[lado], visto, abre);
+                }
             }
-            for (unsigned semente = 0; semente < 16; semente++) {
+            for (unsigned semente = 0; semente < SEMENTES; semente++) {
                 Vector2 monte[4], rotulo[4];
                 cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro, abre, semente), rotulo);
                 cartas_mesa_contorno_monte(giro, abre, semente, monte);
@@ -237,12 +245,14 @@ static int conferir_centro(void) {
                 Vector2 c[4];
                 cartas_mesa_contorno_jogada(assento, pousos[k], giro, c);
                 for (int l2 = 1; l2 < 4; l2++) {
-                    Vector2 leque[4];
-                    cantos_do_retangulo(cartas_mesa_area_leque((visto + l2) % 4, 3, giro), leque);
-                    if (convexos_cruzam(c, 4, leque, 4)) {
-                        TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s encosta no leque %s (assento %d)",
-                                 NOME_LADO[lado], NOME_LADO[l2], visto);
-                        achou++;
+                    for (unsigned semente = 0; semente < SEMENTES; semente++) {
+                        Vector2 leque[4];
+                        cantos_do_retangulo(cartas_mesa_area_leque((visto + l2) % 4, 3, semente, giro), leque);
+                        if (convexos_cruzam(c, 4, leque, 4)) {
+                            TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s encosta no leque %s (assento %d)",
+                                     NOME_LADO[lado], NOME_LADO[l2], visto);
+                            achou++;
+                        }
                     }
                 }
                 if (convexos_cruzam(c, 4, mao, 4)) {
@@ -267,8 +277,8 @@ static int conferir_centro(void) {
                     }
                 }
             }
-            if (lado != 0) {
-                Rectangle l = cartas_mesa_area_leque(assento, 3, giro);
+            for (unsigned semente = 0; semente < SEMENTES && lado != 0; semente++) {
+                Rectangle l = cartas_mesa_area_leque(assento, 3, semente, giro);
                 if (l.x < telaInteira.x || l.y < telaInteira.y || l.x + l.width > telaInteira.width ||
                     l.y + l.height > telaInteira.height) {
                     TraceLog(LOG_WARNING, "CONFERENCIA: o leque %s sai da tela (assento %d)", NOME_LADO[lado], visto);
@@ -365,6 +375,47 @@ static int conferir_voo(void) {
     return achou;
 }
 
+/* Distribuicao, em 16 maos e nos 4 casos de quem abre, de 0,01 em 0,01 s:
+   no maximo ANIMA_DIST_NO_AR cartas no ar (sem contar a vira), todas
+   pousadas antes da vira sair, e a mesma mao montando a mesma mesa. */
+static int conferir_distribuicao(void) {
+    static PartidaGui p;   /* so jogador_abre e a vira sao lidos */
+    static CartaSolta soltas[DIST_MAX_SOLTAS], outra[DIST_MAX_SOLTAS];
+    int achou = 0, maxNoAr = 0;
+    for (unsigned semente = 0; semente < SEMENTES; semente++) {
+        for (int abre = 0; abre < 4; abre++) {
+            p.mao.jogador_abre = abre;
+            for (float t = 0.0f; t < PARTIDA_TEMPO_DISTRIBUICAO; t += 0.01f) {
+                MesaTela m = { 0 }, m2 = { 0 };
+                int noAr, total = 0;
+                m.semente = m2.semente = semente;
+                distribuicao_montar(&p, t, &m, soltas);
+                distribuicao_montar(&p, t, &m2, outra);
+                noAr = m.qtdSoltas - (t >= ANIMA_DIST_VIRA_INICIO && t < ANIMA_DIST_VIRA_POUSA ? 1 : 0);
+                if (noAr > maxNoAr) maxNoAr = noAr;
+                for (int s = 0; s < 4; s++) total += m.qtdCartas[s];
+                if (t >= ANIMA_DIST_VIRA_INICIO && total != 12) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: a vira saiu com %d cartas dadas (mao %u)", total, semente);
+                    achou++;
+                    break;
+                }
+                for (int i = 0; i < m.qtdSoltas && m.qtdSoltas == m2.qtdSoltas; i++) {
+                    if (Vector3Distance(soltas[i].centro, outra[i].centro) > 0.0f) {
+                        TraceLog(LOG_WARNING, "CONFERENCIA: a mesma mao deu caminhos diferentes");
+                        achou++;
+                    }
+                }
+            }
+        }
+    }
+    if (maxNoAr > ANIMA_DIST_NO_AR) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: %d cartas no ar ao mesmo tempo na distribuicao (maximo %d)", maxNoAr,
+                 ANIMA_DIST_NO_AR);
+        achou++;
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -380,29 +431,33 @@ int conferir_posicoes(void) {
         { HUD_BOTAO_CORRER, "botao CORRER" },
         { TELAS_RESULTADO_RODADA, "plaquinha da rodada / pedido" },
     };
-    const Area mesa[] = {
-        { cartas_mesa_area_leque(2, 3, giro), "leque da frente" },
-        { cartas_mesa_area_leque(3, 3, giro), "leque da esquerda" },
-        { cartas_mesa_area_leque(1, 3, giro), "leque da direita" },
-    };
     Vector2 contorno[ZONA_PONTOS];
     const Area mao[] = { { desenho_area_mao(3), "mao do jogador" } };
     int achou = 0;
 
     layout_contorno_zona_central(giro, contorno);
-    /* A interface nao cobre nada do que se joga. */
-    achou += cruzar(hud, QTD(hud), mesa, QTD(mesa), "cobre");
-    achou += contra_zona(hud, QTD(hud), contorno, ZONA_PONTOS, "cobre");
     achou += cruzar(hud, QTD(hud), mao, QTD(mao), "cobre");
-    /* Zona central: so vira, monte, cartas jogadas, efeitos e anuncios. */
-    achou += contra_zona(mesa, QTD(mesa), contorno, ZONA_PONTOS, "invade");
+    achou += contra_zona(hud, QTD(hud), contorno, ZONA_PONTOS, "cobre");
     achou += contra_zona(mao, QTD(mao), contorno, ZONA_PONTOS, "invade");
-    /* Os leques nao se encostam. */
-    for (int i = 0; i < QTD(mesa); i++)
-        achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
+    /* Leques com cada sorteio do desalinho. */
+    for (unsigned semente = 0; semente < SEMENTES; semente++) {
+        const Area mesa[] = {
+            { cartas_mesa_area_leque(2, 3, semente, giro), "leque da frente" },
+            { cartas_mesa_area_leque(3, 3, semente, giro), "leque da esquerda" },
+            { cartas_mesa_area_leque(1, 3, semente, giro), "leque da direita" },
+        };
+        /* A interface nao cobre nada do que se joga. */
+        achou += cruzar(hud, QTD(hud), mesa, QTD(mesa), "cobre");
+        /* Zona central: so vira, monte, cartas jogadas, efeitos e anuncios. */
+        achou += contra_zona(mesa, QTD(mesa), contorno, ZONA_PONTOS, "invade");
+        /* Os leques nao se encostam. */
+        for (int i = 0; i < QTD(mesa); i++)
+            achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
+    }
     achou += conferir_centro();
     achou += conferir_objetos();
     achou += conferir_voo();
+    achou += conferir_distribuicao();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

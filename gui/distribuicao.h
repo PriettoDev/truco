@@ -5,30 +5,28 @@
  * distribuicao.h - a mao nova chegando na mesa (estado PARTIDA_DISTRIBUINDO).
  *
  * A partida ja deu as cartas (partida_gui.c): aqui e so o que a mesa mostra
- * em cada instante dos 2,2 s, a partir do tempo do estado. Nada de
- * relogio proprio: pular a animacao (um clique) e so a partida sair do
- * estado.
+ * em cada instante, a partir do tempo do estado. Nada de relogio proprio:
+ * pular a animacao (um clique) e so a partida sair do estado. Os tempos
+ * ficam em anima.h (ANIMA_DIST_*):
  *
- *   0,05 s .. 1,50 s  as 12 cartas saem do topo do monte, de costas, uma a
- *                     cada 0,10 s, em 3 voltas de 4 a partir de quem abre, e
- *                     voam 0,35 s em arco ate o leque deitado de cada um (os
- *                     leques crescem carta a carta; o monte baixa);
- *   1,55 s .. 2,05 s  a vira: a carta de cima do monte levanta, gira
- *                     mostrando a face e pousa deslocada no monte;
- *   2,05 s            a vira assenta: estouro e brilho (main_gui.c).
- * Nenhuma face de carta de mao aparece: os leques ficam de costas.
+ *   uma carta de cada vez, a cada 0,22 s (+-0,03 sorteado), no maximo 2
+ *   no ar: sai do topo do monte de costas, levanta um pouco, sai rapido e
+ *   chega freando, deslizando os ultimos centimetros no tampo ate parar,
+ *   girando no proprio plano ate a orientacao do dono. 3 voltas de 4 a
+ *   partir de quem abre; os leques crescem carta a carta, levemente
+ *   desalinhados (o desalinho fica a mao inteira); o monte baixa;
+ *   0,30 s depois da ultima, a vira: levanta, vira mostrando a face e
+ *   pousa no monte (0,90 s), com o estouro no toque (main_gui.c).
+ * Tudo que varia (intervalo, arco, ponto de pouso, giro) sai do numero da
+ * mao: a mesma mao repete o mesmo caminho, e nenhuma carta faz o caminho
+ * de outra. Nenhuma face de carta de mao aparece.
  */
 #include "partida_gui.h"
 #include "cartas_mesa.h"
 
-#define DIST_PRIMEIRA      0.05f   /* a primeira carta sai */
-#define DIST_INTERVALO     0.10f   /* entre uma carta e a seguinte */
-#define DIST_VOO           0.35f
-#define DIST_ARCO          0.10f   /* altura do arco no meio do voo (mundo) */
-#define DIST_VIRA_INICIO   1.55f
-#define DIST_VIRA_DURACAO  0.50f
-#define DIST_VIRA_POUSA    (DIST_VIRA_INICIO + DIST_VIRA_DURACAO)
-#define DIST_VIRA_ALTURA   0.09f   /* quanto a vira sobe para girar */
+/* A vira assenta aqui: o estouro (main_gui.c) e o painel das cartas mais
+   fortes dependem disso. */
+#define DIST_VIRA_POUSA ANIMA_DIST_VIRA_POUSA
 
 #define DIST_MAX_SOLTAS 16
 

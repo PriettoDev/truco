@@ -101,6 +101,33 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
   quem jogou visível e sem destaque) e só então entra a cobertura, em
   0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
+- Mão nova (estado PARTIDA_DISTRIBUINDO, 4,3 s, gui/distribuicao.c): a
+  partida já deu as cartas; a mesa mostra uma carta de cada vez saindo de
+  costas do topo do monte (a cada 0,22 s ±0,03, voo de 0,45 s, no máximo
+  2 no ar), em 3 voltas de 4 a partir de quem abre: levanta um pouco, sai
+  rápido e chega freando, desliza os últimos centímetros no tampo e gira
+  no próprio plano até a orientação do dono. Variação sorteada pelo número
+  da mão (arco ±20%, pouso ±0,6 cm, giro ±5°): o leque fica levemente
+  desalinhado a mão inteira (a conferência testa 16 sorteios). 0,30 s
+  depois da última, a vira levanta, gira mostrando a face e pousa no monte
+  (0,90 s), com estouro e brilho. O painel das cartas mais fortes fica de
+  costas até a vira pousar. A câmera fica com quem estava; o giro até quem
+  abre vem na cobertura. Clique ou ESPAÇO pula (partida_pular_animacao) e
+  não conta como confirmação. Tempos em gui/anima.h (ANIMA_DIST_*).
+- Voo da carta jogada (cartas_mesa_voo_*): UM objeto só, da mão até a
+  mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
+  carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
+  carta pousada (a conferência mede no máximo 1 px nos 4 cantos, no começo
+  e no fim). Posição, inclinação, giro e tamanho mudam juntos, projetados
+  pela câmera a cada quadro: sai rápido e chega freando, arco baixo,
+  começa a deitar em 30% do caminho e acaba de deitar ao tocar a mesa, sem
+  quique. 0,50 s (ANIMA_VOO_CARTA). Todos os tempos de animação ficam em
+  gui/anima.h.
+- Ritmo depois de jogar: o voo vai até o pouso; a carta dá uma batidinha
+  (achata e volta) e um anel de luz se abre no tampo; depois o estado
+  PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
+  quem jogou visível e sem destaque) e só então entra a cobertura, em
+  0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
 - Mão nova (estado PARTIDA_DISTRIBUINDO, 2,2 s, gui/distribuicao.c): a
   partida já deu as cartas; a mesa mostra as 12 saindo de costas do topo do
   monte, uma a cada 0,10 s em 3 voltas de 4 a partir de quem abre, voando

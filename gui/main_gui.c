@@ -323,7 +323,8 @@ static float alfa_do_borrao(void) {
    comeca com o topo no topo do leque (na borda de baixo da tela) e o leque
    some enquanto ela sobe. */
 static float descida_do_leque(int visto) {
-    Rectangle l = cartas_mesa_area_leque(visto, partida.mesa.jogadores[visto].qtdCartas, giroCamera);
+    Rectangle l = cartas_mesa_area_leque(visto, partida.mesa.jogadores[visto].qtdCartas,
+                                         (unsigned)partida.mesa.numeroDaRodada, giroCamera);
     float d = l.y - DESENHO_MAO_TOPO;
     return d > 0.0f ? d : 0.0f;
 }

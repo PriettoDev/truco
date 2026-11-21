@@ -21,6 +21,32 @@
 #define ANIMA_VOO_ARCO           0.035f  /* altura do arco (mundo) */
 #define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
 
+/* Distribuicao da mao nova (estado DISTRIBUINDO, distribuicao.c): uma
+   carta de cada vez, como alguem dando as cartas. */
+#define ANIMA_DIST_PRIMEIRA       0.05f   /* a primeira carta sai */
+#define ANIMA_DIST_INTERVALO      0.22f   /* entre uma carta e a seguinte */
+#define ANIMA_DIST_INTERVALO_VARIA 0.03f  /* +- sorteado por carta */
+#define ANIMA_DIST_VOO            0.45f   /* voo de cada carta */
+#define ANIMA_DIST_NO_AR          2       /* no maximo tantas cartas no ar */
+#define ANIMA_DIST_ESCORREGA      0.22f   /* fracao final do voo deslizando no tampo */
+#define ANIMA_DIST_PAUSA          0.30f   /* depois da ultima carta, antes da vira */
+#define ANIMA_DIST_VIRA           0.90f   /* vira: levanta, mostra a face, pousa */
+/* A ultima carta pousa ate 3,05 s (a sequencia sai de ANIMA_DIST_PRIMEIRA,
+   do intervalo e do limite de cartas no ar); a vira comeca depois da
+   pausa e o estado acaba logo depois dela pousar. */
+#define ANIMA_DIST_ULTIMA_POUSA   3.05f
+#define ANIMA_DIST_VIRA_INICIO    (ANIMA_DIST_ULTIMA_POUSA + ANIMA_DIST_PAUSA)
+#define ANIMA_DIST_VIRA_POUSA     (ANIMA_DIST_VIRA_INICIO + ANIMA_DIST_VIRA)
+#define ANIMA_DISTRIBUICAO        (ANIMA_DIST_VIRA_POUSA + 0.05f)   /* 4,30 s */
+/* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
+#define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */
+#define ANIMA_DIST_ARCO_VARIA     0.20f
+#define ANIMA_DIST_ALTURA_VIRA    0.09f   /* quanto a vira sobe para girar */
+/* Onde cada carta do leque fica (vale a mao inteira, nao so o voo): o
+   leque termina levemente desalinhado, como cartas largadas por alguem. */
+#define ANIMA_LEQUE_DESALINHO_CM  0.6f    /* +- no ponto de pouso */
+#define ANIMA_LEQUE_DESALINHO_GIRO 5.0f   /* +- graus no giro final */
+
 /* Prende t em 0..1. */
 static inline float anima_prender(float t) { return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t); }
 

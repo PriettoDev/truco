@@ -148,13 +148,13 @@ int main(void) {
 
     /* Distribuicao (o quadro acima ja passou a INICIO_MAO): cartas voando,
        leques quase cheios, a vira girando no ar e a vira pousada. */
-    passar(0.45f, LONGE);
+    passar(0.60f, LONGE);
     capturar("14_dist_voando", LONGE);
-    passar(0.80f, LONGE);
+    passar(1.60f, LONGE);
     capturar("15_dist_leques", LONGE);
-    passar(0.55f, LONGE);
+    passar(1.65f, LONGE);
     capturar("16_dist_vira_girando", LONGE);
-    passar(0.27f, LONGE);
+    passar(0.36f, LONGE);
     capturar("17_dist_vira_pousou", LONGE);
     abrir();   /* primeira vez da mao */
     passar(0.22f, LONGE);

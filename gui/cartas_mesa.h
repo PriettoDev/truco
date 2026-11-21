@@ -79,15 +79,15 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro);
 /* Areas e contornos na tela (conferencia de sobreposicao). Os contornos
    sao os 4 cantos projetados: quadrilateros convexos, mais justos que um
    retangulo para cartas giradas. */
-Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro);
+Rectangle cartas_mesa_area_leque(int assento, int quantidade, unsigned semente, float giro);
 /* Contorno de cada carta do leque (devolve quantas): mais justo que o
    retangulo, que tem cantos vazios onde as cartas abertas nao chegam. */
-int cartas_mesa_contornos_leque(int assento, int quantidade, float giro, Vector2 saida[3][4]);
+int cartas_mesa_contornos_leque(int assento, int quantidade, unsigned semente, float giro, Vector2 saida[3][4]);
 void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 saida[4]);
 /* Poses no mundo (centro e giro, como CartaSolta) dos lugares fixos: a
    carta indice de um leque de qtd (com lequeCheio, use qtd 3), a camada de
    cima de um monte com 'camadas' camadas e a vira. */
-void cartas_mesa_pose_leque(int assento, int indice, int qtd, Vector3 *centro, float *graus);
+void cartas_mesa_pose_leque(int assento, int indice, int qtd, unsigned semente, Vector3 *centro, float *graus);
 void cartas_mesa_pose_monte(int abre, unsigned semente, int camadas, Vector3 *centro, float *graus);
 void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus);
 
@@ -109,7 +109,7 @@ void cartas_mesa_voo_desenhar(float u, float giro);
 
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);
-int cartas_mesa_leque_no_mundo(int assento, int quantidade, Vector3 saida[3][4]);
+int cartas_mesa_leque_no_mundo(int assento, int quantidade, unsigned semente, Vector3 saida[3][4]);
 void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida[4]);
 void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]);
 Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente);
