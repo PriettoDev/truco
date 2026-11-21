@@ -130,47 +130,6 @@ void desenho_carta_face_girada(Carta carta, Vector2 centro, float largura, float
     rlPopMatrix();
 }
 
-/* Carta em voo: onde esta agora e para onde vai (na tela). PROVISORIO: o
-   voo em arco, com antecipacao e sombra, vem no commit do voo. */
-static struct {
-    int ativo;
-    Carta carta;
-    Vector2 centro, centroAlvo;
-    float largura, larguraAlvo;
-    float graus, grausAlvo;
-} voo;
-
-static Rectangle area_na_mao(int i, int quantidade);
-
-void desenho_voo_iniciar(Carta carta, int posicaoNaMao, int quantidadeNaMao,
-                         Vector2 destino, float larguraDestino, float grausDestino) {
-    Rectangle origem = area_na_mao(posicaoNaMao, quantidadeNaMao);
-
-    /* Sai de onde a carta estava desenhada (com a elevacao do mouse), para
-       nao dar salto no primeiro quadro. */
-    voo.ativo = 1;
-    voo.carta = carta;
-    voo.centro = (Vector2){ origem.x + origem.width * 0.5f, origem.y + origem.height * 0.5f };
-    voo.largura = origem.width;
-    voo.graus = 0.0f;
-    voo.centroAlvo = destino;
-    voo.larguraAlvo = larguraDestino;
-    voo.grausAlvo = grausDestino;
-}
-
-void desenho_voo_atualizar(float dt) {
-    float passo = 1.0f - expf(-DESENHO_VOO_SUAVIDADE * dt);
-    if (!voo.ativo) return;
-    voo.centro.x += (voo.centroAlvo.x - voo.centro.x) * passo;
-    voo.centro.y += (voo.centroAlvo.y - voo.centro.y) * passo;
-    voo.largura += (voo.larguraAlvo - voo.largura) * passo;
-    voo.graus += (voo.grausAlvo - voo.graus) * passo;
-}
-
-void desenho_voo(void) {
-    if (voo.ativo) desenho_carta_face_girada(voo.carta, voo.centro, voo.largura, voo.graus);
-}
-
 static float centro_x_na_mao(int i, int quantidade) {
     /* Centraliza qualquer quantidade (3, 2 ou 1 carta) no meio da tela. */
     return 960.0f + ((float)i - (quantidade - 1) * 0.5f) * DESENHO_MAO_ESPACO;
@@ -187,6 +146,11 @@ static Rectangle area_na_mao(int i, int quantidade) {
     return (Rectangle){ x_atual_na_mao(i, quantidade) - DESENHO_MAO_LARGURA_CARTA * 0.5f,
                         DESENHO_MAO_TOPO - elevacao[i],
                         DESENHO_MAO_LARGURA_CARTA, altura };
+}
+
+Rectangle desenho_mao_area_carta(int posicao, int quantidade) {
+    if (quantidade > MAX_CARTAS_MAO) quantidade = MAX_CARTAS_MAO;
+    return area_na_mao(posicao, quantidade);
 }
 
 void desenho_mao_atualizar(int quantidade, Vector2 mouse, float dt) {

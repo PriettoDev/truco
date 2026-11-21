@@ -489,6 +489,81 @@ static Quad quad_jogada(int assento, float pouso) {
     return quad_jogada_ex(assento, pouso, -1.0f);
 }
 
+/* ---------------------------------------------------------- voo da carta */
+
+/* A carta no espaco: centro, eixos da largura (X) e do topo da face (T,
+   do pe para a cabeca da carta) e meias medidas. A face fica do lado de
+   X x T. */
+static struct {
+    Carta carta;
+    Vector3 c0, c1, x0, x1, t0, t1;
+    float l0, l1, a0, a1;   /* meia largura e meia altura, no comeco e no fim */
+} voo;
+
+/* Profundidade em que a carta da mao e posta em 3D: perto do olho, acima
+   do tampo em todo o caminho. Qualquer valor da a mesma imagem no comeco
+   (a carta de frente para a camera projeta um retangulo). */
+#define VOO_PROFUNDIDADE 0.55f
+
+void cartas_mesa_voo_iniciar(Carta carta, Rectangle naMao, float giro, int assento, float pouso) {
+    Vector3 olho, frente, direita, cima;
+    float k = layout_mundo_por_pixel(VOO_PROFUNDIDADE);
+    Quad fim = quad_jogada(assento, pouso);
+
+    layout_eixos_da_camera(giro, &olho, &frente, &direita, &cima);
+    voo.carta = carta;
+    /* comeco: em pe, de frente para a camera, no retangulo da mao */
+    voo.c0 = layout_desprojetar((Vector2){ naMao.x + naMao.width * 0.5f, naMao.y + naMao.height * 0.5f },
+                                VOO_PROFUNDIDADE, giro);
+    voo.x0 = direita;
+    voo.t0 = cima;
+    voo.l0 = naMao.width * 0.5f * k;
+    voo.a0 = naMao.height * 0.5f * k;
+    /* fim: a carta pousada, tirada dos cantos (c0 e c1 = borda do topo) */
+    voo.c1 = Vector3Scale(Vector3Add(Vector3Add(fim.c[0], fim.c[1]), Vector3Add(fim.c[2], fim.c[3])), 0.25f);
+    voo.x1 = Vector3Normalize(Vector3Subtract(fim.c[1], fim.c[0]));
+    voo.t1 = Vector3Normalize(Vector3Subtract(fim.c[0], fim.c[3]));
+    voo.l1 = Vector3Distance(fim.c[0], fim.c[1]) * 0.5f;
+    voo.a1 = Vector3Distance(fim.c[0], fim.c[3]) * 0.5f;
+}
+
+void cartas_mesa_voo_cantos(float u, Vector3 saida[4]) {
+    float anda = anima_freia(u);   /* sai rapido, chega freando */
+    float deita = anima_suave(anima_trecho(u, ANIMA_VOO_DEITA_INICIO, 1.0f - ANIMA_VOO_DEITA_INICIO));
+    Vector3 x = Vector3Normalize(Vector3Lerp(voo.x0, voo.x1, deita));
+    Vector3 t = Vector3Normalize(Vector3Lerp(voo.t0, voo.t1, deita));
+    Vector3 c = Vector3Lerp(voo.c0, voo.c1, anda);
+    float l = anima_mistura(voo.l0, voo.l1, anda), a = anima_mistura(voo.a0, voo.a1, anda);
+    /* Os dois eixos de novo em angulo reto (a mistura entorta um pouco). */
+    t = Vector3Normalize(Vector3Subtract(t, Vector3Scale(x, Vector3DotProduct(x, t))));
+    c.y += ANIMA_VOO_ARCO * sinf(PI * anima_prender(u));
+    /* Enquanto ainda esta inclinada, o pe da carta nao entra no tampo: o
+       centro fica pelo menos na altura do pe (no fim, t e horizontal e isto
+       nao muda nada: a pose final e a exata). */
+    c.y = fmaxf(c.y, fabsf(t.y) * a + JOGADA_ALTURA);
+    if (u >= 1.0f) c = voo.c1;
+    {
+        Vector3 lx = Vector3Scale(x, l), at = Vector3Scale(t, a);
+        saida[0] = Vector3Add(Vector3Subtract(c, lx), at);
+        saida[1] = Vector3Add(Vector3Add(c, lx), at);
+        saida[2] = Vector3Subtract(Vector3Add(c, lx), at);
+        saida[3] = Vector3Subtract(Vector3Subtract(c, lx), at);
+    }
+}
+
+void cartas_mesa_voo_desenhar(float u, float giro) {
+    Quad q, chao;
+    cartas_mesa_voo_cantos(u, q.c);
+    chao = q;
+    for (int i = 0; i < 4; i++) chao.c[i].y = 0.0f;
+    rlDisableBackfaceCulling();
+    /* a sombra aparece conforme a carta chega perto do tampo */
+    sombra_de_contato(&chao, 0.26f * anima_suave(anima_trecho(u, 0.4f, 0.6f)), giro);
+    desenhar_quad(celula_da_carta(voo.carta), &q, giro, WHITE);
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
+}
+
 float cartas_mesa_pouso_padrao(Carta carta, int assento) {
     /* -7 a +7 graus, sempre o mesmo para a mesma carta no mesmo lugar */
     int h = (int)carta.naipe * 7 + (int)carta.valor * 13 + assento * 29;
@@ -513,18 +588,6 @@ int cartas_mesa_leque_no_mundo(int assento, int quantidade, Vector3 saida[3][4])
     for (int k = 0; k < n; k++)
         for (int i = 0; i < 4; i++) saida[k][i] = cartas[k].c[i];
     return n;
-}
-
-void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, float *largura, float *graus) {
-    Quad q = quad_jogada(assento, pouso);
-    Vector2 p[4];
-    contorno_de(&q, giro, p);
-    *centro = layout_projetar(bilinear(&q, 0.5f, 0.5f), giro, NULL);
-    /* Largura aparente: media dos lados de cima e de baixo; angulo do lado
-       de cima, para o voo chegar ja alinhado. */
-    *largura = (Vector2Length((Vector2){ p[1].x - p[0].x, p[1].y - p[0].y }) +
-                Vector2Length((Vector2){ p[2].x - p[3].x, p[2].y - p[3].y })) * 0.5f;
-    *graus = atan2f(p[1].y - p[0].y, p[1].x - p[0].x) * RAD2DEG;
 }
 
 /* Anel de luz que se abre no tampo a partir do ponto de pouso e some:

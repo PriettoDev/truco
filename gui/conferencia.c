@@ -1,5 +1,7 @@
 #include <math.h>   /* fminf, fmaxf */
 
+#include <stddef.h>   /* NULL */
+
 #include "conferencia.h"
 #include "tela.h"
 #include "desenho_cartas.h"
@@ -8,6 +10,7 @@
 #include "hud.h"
 #include "telas_partida.h"
 #include "objetos_mesa.h"
+#include "raymath.h"   /* Vector2Distance (depois do raylib.h) */
 
 typedef struct {
     Rectangle area;
@@ -326,6 +329,42 @@ static int conferir_objetos(void) {
     return achou;
 }
 
+/* O voo da carta jogada e uma carta so: no primeiro quadro os 4 cantos
+   caem no retangulo da carta na mao e, no ultimo, nos cantos da carta
+   pousada (no maximo 1 px de diferenca), em cada assento, em cada
+   posicao da mao e nos pousos dos extremos e do meio. */
+static int conferir_voo(void) {
+    const float pousos[3] = { -JOGADA_POUSO_MAX, 0.0f, JOGADA_POUSO_MAX };
+    const Carta carta = { COPAS, AS };
+    float pior = 0.0f;
+    int achou = 0;
+    for (int s = 0; s < 4; s++) {
+        float giro = layout_angulo_do_assento(s);
+        for (int pos = 0; pos < 3; pos++) {
+            Rectangle r = desenho_mao_area_carta(pos, 3);
+            Vector2 naMao[4] = { { r.x, r.y }, { r.x + r.width, r.y }, { r.x + r.width, r.y + r.height },
+                                 { r.x, r.y + r.height } };
+            for (int k = 0; k < 3; k++) {
+                Vector3 c[4];
+                Vector2 pousada[4];
+                cartas_mesa_voo_iniciar(carta, r, giro, s, pousos[k]);
+                cartas_mesa_contorno_jogada(s, pousos[k], giro, pousada);
+                cartas_mesa_voo_cantos(0.0f, c);
+                for (int i = 0; i < 4; i++) pior = fmaxf(pior, Vector2Distance(layout_projetar(c[i], giro, NULL), naMao[i]));
+                cartas_mesa_voo_cantos(1.0f, c);
+                for (int i = 0; i < 4; i++) pior = fmaxf(pior, Vector2Distance(layout_projetar(c[i], giro, NULL), pousada[i]));
+            }
+        }
+    }
+    if (pior > 1.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: o voo da carta salta %.2f px no comeco ou no fim (maximo 1 px)", pior);
+        achou++;
+    } else {
+        TraceLog(LOG_INFO, "CONFERENCIA: voo da carta: maior diferenca no comeco/fim %.3f px", pior);
+    }
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -363,6 +402,7 @@ int conferir_posicoes(void) {
         achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
     achou += conferir_centro();
     achou += conferir_objetos();
+    achou += conferir_voo();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

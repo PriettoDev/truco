@@ -135,6 +135,17 @@ Vector3 layout_local_para_mundo(float angulo, Vector3 local);
    serve para ordenar do fundo para a frente. */
 Vector2 layout_projetar(Vector3 ponto, float giro, float *profundidade);
 
+/* Eixos da camera girada: olho, direcao do olhar, direita e cima (os
+   mesmos da projecao acima). */
+void layout_eixos_da_camera(float giro, Vector3 *olho, Vector3 *frente, Vector3 *direita, Vector3 *cima);
+
+/* O contrario da projecao: o ponto do mundo a 'profundidade' do olho (na
+   direcao do olhar) que cai no ponto 'tela'. E um metro de mundo por
+   pixel nessa profundidade: layout_mundo_por_pixel. Servem para por em 3D
+   uma carta que esta desenhada na tela (a da mao, no comeco do voo). */
+Vector3 layout_desprojetar(Vector2 tela, float profundidade, float giro);
+float layout_mundo_por_pixel(float profundidade);
+
 /* Quantos pixels da tela mede 1 unidade do mundo naquele ponto (aprox.). */
 float layout_escala_em(Vector3 ponto, float giro);
 

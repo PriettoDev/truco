@@ -18,6 +18,7 @@
 #include "raylib.h"
 #include "carta.h"
 #include "desenho_cartas.h"   /* RealceCarta */
+#include "anima.h"
 
 /* Uma carta jogada, como a tela precisa: de quem e e como pousou. */
 typedef struct {
@@ -75,10 +76,6 @@ void cartas_mesa_encerrar(void);
    giro = angulo da camera. */
 void cartas_mesa_desenhar(const MesaTela *m, float giro);
 
-/* Onde a carta jogada por um assento pousa, na tela: centro, largura
-   aparente e angulo (graus) do lado de cima. Fim do voo. */
-void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, float *largura, float *graus);
-
 /* Areas e contornos na tela (conferencia de sobreposicao). Os contornos
    sao os 4 cantos projetados: quadrilateros convexos, mais justos que um
    retangulo para cartas giradas. */
@@ -97,6 +94,18 @@ void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus);
 /* Camadas do monte com tantas cartas (MONTE_CAMADAS com as 27 que sobram
    depois de dar as cartas e a vira; ate MONTE_CAMADAS_MAX com 40). */
 int cartas_mesa_camadas_do_monte(int cartas);
+
+/* VOO DA CARTA JOGADA: um objeto so, da mao ate a mesa. Comeca em pe, de
+   frente para a camera, exatamente onde a carta estava desenhada na mao
+   (naMao, na tela); termina EXATAMENTE na pose da carta pousada (deitada
+   no lugar do assento, com o giro do pouso). No caminho, posicao,
+   inclinacao, giro e tamanho mudam juntos e cada quadro e projetado pela
+   camera: sai rapido e chega freando, em arco baixo, comeca a deitar em
+   ANIMA_VOO_DEITA_INICIO do caminho e acaba de deitar ao tocar a mesa. */
+void cartas_mesa_voo_iniciar(Carta carta, Rectangle naMao, float giro, int assento, float pouso);
+/* u = fracao do voo (0 a 1). Os 4 cantos no mundo, na ordem dos da mesa. */
+void cartas_mesa_voo_cantos(float u, Vector3 saida[4]);
+void cartas_mesa_voo_desenhar(float u, float giro);
 
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);

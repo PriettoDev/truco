@@ -270,16 +270,17 @@ static int jogar_partida(PartidaGui *p, int numero) {
         }
         case PARTIDA_CARTA_VOANDO: {
             int completa = (p->qtdNaMesa % 4) == 0;
-            esperar(p, 0.2f);
-            CONFERE(p->estado == PARTIDA_CARTA_VOANDO, "voo acabou antes de 0,35 s");
-            esperar(p, 0.2f);
+            esperar(p, PARTIDA_TEMPO_VOO - 0.05f);
+            CONFERE(p->estado == PARTIDA_CARTA_VOANDO, "voo acabou antes de %.2f s", PARTIDA_TEMPO_VOO);
+            esperar(p, 0.06f);
             CONFERE(p->estado == PARTIDA_POUSO, "depois do voo deveria vir a pausa do pouso (estado %d)",
                     (int)p->estado);
             /* Na pausa nada muda: a mesa continua com as mesmas cartas e
-               a apuracao so vem depois de 1,0 s. */
-            esperar(p, 0.6f);
-            CONFERE(p->estado == PARTIDA_POUSO, "pausa do pouso acabou antes de 1,0 s");
-            esperar(p, 0.5f);
+               a apuracao so vem depois da pausa inteira, contada a partir
+               de quando a carta parou. */
+            esperar(p, PARTIDA_TEMPO_POUSO - 0.05f);
+            CONFERE(p->estado == PARTIDA_POUSO, "pausa do pouso acabou antes de %.2f s", PARTIDA_TEMPO_POUSO);
+            esperar(p, 0.06f);
             CONFERE(p->estado == (completa ? PARTIDA_APURANDO : PARTIDA_COBERTURA),
                     "depois da pausa veio o estado %d", (int)p->estado);
             if (p->estado == PARTIDA_APURANDO) conferir_apuracao(p);

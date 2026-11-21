@@ -9,6 +9,18 @@
  */
 #include <math.h>
 
+/* ------------------------------------------------------------------
+ * TEMPOS (segundos), todos aqui para calibrar sem cacar numero no codigo.
+ * A partida (partida_gui.h) usa os de ritmo; a tela, os outros. Nada aqui
+ * muda regra.
+ * ------------------------------------------------------------------ */
+
+/* Carta jogada: um objeto so, da mao ate a mesa (cartas_mesa_voo_*). */
+#define ANIMA_VOO_CARTA          0.50f   /* duracao do voo (estado CARTA_VOANDO) */
+#define ANIMA_VOO_DEITA_INICIO   0.30f   /* fracao do caminho em que comeca a deitar */
+#define ANIMA_VOO_ARCO           0.035f  /* altura do arco (mundo) */
+#define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
+
 /* Prende t em 0..1. */
 static inline float anima_prender(float t) { return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t); }
 

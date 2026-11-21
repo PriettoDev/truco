@@ -28,9 +28,6 @@
 #define DESENHO_MAO_ELEVACAO       36.0f   /* quanto a carta sobe com o mouse */
 #define DESENHO_MAO_SUAVIDADE      14.0f   /* maior = chega mais rapido */
 
-/* Voo da carta da mao ate a mesa. Aproximacao exponencial pelo tempo, igual
-   a da mao. PROVISORIO ate o commit do voo em arco. */
-#define DESENHO_VOO_SUAVIDADE 12.0f
 
 /* Lado da mesa em relacao a quem esta vendo: (assento - assentoVisto + 4) % 4. */
 typedef enum { LADO_EU, LADO_DIREITA, LADO_FRENTE, LADO_ESQUERDA } LadoDaMesa;
@@ -51,13 +48,9 @@ void desenho_carta_verso(Rectangle area);
 /* Face girada em torno do centro (graus no sentido horario, como na raylib). */
 void desenho_carta_face_girada(Carta carta, Vector2 centro, float largura, float graus);
 
-/* Voo: comeca no lugar exato da carta na mao (levantada ou nao) e vai ate
-   o ponto da tela onde ela pousa na mesa (cartas_mesa_destino). So desenha;
-   quem decide quanto dura e a partida. */
-void desenho_voo_iniciar(Carta carta, int posicaoNaMao, int quantidadeNaMao,
-                         Vector2 destino, float larguraDestino, float grausDestino);
-void desenho_voo_atualizar(float dt);
-void desenho_voo(void);
+/* Onde a carta i da mao esta desenhada agora (levantada ou nao): o voo
+   (cartas_mesa_voo_iniciar) comeca exatamente ai. */
+Rectangle desenho_mao_area_carta(int posicao, int quantidade);
 
 /* Mao do jogador: atualizar uma vez por quadro (anima a carta sob o mouse)
    e depois desenhar. mouse em coordenadas logicas, dt em segundos. */

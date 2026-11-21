@@ -93,19 +93,42 @@ static void abrir(void) {
 }
 
 /* Joga a carta da posicao pos (com a trava da vez) e passa o voo. */
-static void jogar(int pos) {
+/* Como jogar(), mas para no meio do voo para capturar (fracoes do voo). */
+static void jogar_capturando(int pos) {
     const CartaNaMesa *jogada;
-    float giro, largura, graus;
-    Vector2 destino;
     int qtd;
+    Rectangle naMao;
+    const float fracoes[3] = { 0.3f, 0.6f, 0.9f };
+    float feito = 0.0f;
     passar(PARTIDA_TEMPO_TRAVA + 0.05f, LONGE);
     qtd = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
+    naMao = desenho_mao_area_carta(pos, qtd);
+    partida_jogar_carta(&partida, pos);
+    jogada = &partida.naMesa[partida.qtdNaMesa - 1];
+    cartas_mesa_voo_iniciar(jogada->carta, naMao, layout_angulo_do_assento(jogada->assento), jogada->assento,
+                            cartas_mesa_pouso_padrao(jogada->carta, jogada->assento));
+    desenho_mao_retirar(pos, qtd);
+    for (int i = 0; i < 3; i++) {
+        passar(fracoes[i] * PARTIDA_TEMPO_VOO - feito - 1.0f / 60.0f, LONGE);
+        char nome[32];   /* TextFormat reaproveita a memoria: o nome se perderia */
+        snprintf(nome, sizeof nome, "%d_voo_%02d", 18 + i, (int)(fracoes[i] * 100));
+        capturar(nome, LONGE);
+        feito = fracoes[i] * PARTIDA_TEMPO_VOO;
+    }
+    passar(PARTIDA_TEMPO_VOO - feito + 0.02f, LONGE);
+}
+
+static void jogar(int pos) {
+    const CartaNaMesa *jogada;
+    int qtd;
+    Rectangle naMao;
+    passar(PARTIDA_TEMPO_TRAVA + 0.05f, LONGE);
+    qtd = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
+    naMao = desenho_mao_area_carta(pos, qtd);
     if (!partida_jogar_carta(&partida, pos)) TraceLog(LOG_WARNING, "CAPTURA: jogada recusada");
     jogada = &partida.naMesa[partida.qtdNaMesa - 1];
-    giro = layout_angulo_do_assento(jogada->assento);
-    cartas_mesa_destino(jogada->assento, cartas_mesa_pouso_padrao(jogada->carta, jogada->assento), giro,
-                        &destino, &largura, &graus);
-    desenho_voo_iniciar(jogada->carta, pos, qtd, destino, largura, graus);
+    cartas_mesa_voo_iniciar(jogada->carta, naMao, layout_angulo_do_assento(jogada->assento), jogada->assento,
+                            cartas_mesa_pouso_padrao(jogada->carta, jogada->assento));
     desenho_mao_retirar(pos, qtd);
     passar(PARTIDA_TEMPO_VOO + 0.02f, LONGE);
 }
@@ -145,7 +168,7 @@ int main(void) {
         capturar("2_vez_mao_inteira", m);
     }
 
-    jogar(0);
+    jogar_capturando(0);
     /* A troca de jogador: mao virando no fim do pouso, cobertura entrando,
        meio do giro, camera chegando e a mao nova subindo depois do clique. */
     passar(PARTIDA_TEMPO_POUSO - 0.17f, LONGE);

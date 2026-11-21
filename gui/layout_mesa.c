@@ -46,6 +46,29 @@ Vector2 layout_projetar(Vector3 ponto, float giro, float *profundidade) {
                       (1.0f - q.y / q.w) * 0.5f * TELA_ALTURA };
 }
 
+void layout_eixos_da_camera(float giro, Vector3 *olho, Vector3 *frente, Vector3 *direita, Vector3 *cima) {
+    float inc = CAMERA_INCLINACAO * DEG2RAD;
+    *olho = layout_local_para_mundo(giro, (Vector3){ 0.0f, CAMERA_ALTURA, CAMERA_DISTANCIA });
+    *frente = layout_local_para_mundo(giro, (Vector3){ 0.0f, -sinf(inc), -cosf(inc) });
+    /* como a MatrixLookAt da raylib: direita = frente x cima do mundo */
+    *direita = Vector3Normalize(Vector3CrossProduct(*frente, (Vector3){ 0.0f, 1.0f, 0.0f }));
+    *cima = Vector3CrossProduct(*direita, *frente);
+}
+
+float layout_mundo_por_pixel(float profundidade) {
+    return 2.0f * profundidade * tanf(CAMERA_FOV * DEG2RAD * 0.5f) / TELA_ALTURA;
+}
+
+Vector3 layout_desprojetar(Vector2 tela, float profundidade, float giro) {
+    Vector3 olho, frente, direita, cima;
+    float k = layout_mundo_por_pixel(profundidade);
+    layout_eixos_da_camera(giro, &olho, &frente, &direita, &cima);
+    /* a partir do centro da tela: x para a direita, y para cima */
+    return Vector3Add(Vector3Add(Vector3Add(olho, Vector3Scale(frente, profundidade)),
+                                 Vector3Scale(direita, (tela.x - TELA_LARGURA * 0.5f) * k)),
+                      Vector3Scale(cima, (TELA_ALTURA * 0.5f - tela.y) * k));
+}
+
 float layout_escala_em(Vector3 ponto, float giro) {
     /* Distancia na tela entre o ponto e outro 1 cm ao lado, na horizontal da
        camera: basta para dimensionar cracha, sombra e halo. */

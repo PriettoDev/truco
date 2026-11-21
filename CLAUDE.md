@@ -87,6 +87,15 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   na tela (20 px de margem embaixo). O alto ao centro é do jogador da
   frente: placar no canto superior esquerdo, cartas mais fortes no superior
   direito, botões embaixo à direita.
+- Voo da carta jogada (cartas_mesa_voo_*): UM objeto só, da mão até a
+  mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
+  carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
+  carta pousada (a conferência mede no máximo 1 px nos 4 cantos, no começo
+  e no fim). Posição, inclinação, giro e tamanho mudam juntos, projetados
+  pela câmera a cada quadro: sai rápido e chega freando, arco baixo,
+  começa a deitar em 30% do caminho e acaba de deitar ao tocar a mesa, sem
+  quique. 0,50 s (ANIMA_VOO_CARTA). Todos os tempos de animação ficam em
+  gui/anima.h.
 - Ritmo depois de jogar: o voo vai até o pouso; a carta dá uma batidinha
   (achata e volta) e um anel de luz se abre no tampo; depois o estado
   PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de

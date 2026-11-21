@@ -12,16 +12,17 @@
 #include "mesa.h"
 #include "baralho.h"
 #include "mao.h"
+#include "anima.h"   /* os tempos de ritmo ficam la, com os da tela */
 
 /* Tempos em segundos. O voo e a apuracao sao do estado, e nao so da
    animacao, porque ate eles acabarem nenhum clique pode ser aceito. */
-#define PARTIDA_TEMPO_VOO      0.35f
+#define PARTIDA_TEMPO_VOO      ANIMA_VOO_CARTA
 #define PARTIDA_TEMPO_APURACAO 1.5f
 #define PARTIDA_TEMPO_TRAVA    0.3f   /* clique duplo nao atravessa a tela */
 #define PARTIDA_TEMPO_ANUNCIO  1.2f   /* "TRUCO!" na tela antes da resposta */
 /* Depois do pouso, a mesa fica a mostra por um tempo antes da proxima tela
    (ou da apuracao): todos veem a carta assentar. E ritmo, nao regra. */
-#define PARTIDA_TEMPO_POUSO    1.0f
+#define PARTIDA_TEMPO_POUSO    ANIMA_POUSO
 /* Troca de jogador: a camera gira em volta da mesa ate o assento de quem
    vai jogar, com duracao proporcional ao angulo (o menor caminho: 90 ou
    180 graus). A trava do clique das duas coberturas acompanha o giro: o

@@ -100,14 +100,12 @@ static void tratar_entrada(float dt) {
             partida_pedir_truco(&partida);
         } else if (clique && sob >= 0 && partida_jogar_carta(&partida, sob)) {
             /* O voo parte do lugar da carta na mao ANTES de ela sair (qtd
-               e sob ainda sao de antes da jogada). */
-            /* O voo termina exatamente onde a mesa vai desenhar a carta. */
+               e sob ainda sao de antes da jogada) e termina na pose exata da
+               carta pousada: um objeto so (cartas_mesa_voo_*). */
             const CartaNaMesa *jogada = &partida.naMesa[partida.qtdNaMesa - 1];
-            float giro = layout_angulo_do_assento(jogada->assento), largura, graus;
-            Vector2 destino;
-            cartas_mesa_destino(jogada->assento, cartas_mesa_pouso_padrao(jogada->carta, jogada->assento), giro,
-                                &destino, &largura, &graus);
-            desenho_voo_iniciar(jogada->carta, sob, qtd, destino, largura, graus);
+            cartas_mesa_voo_iniciar(jogada->carta, desenho_mao_area_carta(sob, qtd),
+                                    layout_angulo_do_assento(jogada->assento), jogada->assento,
+                                    cartas_mesa_pouso_padrao(jogada->carta, jogada->assento));
             desenho_mao_retirar(sob, qtd);
         }
         break;
@@ -434,7 +432,7 @@ static void desenhar_mesa(void) {
        telas todos olham, entao a mao aparece como versos. */
     desenhar_mao_da_vez(visto, visivel);
 
-    if (voando) desenho_voo();           /* (e) sai de dentro da mao, por cima dela */
+    if (voando) cartas_mesa_voo_desenhar(partida.tempoNoEstado / PARTIDA_TEMPO_VOO, giroCamera);   /* (e) por cima da mao */
     hud_desenhar(&hud, visto);           /* (f) */
 }
 
@@ -508,7 +506,6 @@ static void atualizar_tela(int estadoAntes, float dt, Vector2 mouse) {
        levantada. */
     qtdVez = partida.mesa.jogadores[partida.assentoDaVez].qtdCartas;
     desenho_mao_atualizar(partida.estado == PARTIDA_VEZ_DO_JOGADOR ? qtdVez : 0, mouse, dt);
-    desenho_voo_atualizar(dt);
     /* A mao na tela e sempre a de quem a camera mostra (de frente ou em
        versos): as que sobraram deslizam durante o voo. */
     desenho_mao_deslizar(partida.mesa.jogadores[partida_assento_visto(&partida)].qtdCartas, dt);
