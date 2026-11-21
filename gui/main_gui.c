@@ -492,7 +492,8 @@ static void atualizar_tela(int estadoAntes, float dt, Vector2 mouse) {
 
 /* Um quadro inteiro. Com borrao, a cena vai antes para a textura do
    borrao (a raylib nao aninha texturas de desenho) e, na tela, a nitida e
-   a borrada se misturam enquanto ele entra ou sai. */
+   a borrada se misturam enquanto ele entra ou sai: e uma FUSAO (a borrada
+   inteira por cima da nitida, com alfa), nunca um borrao mais fraco. */
 static void desenhar_quadro(void) {
     float borrado = alfa_do_borrao();
     if (borrado > 0.0f) {
