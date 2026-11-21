@@ -47,4 +47,8 @@ void objetos_mesa_desenhar_referencia(int i, Rectangle destino, float elevacao);
 Rectangle objetos_mesa_area(int i, float giro);
 const char *objetos_mesa_nome(int i);
 
+/* Onde o objeto i encosta no tampo e o raio dele (unidades do mundo): o
+   lugar dele no molde do gabarito. */
+void objetos_mesa_pegada(int i, Vector3 *centro, float *raio);
+
 #endif

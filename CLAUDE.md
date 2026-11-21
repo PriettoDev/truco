@@ -166,6 +166,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - Fora do escopo: online, chat, emotes, bots, carta escondida, cronômetro,
   mão de onze.
 
+## Gabarito da arte
+- make -C gui gabarito (gui/ferramentas/gabarito.c) gera assets/gabarito/
+  com a mesma geometria do jogo: tampo_molde.png (tampo visto de cima, com
+  zona, leques, objetos e áreas livres), mesa_assentoN.png e
+  mesa_assentoN_cartas.png (perspectiva de cada assento, sem HUD) e
+  objeto_*.png (cada objeto a 29° de elevação, 1024 px de altura, fundo
+  transparente). Explicação em assets/gabarito/LEIAME.md; a lista de
+  imagens do jogo e as regras da arte em assets/LEIAME.md. Mudou câmera,
+  slot ou objeto: gerar de novo.
+
 ## Testes
 - Todo teste que valer a pena manter fica em gui/testes/, nunca só no
   scratchpad (que já foi apagado uma vez). O scratchpad serve só para

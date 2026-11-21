@@ -2,48 +2,49 @@
 
 O jogo procura cada arquivo pelo nome exato abaixo e o terminal avisa
 quando um falta. Basta salvar o arquivo com o nome certo para ele aparecer
-no jogo.
+no jogo. Todas as imagens são opcionais: sem o arquivo, o jogo desenha um
+substituto em código. Os nomes ficam também em `gui/tema.h`. Referências
+para pintar (molde do tampo, mesa em perspectiva, objetos a 29°) estão em
+`gabarito/` (veja o LEIAME de lá).
 
-Regras: PNG com transparência; no máximo 4096 px de lado (acima disso o
-arquivo é recusado e o terminal avisa).
+## Regras para toda arte
+- PNG; no máximo 4096 px de lado (acima disso o arquivo é recusado e o
+  terminal avisa).
+- Nada de cigarro em nenhuma imagem (nem cinzeiro, bituca ou fumaça).
+- Sem marca e sem texto em objetos e no tampo.
+- O TAMPO gira com a câmera quando a vez passa: nada de sombra direcional,
+  luz de um lado só ou perspectiva pintada.
+- OBJETOS: sem sombra (o jogo desenha a sombra no tampo), sem marca, sem
+  texto, vistos do ângulo de referência de 29° acima do horizonte, com luz
+  de cima e da frente.
+- O AMBIENTE fica parado: escuro, para a mesa se destacar, e simétrico em
+  volta do centro da mesa na tela (x 960, y 505).
 
-Todas as imagens são opcionais: sem o arquivo, o jogo desenha um substituto
-em código (mesa de madeira, retrato com a inicial, verso desenhado, letreiro
-em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
+## Lista completa
+| Arquivo | Tamanho | Fundo | O que é |
+|---|---|---|---|
+| `fundo/tampo_mesa.png` | 2048 x 2048 (aceita até 4096, sempre quadrada) | transparente fora do disco | O tampo VISTO DE CIMA, como um mapa: o disco ocupa o quadrado inteiro, o assento 0 fica embaixo e o 1 à direita. Pinte sobre `gabarito/tampo_molde.png`: zona central lisa (círculo de 42,5% do lado, 869 px em 2048), leques e objetos nos lugares marcados. Objetos CHATOS (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados aqui, fora da zona central: giram junto com a mesa. |
+| `fundo/ambiente.png` | 1920 x 1080 | opaco | O que fica em volta da mesa (chão, cantos do boteco), parado. A mesa é desenhada por cima. |
+| `objetos/copo.png` | 622 x 1024 | transparente | OPCIONAL. Copo americano com cerveja (6,5 x 9 cm). |
+| `objetos/petisqueira.png` | 1463 x 1024 | transparente | OPCIONAL. Tigela de amendoim (14 x 5 cm). |
+| `objetos/garrafa.png` | 278 x 1024 | transparente | OPCIONAL. Garrafa de 600 ml, rótulo liso (7,5 x 29 cm). |
+| `objetos/prato_limao.png` | 1782 x 1024 | transparente | OPCIONAL. Pratinho com gomos de limão (12 x 2 cm). |
+| `retratos/p1_neutro.png` … `p4_neutro.png` | 256 x 256 | transparente | Rosto de cada jogador, recortado em círculo. `pN` é o assento N-1 (p1 = assento 0). Aparece no placar, nos crachás, na tela de preparo e nos troféus. |
+| `ui/logo.png` | 1200 x 400 | transparente | Título na tela inicial. |
+| `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | Só o verso. As faces das cartas são desenhadas pelo jogo. |
+| `ui/grito_truco.png`, `grito_seis.png`, `grito_nove.png`, `grito_doze.png` | 1000 x 360 | transparente | Letreiro do pedido. |
 
-## fundo/
-| Arquivo | Tamanho | O que é |
-|---|---|---|
-| `tampo_mesa.png` | 2048 x 2048 (aceita até 4096 x 4096, sempre quadrada) | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 42,5% do lado no meio (869 px em 2048). Objetos CHATOS que ficam deitados no tampo (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados NESTA imagem, fora da zona central: giram junto com a mesa. Objetos de pé (copo, garrafa...) são feitos em código (`objetos/` é opcional). |
-| `ambiente.png` | 1920 x 1080 | O que fica em volta da mesa (chão, cantos do boteco), PARADO: não gira com a vez, então precisa ser simétrico em volta do centro da mesa (x 960, y 505) e escuro o bastante para a mesa se destacar. A mesa é desenhada por cima. |
-
-## objetos/ (OPCIONAL, nenhuma imagem obrigatória)
-Copo, petisqueira, garrafa e pratinho de limão ficam na mesa, presos ao
-tampo nas 4 diagonais. A versão final deles é feita EM CÓDIGO
+### Objetos (opcionais)
+Copo, petisqueira, garrafa e pratinho de limão são feitos EM CÓDIGO
 (`gui/objetos_mesa.c`): cada um é um sólido projetado pela câmera, visto do
-ângulo do próprio lugar e acompanhando o giro, com luz da lâmpada em cima
-do centro e sombra de contato. Uma imagem pintada não acompanha o giro, por
-isso nenhuma é pedida. Se um arquivo existir com estes nomes, o jogo o
-desenha num quadrilátero que segue o eixo do objeto na tela (base na borda
-de baixo, fundo transparente, sem sombra): `copo.png`, `petisqueira.png`, `garrafa.png`,
-`prato_limao.png`.
+ângulo do próprio lugar e acompanhando o giro. Uma imagem pintada não gira
+como o sólido, por isso nenhuma é pedida. Se um arquivo existir, o jogo o
+desenha num quadrilátero que segue o eixo do objeto na tela (inclina com a
+perspectiva). Pinte no tamanho e no ângulo de `gabarito/objeto_*.png`: a
+base na borda de baixo e o topo na de cima. Tamanho no jogo: real em cm
+(carta de 6,3 x 8,8 cm) vezes 0,60 (`OBJETOS_ESCALA`).
 
-Tamanho: real em cm (carta de 6,3 x 8,8 cm), vezes 0,60 para os quatro
-(`OBJETOS_ESCALA`), para serem um detalhe da mesa. Nenhuma arte do jogo
-mostra cigarro (nada de cinzeiro, bituca ou fumaça).
-
-## retratos/
-| Arquivo | Tamanho | O que é |
-|---|---|---|
-| `p1_neutro.png` … `p4_neutro.png` | 256 x 256 | Rosto de cada jogador, recortado em círculo com fundo transparente. O retrato é do ASSENTO: `pN` é o assento N-1 (p1 = assento 0). Aparece no placar, nos crachás, na tela de preparo e nos troféus. |
-
-## ui/
-| Arquivo | Tamanho | O que é |
-|---|---|---|
-| `logo.png` | 1200 x 400 | Título na tela inicial. |
-| `verso_carta.png` | 200 x 300 | Só o verso. As faces das cartas são desenhadas pelo jogo. |
-| `grito_truco.png`, `grito_seis.png`, `grito_nove.png`, `grito_doze.png` | 1000 x 360 | Letreiro do pedido, com fundo transparente. |
-
+## Fontes (ui/)
 - `fonte_titulo.ttf`, `fonte_texto.ttf`: precisam ter os acentos do
   português (á, ã, ç, ê, ó...) e — … “ ”.
 - `fonte_naipes.ttf`: precisa ter os símbolos ♦ ♠ ♥ ♣ e a seta → (usada

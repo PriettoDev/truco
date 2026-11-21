@@ -14,3 +14,10 @@ tempos; o que for gerado por eles (imagens, saídas) vai para o scratchpad.
 
 Regra do projeto (CLAUDE.md): para conferir a tela, só `TakeScreenshot` de
 dentro de um programa do jogo — nunca captura do sistema.
+
+## gabarito.c
+Gera `assets/gabarito/` (molde do tampo visto de cima, a mesa de cada
+assento e cada objeto a 29°) com a mesma geometria do jogo. As imagens são
+desenhadas em texturas do tamanho final e exportadas direto, sem captura de
+tela. Rodar: `make -C gui gabarito`. Explicação de cada arquivo em
+`assets/gabarito/LEIAME.md`.

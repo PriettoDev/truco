@@ -159,6 +159,11 @@ Rectangle objetos_mesa_area(int i, float giro) {
     return (Rectangle){ x0, y0, x1 - x0, y1 - y0 };
 }
 
+void objetos_mesa_pegada(int i, Vector3 *centro, float *raio) {
+    *centro = base_do_objeto(i);
+    *raio = 0.5f * slots[i].largura * CM;
+}
+
 const char *objetos_mesa_nome(int i) {
     return (i >= 0 && i < OBJETOS_QTD) ? nomes[i] : "?";
 }
@@ -196,7 +201,9 @@ static void vertice(Vector3 p, Color c, const Vista *v) {
    ate o proximo anel. */
 typedef struct { float y, r; Color c; } Anel;
 
-#define VOLTAS 40   /* segmentos em volta: a borda da elipse fica lisa */
+/* Segmentos em volta: 40 deixam a borda da elipse lisa no tamanho do jogo;
+   a vista de referencia (1024 px de altura) usa mais. */
+static int VOLTAS = 40;
 
 /* Faces do solido de revolucao do objeto i. dentro = 1 usa a normal para
    dentro (parede interna da tigela). So desenha as faces viradas para a
@@ -574,10 +581,12 @@ void objetos_mesa_desenhar_referencia(int i, Rectangle destino, float elevacao) 
     /* o ponto mais baixo encosta na borda de baixo; centrado na largura */
     v.origem = (Vector2){ destino.x + destino.width * 0.5f - v.k * (c.x + c.width * 0.5f),
                           destino.y + destino.height - v.k * (c.y + c.height) };
+    VOLTAS = 160;
     rlDisableBackfaceCulling();
     desenhar_forma(i, &v);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
+    VOLTAS = 40;
 }
 
 void objetos_mesa_desenhar_sombras(float giro) {

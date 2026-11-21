@@ -408,6 +408,21 @@ void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 s
     contorno_de(&q, giro, saida);
 }
 
+/* Os mesmos quadrilateros no mundo (o gabarito desenha o tampo visto de
+   cima com eles). */
+void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]) {
+    Quad q = quad_jogada(assento, pouso);
+    for (int i = 0; i < 4; i++) saida[i] = q.c[i];
+}
+
+int cartas_mesa_leque_no_mundo(int assento, int quantidade, Vector3 saida[3][4]) {
+    Quad cartas[3];
+    int n = quads_do_leque(assento, quantidade, cartas);
+    for (int k = 0; k < n; k++)
+        for (int i = 0; i < 4; i++) saida[k][i] = cartas[k].c[i];
+    return n;
+}
+
 void cartas_mesa_destino(int assento, float pouso, float giro, Vector2 *centro, float *largura, float *graus) {
     Quad q = quad_jogada(assento, pouso);
     Vector2 p[4];

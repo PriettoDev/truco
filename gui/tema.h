@@ -54,10 +54,10 @@
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
    de elevacao, base na borda de baixo, fundo transparente, 1024 px de
    altura (referencias em assets/gabarito/objeto_*.png). */
-#define TEMA_IMG_OBJ_COPO        "objetos/copo.png"
-#define TEMA_IMG_OBJ_PETISQUEIRA "objetos/petisqueira.png"
-#define TEMA_IMG_OBJ_GARRAFA     "objetos/garrafa.png"
-#define TEMA_IMG_OBJ_LIMAO       "objetos/prato_limao.png"
+#define TEMA_IMG_OBJ_COPO        "objetos/copo.png"         /*  622 x 1024 */
+#define TEMA_IMG_OBJ_PETISQUEIRA "objetos/petisqueira.png"  /* 1463 x 1024 */
+#define TEMA_IMG_OBJ_GARRAFA     "objetos/garrafa.png"      /*  278 x 1024 */
+#define TEMA_IMG_OBJ_LIMAO       "objetos/prato_limao.png"  /* 1782 x 1024 */
 
 #define TEMA_FONTE_TITULO "ui/fonte_titulo.ttf"
 #define TEMA_FONTE_TEXTO  "ui/fonte_texto.ttf"

@@ -7,6 +7,7 @@
 #   make run        -> compila e abre o jogo grafico
 #                      (PROVISORIO: ARGS='--placar 11 11' comeca com 11 x 11)
 #   make teste      -> compila e roda os testes automaticos (sem raylib)
+#   make gabarito   -> gera o gabarito da arte em assets/gabarito/
 #   make clean      -> apaga os executaveis
 #
 # Windows: rode no shell do MSYS2 ou do w64devkit (precisa de sh e mkdir -p).
@@ -55,12 +56,13 @@ endif
 TERMINAL = $(OUT_DIR)/truco$(EXE)
 GRAFICO  = $(OUT_DIR)/truco_gui$(EXE)
 TESTE    = $(OUT_DIR)/teste_partida$(EXE)
+GABARITO = $(OUT_DIR)/gabarito$(EXE)
 
 # O teste usa so a partida_gui (que nao tem raylib) e os modulos de regra:
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
 TESTE_SRC = testes/teste_partida.c partida_gui.c
 
-.PHONY: all gui terminal run teste clean
+.PHONY: all gui terminal run teste gabarito clean
 
 all: gui
 
@@ -92,5 +94,15 @@ $(TESTE): $(MODULOS) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
 teste: $(TESTE)
 	$(TESTE)
 
+# O gabarito usa a mesma geometria do jogo (sem o main_gui.c, que tem o
+# main do jogo) e salva as imagens em ../assets/gabarito/.
+GABARITO_SRC = ferramentas/gabarito.c $(filter-out main_gui.c,$(GUI_SRC))
+
+$(GABARITO): $(MODULOS) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GABARITO_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+
+gabarito: $(GABARITO)
+	$(GABARITO)
+
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(TESTE)
+	rm -f $(TERMINAL) $(GRAFICO) $(TESTE) $(GABARITO)
