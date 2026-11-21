@@ -210,60 +210,43 @@ static Rectangle area_de_quads(const Quad *qs, int n, float giro) {
 
 /* ------------------------------------------------------------------ leques */
 
-/* Cartas do leque de um assento: espalhadas, abertas em leque e um pouco
-   em pe, viradas para o dono (giro na borda do lado do centro). */
-static int quads_do_leque(int assento, int quantidade, Quad saida[3], Quad chao[3]) {
+/* Cartas do leque de um assento: deitadas no tampo, de costas para cima,
+   abertas como na mao. Cada carta gira em volta de um pivo do lado do dono
+   (LEQUE_BRACO alem do centro dela) e a ponta aponta para o centro da mesa;
+   a da direita do dono fica por cima, como quem abre o leque. */
+static int quads_do_leque(int assento, int quantidade, Quad saida[3]) {
     float angulo = layout_angulo_do_assento(assento);
-    float inc = LEQUE_INCLINACAO * DEG2RAD;
-    float pivo = SLOT_LEQUE.y - CARTA_MUNDO_ALTURA * LEQUE_ESCALA * 0.5f;   /* borda do lado do centro */
+    float pivo = SLOT_LEQUE.y + LEQUE_BRACO;
     if (quantidade > 3) quantidade = 3;
     for (int i = 0; i < quantidade; i++) {
         float pos = (float)i - (quantidade - 1) * 0.5f;
-        Vector2 centro = { SLOT_LEQUE.x + pos * LEQUE_ESPACO, SLOT_LEQUE.y };
-        Quad plano = quad_deitado(0.0f, centro, -pos * LEQUE_ABERTURA, 0.0f, LEQUE_ESCALA);   /* local, deitado */
-        for (int k = 0; k < 4; k++) {
-            Vector3 l = plano.c[k];
-            float dz = l.z - pivo;
-            /* levanta o lado do dono: o verso fica virado para o centro */
-            Vector3 em_pe = { l.x, dz * sinf(inc) + 0.004f * i, pivo + dz * cosf(inc) };
-            saida[i].c[k] = layout_local_para_mundo(angulo, em_pe);
-            chao[i].c[k] = layout_local_para_mundo(angulo, l);
-        }
+        float g = -pos * LEQUE_ABERTURA, a = g * DEG2RAD;
+        /* Mesmo giro do quad_deitado: o vetor (0, -1) (para o centro) girado
+           g graus vai para (-sen g, -cos g). */
+        Vector2 centro = { SLOT_LEQUE.x - LEQUE_BRACO * sinf(a), pivo - LEQUE_BRACO * cosf(a) };
+        saida[i] = quad_deitado(angulo, centro, g, 0.002f * (i + 1), LEQUE_ESCALA);
     }
     return quantidade;
 }
 
-static void desenhar_leque(int assento, int quantidade, float giro) {
-    Quad cartas[3], chao[3];
-    int n = quads_do_leque(assento, quantidade, cartas, chao);
-    float prof[3];
-    int ordem[3] = { 0, 1, 2 };
-
-    /* Carta em pe so encosta na mesa pela borda do lado do centro (t = 0
-       no quadrilatero deitado): a sombra e uma faixa fina ali. */
-    for (int i = 0; i < n; i++)
-        mancha_suave(&chao[i], 0.06f, 0.94f, 0.0f, 0.06f, 0.07f, Fade(BLACK, 0.30f), giro);
-    /* Do mais longe para o mais perto: a carta de tras nunca por cima. */
-    for (int i = 0; i < n; i++) {
-        Vector3 c = bilinear(&cartas[i], 0.5f, 0.5f);
-        layout_projetar(c, giro, &prof[i]);
-    }
-    for (int a = 0; a < n; a++)
-        for (int b = a + 1; b < n; b++)
-            if (prof[ordem[b]] > prof[ordem[a]]) { int t = ordem[a]; ordem[a] = ordem[b]; ordem[b] = t; }
-    for (int i = 0; i < n; i++) desenhar_quad(CELULA_VERSO, &cartas[ordem[i]], giro, WHITE);
+static void desenhar_leque(int assento, int quantidade, float giro, float alfa) {
+    Quad cartas[3];
+    int n = quads_do_leque(assento, quantidade, cartas);
+    /* Deitadas e empilhadas pela altura: a de cima e a ultima. */
+    for (int i = 0; i < n; i++) sombra_de_contato(&cartas[i], 0.22f * alfa, giro);
+    for (int i = 0; i < n; i++) desenhar_quad(CELULA_VERSO, &cartas[i], giro, Fade(WHITE, alfa));
 }
 
 int cartas_mesa_contornos_leque(int assento, int quantidade, float giro, Vector2 saida[3][4]) {
-    Quad cartas[3], chao[3];
-    int n = quads_do_leque(assento, quantidade, cartas, chao);
+    Quad cartas[3];
+    int n = quads_do_leque(assento, quantidade, cartas);
     for (int i = 0; i < n; i++) contorno_de(&cartas[i], giro, saida[i]);
     return n;
 }
 
 Rectangle cartas_mesa_area_leque(int assento, int quantidade, float giro) {
-    Quad cartas[3], chao[3];
-    int n = quads_do_leque(assento, quantidade, cartas, chao);
+    Quad cartas[3];
+    int n = quads_do_leque(assento, quantidade, cartas);
     return area_de_quads(cartas, n, giro);
 }
 
@@ -526,13 +509,12 @@ static void desenhar_jogada(const MesaTela *m, int i, float giro, float k) {
 /* ------------------------------------------------------------------- mesa */
 
 void cartas_mesa_desenhar(const MesaTela *m, float giro) {
-    /* Do fundo para a frente: os 3 leques (nas bordas, nao se encostam) e
-       depois o centro, tudo deitado no tampo: monte, vira em cima dele,
-       sombras, aneis de pouso, brilho e as jogadas. Deitadas e sem se
-       cobrir (conferencia), a ordem entre as jogadas nao importa. */
+    /* CAMADA (b) da mesa: tudo o que esta deitado no tampo (leques, monte,
+       vira, sombras, aneis de pouso, brilho e jogadas). Os objetos em pe
+       vem DEPOIS (objetos_mesa_desenhar): um objeto pode cobrir uma carta
+       deitada atras dele, nunca o contrario. Deitadas e sem se cobrir
+       (conferencia), a ordem entre as cartas nao importa. */
     int n = m->qtdJogadas > 16 ? 16 : m->qtdJogadas;
-    int leques[4], qtdLeques = 0;
-    float profLeque[4];
     float k = m->intensidadeRealce < 0.0f ? 0.0f : (m->intensidadeRealce > 1.0f ? 1.0f : m->intensidadeRealce);
     Quad vira = quad_da_vira(m->abre, m->viraEscala > 0.0f ? m->viraEscala : 1.0f);
 
@@ -540,21 +522,13 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
        todos aparecem (o lote e esvaziado antes de religar). */
     rlDisableBackfaceCulling();
     /* Leques de todos menos quem ve (a mao dele e 2D); visto -1 (camera
-       girando) = os 4 na mesa. Com a camera em qualquer angulo, a ordem e
-       pela profundidade: o mais longe primeiro. */
+       girando) = os 4 na mesa. Deitados e longe uns dos outros, nao se
+       cobrem: a ordem entre eles nao importa. leque de quem ve pode
+       aparecer sumindo (lequeSumindo) enquanto a mao sobe dele. */
     for (int s = 0; s < 4; s++) {
-        if (s == m->visto) continue;
-        layout_projetar(layout_ponto_do_assento(s, SLOT_LEQUE), giro, &profLeque[qtdLeques]);
-        leques[qtdLeques++] = s;
+        if (s != m->visto) desenhar_leque(s, m->qtdCartas[s], giro, 1.0f);
+        else if (m->lequeSumindo > 0.0f) desenhar_leque(s, m->qtdCartas[s], giro, m->lequeSumindo);
     }
-    for (int a = 0; a < qtdLeques; a++)
-        for (int b = a + 1; b < qtdLeques; b++)
-            if (profLeque[b] > profLeque[a]) {
-                float tp = profLeque[a]; int ts = leques[a];
-                profLeque[a] = profLeque[b]; leques[a] = leques[b];
-                profLeque[b] = tp; leques[b] = ts;
-            }
-    for (int i = 0; i < qtdLeques; i++) desenhar_leque(leques[i], m->qtdCartas[leques[i]], giro);
 
     desenhar_monte(m, giro);
     for (int i = 0; i < n; i++) {

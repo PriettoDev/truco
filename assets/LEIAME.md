@@ -14,27 +14,23 @@ em texto). Os nomes e tamanhos ficam também em `gui/tema.h`.
 ## fundo/
 | Arquivo | Tamanho | O que é |
 |---|---|---|
-| `tampo_mesa.png` | 2048 x 2048 (aceita até 4096 x 4096, sempre quadrada) | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 42,5% do lado no meio (869 px em 2048). Objetos CHATOS que ficam deitados no tampo (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados NESTA imagem, fora da zona central: giram junto com a mesa. Objetos de pé (copo, garrafa...) são imagens separadas, em `objetos/`. |
+| `tampo_mesa.png` | 2048 x 2048 (aceita até 4096 x 4096, sempre quadrada) | O tampo da mesa VISTO DE CIMA, como um mapa: o disco da mesa ocupa o quadrado inteiro (encostando nas 4 bordas) e fora dele é transparente. O assento 0 fica embaixo da imagem e o assento 1 à direita. O jogo projeta essa imagem pela câmera, então ela gira junto quando a vez passa: não pinte perspectiva, sombra de objetos nem luz que dependa de um lado. A zona central (só cartas) é o círculo de 42,5% do lado no meio (869 px em 2048). Objetos CHATOS que ficam deitados no tampo (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados NESTA imagem, fora da zona central: giram junto com a mesa. Objetos de pé (copo, garrafa...) são feitos em código (`objetos/` é opcional). |
 | `ambiente.png` | 1920 x 1080 | O que fica em volta da mesa (chão, cantos do boteco), PARADO: não gira com a vez, então precisa ser simétrico em volta do centro da mesa (x 960, y 505) e escuro o bastante para a mesa se destacar. A mesa é desenhada por cima. |
 
-## objetos/
-Objetos soltos na mesa, presos ao tampo nas 4 diagonais (entre a zona
-central e os leques): quando a vez passa, eles deslizam em volta junto com
-a mesa. Cada imagem é desenhada DE PÉ e de frente para a câmera, esticada
-no tamanho do slot (`OBJETOS_SLOTS` em `gui/layout_mesa.h`): pinte o objeto
-como visto da câmera do jogo (de frente, um pouco de cima), com a BASE
-encostando na borda de baixo da imagem, fundo transparente e sem sombra (o
-jogo põe a sombra no tampo). Mantenha a proporção da tabela.
+## objetos/ (OPCIONAL, nenhuma imagem obrigatória)
+Copo, petisqueira, garrafa e pratinho de limão ficam na mesa, presos ao
+tampo nas 4 diagonais. A versão final deles é feita EM CÓDIGO
+(`gui/objetos_mesa.c`): cada um é um sólido projetado pela câmera, visto do
+ângulo do próprio lugar e acompanhando o giro, com luz da lâmpada em cima
+do centro e sombra de contato. Uma imagem pintada não acompanha o giro, por
+isso nenhuma é pedida. Se um arquivo existir com estes nomes, o jogo o
+desenha num quadrilátero que segue o eixo do objeto na tela (base na borda
+de baixo, fundo transparente, sem sombra): `copo.png`, `petisqueira.png`, `garrafa.png`,
+`prato_limao.png`.
 
-| Arquivo | Tamanho | O que é |
-|---|---|---|
-| `copo.png` | 256 x 384 | Copo americano de cerveja, com colarinho. |
-| `petisqueira.png` | 384 x 180 | Tigelinha de amendoim (ou outro petisco). |
-| `garrafa.png` | 256 x 640 | Garrafa de cerveja. |
-| `porta_guardanapos.png` | 400 x 360 | Porta-guardanapos de boteco com os guardanapos saindo por cima. |
-
-Sem a imagem, o jogo desenha uma forma simples no lugar. Nenhuma arte do
-jogo mostra cigarro (nada de cinzeiro, bituca ou fumaça).
+Tamanho: real em cm (carta de 6,3 x 8,8 cm), vezes 0,60 para os quatro
+(`OBJETOS_ESCALA`), para serem um detalhe da mesa. Nenhuma arte do jogo
+mostra cigarro (nada de cinzeiro, bituca ou fumaça).
 
 ## retratos/
 | Arquivo | Tamanho | O que é |

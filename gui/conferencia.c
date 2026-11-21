@@ -84,6 +84,96 @@ static void cantos_do_retangulo(Rectangle r, Vector2 saida[4]) {
     saida[3] = (Vector2){ r.x, r.y + r.height };
 }
 
+/* Area de um poligono (formula do laco). */
+static float area_poligono(const Vector2 *p, int n) {
+    float s = 0.0f;
+    for (int i = 0; i < n; i++) s += p[i].x * p[(i + 1) % n].y - p[(i + 1) % n].x * p[i].y;
+    return fabsf(s) * 0.5f;
+}
+
+/* Parte do quadrilatero 'carta' dentro do convexo 'recorte' (Sutherland-
+   Hodgman, um lado do recorte por vez). Devolve quantos pontos. */
+static int recortar(const Vector2 carta[4], const Vector2 *recorte, int nr, Vector2 *saida, int max) {
+    Vector2 a[2][OBJETOS_CONTORNO_MAX + 8];
+    int n = 4, atual = 0;
+    float sentido = 0.0f;
+    for (int i = 0; i < 4; i++) a[0][i] = carta[i];
+    for (int i = 0; i < nr; i++) {
+        Vector2 p = recorte[i], q = recorte[(i + 1) % nr], r = recorte[(i + 2) % nr];
+        sentido += (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    }
+    sentido = sentido > 0.0f ? 1.0f : -1.0f;
+    for (int i = 0; i < nr && n > 0; i++) {
+        Vector2 e0 = recorte[i], e1 = recorte[(i + 1) % nr];
+        int m = 0;
+        for (int j = 0; j < n; j++) {
+            Vector2 p = a[atual][j], q = a[atual][(j + 1) % n];
+            float dp = sentido * ((e1.x - e0.x) * (p.y - e0.y) - (e1.y - e0.y) * (p.x - e0.x));
+            float dq = sentido * ((e1.x - e0.x) * (q.y - e0.y) - (e1.y - e0.y) * (q.x - e0.x));
+            if (dp >= 0.0f && m < OBJETOS_CONTORNO_MAX + 8) a[1 - atual][m++] = p;
+            if ((dp >= 0.0f) != (dq >= 0.0f) && m < OBJETOS_CONTORNO_MAX + 8) {
+                float t = dp / (dp - dq);
+                a[1 - atual][m++] = (Vector2){ p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t };
+            }
+        }
+        n = m;
+        atual = 1 - atual;
+    }
+    if (n > max) n = max;
+    for (int i = 0; i < n; i++) saida[i] = a[atual][i];
+    return n;
+}
+
+/* Os objetos em pe sao desenhados DEPOIS de tudo o que esta deitado (as
+   camadas do main_gui.c). Uma carta JOGADA nunca pode ficar atras de um
+   objeto (nem encostar na silhueta dele). */
+static int jogada_escondida(const Vector2 carta[4], float giro, const char *lado, int visto, int abre) {
+    int achou = 0;
+    for (int i = 0; i < OBJETOS_QTD; i++) {
+        Vector2 o[OBJETOS_CONTORNO_MAX];
+        int n = objetos_mesa_contorno(i, giro, o);
+        if (convexos_cruzam(carta, 4, o, n)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s fica atras do objeto %s (assento %d, abre %d)",
+                     lado, objetos_mesa_nome(i), visto, abre);
+            achou++;
+        }
+    }
+    return achou;
+}
+
+/* Um LEQUE atras de um objeto pode ficar coberto em parte (oclusao certa,
+   as camadas ja desenham assim): ate OBJETO_COBRE_LEQUE da area de cada
+   carta, e a ponta de cada carta (o lado que aponta para o centro, onde as
+   cartas do leque aberto se separam) continua a vista, para dar para
+   contar as cartas. */
+#define OBJETO_COBRE_LEQUE 0.30f
+static int leque_escondido(const Vector2 carta[4], float giro, const char *lado, int visto, int abre) {
+    int achou = 0;
+    /* Ponta: meio da borda c0-c1 (o lado do centro no quad_deitado), um
+       pouco para dentro da carta. */
+    Vector2 m = { (carta[0].x + carta[1].x) * 0.5f, (carta[0].y + carta[1].y) * 0.5f };
+    Vector2 c = { (carta[0].x + carta[2].x) * 0.5f, (carta[0].y + carta[2].y) * 0.5f };
+    Vector2 ponta = { m.x + 0.15f * (c.x - m.x), m.y + 0.15f * (c.y - m.y) };
+    for (int i = 0; i < OBJETOS_QTD; i++) {
+        Vector2 o[OBJETOS_CONTORNO_MAX], dentro[OBJETOS_CONTORNO_MAX + 8];
+        int n = objetos_mesa_contorno(i, giro, o), nd;
+        float cobre;
+        if (!convexos_cruzam(carta, 4, o, n)) continue;
+        nd = recortar(carta, o, n, dentro, OBJETOS_CONTORNO_MAX + 8);
+        cobre = nd >= 3 ? area_poligono(dentro, nd) / area_poligono(carta, 4) : 0.0f;
+        if (cobre > OBJETO_COBRE_LEQUE) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s cobre %.0f%% de uma carta do leque %s (assento %d, abre %d)",
+                     objetos_mesa_nome(i), cobre * 100.0f, lado, visto, abre);
+            achou++;
+        } else if (CheckCollisionPointPoly(ponta, o, n)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s esconde a ponta de uma carta do leque %s (assento %d, abre %d)",
+                     objetos_mesa_nome(i), lado, visto, abre);
+            achou++;
+        }
+    }
+    return achou;
+}
+
 /* O centro da mesa visto de cada um dos 4 assentos: nenhuma carta jogada
    (de nenhum assento, com o pouso nos dois extremos e no meio) cobre a
    vira (ja na pulsada), o monte, o rotulo, um leque ou outra jogada; a
@@ -106,6 +196,13 @@ static int conferir_centro(void) {
                embaixo da vira: so as jogadas e a mao nao podem encostar. */
             Vector2 vira[4];
             cartas_mesa_contorno_vira(giro, abre, CARTAS_MESA_VIRA_PULSO, vira);
+            /* Leques dos outros 3: nenhuma carta atras de um objeto. */
+            for (int lado = 1; lado < 4; lado++) {
+                Vector2 cartas[3][4];
+                int n = cartas_mesa_contornos_leque((visto + lado) % 4, 3, giro, cartas);
+                for (int k = 0; k < n; k++)
+                    achou += leque_escondido(cartas[k], giro, NOME_LADO[lado], visto, abre);
+            }
             for (unsigned semente = 0; semente < 16; semente++) {
                 Vector2 monte[4], rotulo[4];
                 cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro, abre, semente), rotulo);
@@ -119,6 +216,7 @@ static int conferir_centro(void) {
                     for (int k = 0; k < 3; k++) {
                         Vector2 c[4];
                         cartas_mesa_contorno_jogada((visto + lado) % 4, pousos[k], giro, c);
+                        if (semente == 0) achou += jogada_escondida(c, giro, NOME_LADO[lado], visto, abre);
                         if (convexos_cruzam(c, 4, vira, 4) || convexos_cruzam(c, 4, monte, 4) ||
                             convexos_cruzam(c, 4, rotulo, 4)) {
                             TraceLog(LOG_WARNING, "CONFERENCIA: a carta jogada %s cobre a vira, o monte ou o "
@@ -180,41 +278,50 @@ static int conferir_centro(void) {
 }
 
 /* Objetos da mesa nos 4 assentos (presos ao tampo, cada vista os poe em
-   outro canto): longe da zona central, dos leques, do HUD, da mao e da
-   plaquinha da rodada, e inteiros na tela. */
-static int conferir_objetos(const Area hud[], int qtdHud) {
+   outro canto), pela silhueta (casca convexa): inteiros na tela, fora da
+   zona central, da mao, dos botoes, do placar e do painel das cartas mais
+   fortes. Os leques podem ficar cobertos em parte (leque_escondido, no
+   conferir_centro). A plaquinha da rodada e os paineis de troca ficam por
+   cima de tudo e podem cobrir um objeto. */
+static int conferir_objetos(void) {
+    const Area proibido[] = {
+        { HUD_PLACAR, "o placar" },
+        { HUD_CARTAS_FORTES, "o painel das cartas mais fortes" },
+        { HUD_BOTAO_TRUCO, "o botao PEDIR TRUCO" },
+        { HUD_BOTAO_VAR, "o botao VAR" },
+        { HUD_BOTAO_ACEITAR, "o botao ACEITAR" },
+        { HUD_BOTAO_AUMENTAR, "o botao PEDIR MAIS" },
+        { HUD_BOTAO_CORRER, "o botao CORRER" },
+        { desenho_area_mao(3), "a mao do jogador" },
+    };
     int achou = 0;
     for (int visto = 0; visto < 4; visto++) {
         float giro = layout_angulo_do_assento(visto);
-        Vector2 contorno[ZONA_PONTOS];
-        Area objetos[OBJETOS_QTD];
-        const Area outros[] = { { desenho_area_mao(3), "mao do jogador" } };
-        layout_contorno_zona_central(giro, contorno);
+        Vector2 zona[ZONA_PONTOS];
+        layout_contorno_zona_central(giro, zona);
         for (int i = 0; i < OBJETOS_QTD; i++) {
+            Vector2 o[OBJETOS_CONTORNO_MAX];
+            int n = objetos_mesa_contorno(i, giro, o);
             Rectangle r = objetos_mesa_area(i, giro);
-            Vector2 cantos[4];
-            objetos[i] = (Area){ r, objetos_mesa_nome(i) };
             if (r.x < 0 || r.y < 0 || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA) {
                 TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s sai da tela (assento %d)", objetos_mesa_nome(i), visto);
                 achou++;
             }
-            /* Leques carta a carta (o retangulo deles tem cantos vazios). */
-            cantos_do_retangulo(r, cantos);
-            for (int l = 1; l < 4; l++) {
-                Vector2 cartas[3][4];
-                int n = cartas_mesa_contornos_leque((visto + l) % 4, 3, giro, cartas);
-                for (int k = 0; k < n; k++) {
-                    if (convexos_cruzam(cantos, 4, cartas[k], 4)) {
-                        TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s encosta num leque (assento %d)",
-                                 objetos_mesa_nome(i), visto);
-                        achou++;
-                    }
+            if (convexos_cruzam(o, n, zona, ZONA_PONTOS)) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s toca a zona central (assento %d)",
+                         objetos_mesa_nome(i), visto);
+                achou++;
+            }
+            for (int k = 0; k < QTD(proibido); k++) {
+                Vector2 c[4];
+                cantos_do_retangulo(proibido[k].area, c);
+                if (convexos_cruzam(o, n, c, 4)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s fica embaixo de %s (assento %d)",
+                             objetos_mesa_nome(i), proibido[k].nome, visto);
+                    achou++;
                 }
             }
         }
-        achou += cruzar(objetos, OBJETOS_QTD, outros, QTD(outros), "encosta em");
-        achou += cruzar(objetos, OBJETOS_QTD, hud, qtdHud, "fica embaixo de");
-        achou += contra_zona(objetos, OBJETOS_QTD, contorno, ZONA_PONTOS, "invade");
     }
     return achou;
 }
@@ -255,7 +362,7 @@ int conferir_posicoes(void) {
     for (int i = 0; i < QTD(mesa); i++)
         achou += cruzar(&mesa[i], 1, &mesa[i + 1], QTD(mesa) - i - 1, "encosta em");
     achou += conferir_centro();
-    achou += conferir_objetos(hud, QTD(hud));
+    achou += conferir_objetos();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

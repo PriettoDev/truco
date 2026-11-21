@@ -73,8 +73,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   cartas saem do bloco), sorteado uma vez por mão. A vira tem brilho
   dourado, rótulo "VIRA" (da tela, sempre de frente) logo abaixo da vira e
   do monte, estoura no início da mão e pulsa (0,4 s) no início de cada vez.
-  Leques dos outros nas bordas (frente no alto ao centro, laterais a meia
-  altura), levemente em pé (LEQUE_INCLINACAO 40°) e virados para o dono.
+  Leques dos outros DEITADOS no tampo (escolha de 21/11/2026), de costas
+  para cima, abertos como na mão (pivô do lado do dono, pontas para o
+  centro), a 0,78 do centro (de 0,72 a 0,86 não tocam zona, objetos, HUD
+  nem mão; geometria_mesa.py): mesma geometria das jogadas e dos objetos.
+  A mão de quem joga é a única exceção (2D, na borda de baixo); na
+  revelação ela sobe a partir do leque deitado, que some.
+  CAMADAS, sem exceção: (a) tampo; (b) tudo o que está deitado (sombras,
+  leques, monte, vira, jogadas); (c) objetos em pé, do mais longe para o
+  mais perto; (d) mão de quem joga; (e) carta em voo (sai por cima da
+  mão); (f) HUD.
   Sombras só de contato, pequenas e macias. A mão de quem joga fica inteira
   na tela (20 px de margem embaixo). O alto ao centro é do jogador da
   frente: placar no canto superior esquerdo, cartas mais fortes no superior
@@ -101,7 +109,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   assentos, com os 4 casos de quem abre e 16 sorteios do monte, nenhuma
   carta jogada (pouso em -7°, 0° e +7°) cobre a vira (já na pulsada), o
   monte, o rótulo, um leque ou outra jogada; a mão não cobre
-  nada do centro; os leques cabem inteiros na tela. As cartas são testadas como
+  nada do centro; os leques cabem inteiros na tela; nenhuma jogada fica
+  atrás de um objeto. Um objeto pode cobrir até 30% de uma carta de leque
+  (oclusão certa), com a ponta de cada carta à vista para contar as
+  cartas; nunca a zona, a mão, os botões, o placar, as cartas mais fortes
+  nem sair da tela (a plaquinha da rodada pode cobrir um objeto). As
+  cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
   margem transparente) e cartas da mesa como quadriláteros do mundo
@@ -116,14 +129,19 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
   faces, esvaziar o lote (rlDrawRenderBatchActive) antes de religar.
-- gui/objetos_mesa.c: copo, petisqueira, garrafa e porta-guardanapos presos ao
-  tampo nas diagonais (OBJETOS_RAIO 0,57, slots em layout_mesa.h),
-  desenhados de pé e de frente para a câmera, do mais longe para o mais
-  perto, com sombra de contato; imagens em assets/objetos/ ou formas em
-  código. A conferência testa os 4 assentos contra a zona, cada carta dos
-  leques, o HUD, a mão e a tela. Objetos CHATOS (bolacha de chope,
-  tampinhas, marcas de copo) não são objetos: fazem parte da textura do
-  tampo. NADA DE CIGARRO em nenhuma arte (nem cinzeiro, nem bituca).
+- gui/objetos_mesa.c: copo, petisqueira, garrafa de 600 ml e pratinho de
+  limão, todos redondos, presos ao tampo perto das diagonais (ângulo e raio
+  de cada um em OBJETOS_SLOTS, layout_mesa.h; a petisqueira sai 16° da
+  diagonal), FEITOS EM CÓDIGO: sólidos projetados ponto a ponto pela câmera
+  (cada um visto do ângulo do próprio slot, inclusive no giro), luz de uma
+  lâmpada sobre o centro, degradê de cilindro, brilho e sombra de contato
+  na base. Tamanho real em cm (pela carta de 6,3 cm) vezes OBJETOS_ESCALA
+  0,60, igual para os quatro (escolha de 21/11/2026; o máximo que passa é
+  0,69, gargalo a garrafa). Imagem em assets/objetos/ é opcional: vai num
+  quadrilátero que segue o eixo projetado do objeto (inclina com a
+  perspectiva). Objetos CHATOS (bolacha de chope, tampinhas, marcas de
+  copo) não são objetos: fazem parte da textura do tampo. NADA DE CIGARRO
+  em nenhuma arte (nem cinzeiro, nem bituca).
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo
   real; em partida_gui.c só entram eventos e os nomes dos jogadores.
 - Modo "passa a vez": 4 jogadores humanos no mesmo computador. A câmera é de

@@ -18,6 +18,7 @@
 #endif
 
 static int outroVisto = -1;     /* >= 0: desenha a mesa como se fosse deste assento */
+static int soCena = 0;          /* 1: so a cena, sem borrao e sem paineis (ver as camadas) */
 static int ultimoEstado = -1;   /* como no jogo: o estado ANTES da entrada */
 static const Vector2 LONGE = { -100, -100 };
 
@@ -27,8 +28,8 @@ static void desenhar_como(int visto) {
     MesaTela m = { 0 };
     HudDados hud = dados_do_hud();
     float giro = layout_angulo_do_assento(visto);
-    fundo_mesa_desenhar(giro);
-    objetos_mesa_desenhar(giro);
+    fundo_mesa_desenhar(giro);           /* camadas como no main_gui.c */
+    objetos_mesa_desenhar_sombras(giro);
     for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
     m.visto = visto;
     m.vira = partida.mesa.vira;
@@ -48,6 +49,7 @@ static void desenhar_como(int visto) {
     m.intensidadeRealce = intensidade_do_realce();
     destaque_da_vira(&m);
     cartas_mesa_desenhar(&m, giro);
+    objetos_mesa_desenhar(giro);
     desenho_mao_versos(j[visto].qtdCartas);
     hud_desenhar(&hud, visto);
 }
@@ -62,6 +64,10 @@ static void quadro(float dt, Vector2 mouse) {
     if (outroVisto >= 0) {
         tela_comecar_desenho();
         desenhar_como(outroVisto);
+        tela_terminar_desenho();
+    } else if (soCena) {
+        tela_comecar_desenho();
+        desenhar_cena();
         tela_terminar_desenho();
     } else {
         desenhar_quadro();
@@ -138,6 +144,9 @@ int main(void) {
     capturar("7_cobertura_entrando", LONGE);
     passar(0.36f, LONGE);
     capturar("9_giro_meio", LONGE);
+    soCena = 1;
+    capturar("12_giro_meio_camadas", LONGE);
+    soCena = 0;
     passar(0.62f, LONGE);
     capturar("10_giro_chegou", LONGE);
     partida_confirmar(&partida);
@@ -150,7 +159,11 @@ int main(void) {
     capturar("3_quatro_jogadas", LONGE);
     passar(0.5f, LONGE);
     capturar("6_apuracao", LONGE);
-    outroVisto = (partida_assento_visto(&partida) + 1) % 4;
+    outroVisto = 0;
+    capturar("13_assento0_quatro_jogadas", LONGE);
+    /* O assento ao lado do 0 (o da direita): no fim da rodada a camera
+       pode estar de novo no 0, e "o proximo de quem ve" daria a mesma vista. */
+    outroVisto = 1;
     capturar("4_assento_ao_lado", LONGE);
 
     fundo_mesa_encerrar();

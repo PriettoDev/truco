@@ -330,6 +330,20 @@ static float alfa_do_borrao(void) {
 
 /* A mao 2D de acordo com o momento da troca (privacidade: face so de quem
    esta na vez, e nunca durante o giro). */
+/* Na revelacao a mao 2D sobe A PARTIR do leque deitado de quem vai jogar:
+   comeca com o topo no topo do leque (na borda de baixo da tela) e o leque
+   some enquanto ela sobe. */
+static float descida_do_leque(int visto) {
+    Rectangle l = cartas_mesa_area_leque(visto, partida.mesa.jogadores[visto].qtdCartas, giroCamera);
+    float d = l.y - DESENHO_MAO_TOPO;
+    return d > 0.0f ? d : 0.0f;
+}
+
+static float alfa_do_leque_sumindo(void) {
+    if (partida.estado != PARTIDA_VEZ_DO_JOGADOR && partida.estado != PARTIDA_RESPOSTA) return 0.0f;
+    return 1.0f - suave(partida.tempoNoEstado / (TROCA_TEMPO_SUBIR * 0.7f));
+}
+
 static void desenhar_mao_da_vez(int visto, int visivel) {
     const Jogador *j = partida.mesa.jogadores;
     float t = partida.tempoNoEstado;
@@ -343,7 +357,7 @@ static void desenhar_mao_da_vez(int visto, int visivel) {
     } else if (visivel >= 0) {
         float descida = 0.0f;
         if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
-            descida = TROCA_DESCIDA * (1.0f - suave(t / TROCA_TEMPO_SUBIR));
+            descida = descida_do_leque(visto) * (1.0f - suave(t / TROCA_TEMPO_SUBIR));
         desenho_mao_ex(j[visivel].mao, j[visivel].qtdCartas, 0.0f, descida);
         qtdMaoNaTela = j[visivel].qtdCartas;
     } else {
@@ -365,16 +379,19 @@ static void desenhar_mesa(void) {
        anterior (CLAUDE.md). */
     /* giroCamera = o angulo do assento de quem ve, ou o caminho ate ele
        durante a troca de jogador: tudo o que esta na mesa gira junto. */
-    fundo_mesa_desenhar(giroCamera);
-    /* Copo, petisqueira, garrafa e porta-guardanapos presos ao tampo:
-       deslizam em volta quando a camera gira. Antes das cartas: nao se
-       encostam. */
-    objetos_mesa_desenhar(giroCamera);
+    /* CAMADAS, sem excecao: (a) tampo; (b) tudo o que esta deitado no
+       tampo (sombras dos objetos, leques, monte, vira, jogadas); (c)
+       objetos em pe, do mais longe para o mais perto; (d) mao de quem
+       joga; (e) carta em voo; (f) HUD. Um objeto mais perto da camera cobre o
+       que esta atras dele; nenhuma carta deitada aparece por cima de um
+       objeto (e a conferencia garante que nenhuma fica escondida). */
+    fundo_mesa_desenhar(giroCamera);          /* (a) */
+    objetos_mesa_desenhar_sombras(giroCamera);   /* (b) */
 
-    /* Cartas da mesa em perspectiva (leques nas bordas; vira, monte e
-       jogadas no centro), do fundo para a frente. Cada jogada fica do lado
-       de quem a jogou, em volta da vira, e gira com a camera. Durante o voo a ultima ainda nao chegou: ela e
-       desenhada pelo voo, por cima. */
+    /* (b) Cartas deitadas no tampo (leques nas bordas; vira, monte e
+       jogadas no centro). Cada jogada fica do lado de quem a jogou, em
+       volta da vira, e gira com a camera. Durante o voo a ultima ainda nao
+       chegou: ela e desenhada pelo voo (e). */
     {
         CartaJogadaTela jogadas[TOTAL_CARTAS];
         MesaTela m = { 0 };
@@ -382,6 +399,7 @@ static void desenhar_mesa(void) {
         /* Na troca de jogador todos os leques ficam na mesa (inclusive o
            de quem vai jogar): a mao 2D so aparece depois do clique. */
         m.visto = em_cobertura() ? -1 : visto;
+        m.lequeSumindo = alfa_do_leque_sumindo();
         m.vira = partida.mesa.vira;
         m.temVira = 1;
         m.qtdMonte = MONTE_CAMADAS;
@@ -404,14 +422,14 @@ static void desenhar_mesa(void) {
         cartas_mesa_desenhar(&m, giroCamera);
     }
 
-    /* Camada 5. Privacidade: so quem esta na vez ve a propria mao; nas
-       outras telas todos olham, entao a mao aparece como versos. */
+    objetos_mesa_desenhar(giroCamera);   /* (c) */
+
+    /* (d) Privacidade: so quem esta na vez ve a propria mao; nas outras
+       telas todos olham, entao a mao aparece como versos. */
     desenhar_mao_da_vez(visto, visivel);
 
-    /* Depois da mao: a carta sai de dentro dela e passa por cima. */
-    if (voando) desenho_voo();
-
-    hud_desenhar(&hud, visto);   /* camada 6 */
+    if (voando) desenho_voo();           /* (e) sai de dentro da mao, por cima dela */
+    hud_desenhar(&hud, visto);           /* (f) */
 }
 
 /* A cena: a mesa inteira (pode ser desenhada duas vezes no quadro, nitida

@@ -31,7 +31,7 @@ typedef enum {
     REC_OBJ_COPO,          /* os 4 objetos da mesa, na ordem de OBJETOS_SLOTS */
     REC_OBJ_PETISQUEIRA,
     REC_OBJ_GARRAFA,
-    REC_OBJ_GUARDANAPO,
+    REC_OBJ_LIMAO,
 
     REC_TOTAL
 } RecursoId;
