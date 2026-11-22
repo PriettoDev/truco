@@ -1,6 +1,7 @@
 #include "distribuicao.h"
 #include "anima.h"
 #include "layout_mesa.h"
+#include "inventario.h"
 
 #define CARTAS_NO_BARALHO 40
 #define CARTAS_DADAS 12
@@ -31,7 +32,7 @@ static CartaSolta no_caminho(Vector3 de, float grausDe, Vector3 para, float grau
 }
 
 void distribuicao_carta(const PartidaGui *p, int k, float u, CartaSolta *s) {
-    int abre = p->mao.jogador_abre, assento = (abre + k) % 4, indice = k / 4;
+    int abre = inventario_quem_abriu(p), assento = (abre + k) % 4, indice = k / 4;
     unsigned semente = (unsigned)p->mesa.numeroDaRodada;
     Vector3 de, para;
     float gDe, gPara;
@@ -42,12 +43,13 @@ void distribuicao_carta(const PartidaGui *p, int k, float u, CartaSolta *s) {
     cartas_mesa_pose_monte(abre, semente, cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO - k), &de, &gDe);
     cartas_mesa_pose_leque(assento, indice, 3, semente, &para, &gPara);
     *s = no_caminho(de, gDe, para, gPara, u, arco);
+    s->carta = p->mesa.jogadores[assento].mao[indice];   /* de costas: so a identidade (continuidade) */
 }
 
 /* A vira no ar: levanta (0 a 25%), vira mostrando a face e vai para o
    lugar dela (20 a 75%), desce e pousa (75 a 100%). */
 void distribuicao_vira(const PartidaGui *p, float u, CartaSolta *v) {
-    int abre = p->mao.jogador_abre;
+    int abre = inventario_quem_abriu(p);
     float sobe = anima_suave(anima_trecho(u, 0.0f, 0.25f)), desce = anima_suave(anima_trecho(u, 0.75f, 0.25f));
     float anda = anima_entra_e_sai(anima_trecho(u, 0.2f, 0.55f));
     Vector3 de, para;

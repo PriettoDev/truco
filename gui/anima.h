@@ -90,7 +90,9 @@
 #define ANIMA_EMBARALHAR_CORTAR   0.25f   /* o monte se divide em duas metades lado a lado */
 #define ANIMA_EMBARALHAR_CASCATA  0.70f   /* inclinam e as cartas caem intercaladas no meio */
 #define ANIMA_EMBARALHAR_BATER    0.35f   /* a pilha se ajeita com um pulinho e assenta */
-#define ANIMA_EMBARALHAR (ANIMA_EMBARALHAR_CORTAR + ANIMA_EMBARALHAR_CASCATA + ANIMA_EMBARALHAR_BATER)
+#define ANIMA_EMBARALHAR_GIRAR    0.30f   /* e gira ate quem abre a mao nova, como quem passa o baralho */
+#define ANIMA_EMBARALHAR (ANIMA_EMBARALHAR_CORTAR + ANIMA_EMBARALHAR_CASCATA + ANIMA_EMBARALHAR_BATER + \
+                          ANIMA_EMBARALHAR_GIRAR)
 #define ANIMA_EMBARALHAR_FOLGA    0.016f  /* vao entre a metade e o meio (mundo) */
 #define ANIMA_EMBARALHAR_INCLINA  14.0f   /* graus que as metades inclinam uma para a outra */
 #define ANIMA_EMBARALHAR_QUEDAS   13      /* cartas caindo na cascata, alternando os lados */

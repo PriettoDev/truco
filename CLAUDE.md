@@ -110,6 +110,17 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   estão presas ao tampo, giram com ele. As da última rodada da mão voltam
   no recolhimento. O teste também confere que nenhuma carta muda de lugar
   sem passar pelo movimento (salvo leque e mão, e os pulos do jogador).
+- CONTINUIDADE (22/11/2026): o último quadro de um estado e o primeiro do
+  seguinte desenham todas as cartas na mesma pose. A conferência joga uma
+  partida a 60 quadros por segundo e confere, objeto a objeto
+  (cartas_mesa_objetos: cada carta pela identidade, cada camada do monte),
+  que nada anda mais que 180 px (medidos em pixels do centro da mesa) nem
+  gira mais que 30° de um quadro para o outro (o mais rápido que existe:
+  150 px e 24,5°, a carta do leque de perto saindo no recolher). Monte e
+  vira ficam virados para quem ABRIU a mão (mesa.inicioDaRodada,
+  inventario_quem_abriu), nunca para mao.jogador_abre, que o módulo muda
+  para quem venceu cada rodada. O recolher vai direto para a distribuição
+  (sem o quadro preto de INICIO_MAO).
 - Fim da mão (estado PARTIDA_RECOLHENDO, gui/recolhimento.c), depois do
   clique no fim da mão (não no fim da partida), em sequência visível: cada
   carta é um objeto só que sai exatamente da pose em que está e chega no
@@ -121,8 +132,10 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   40. EMBARALHAR (1,3 s): CORTAR (0,25 s, as metades lado a lado, pelo eixo
   da carta que fica de lado na tela de quem vê), CASCATA (0,70 s, as
   metades inclinam uma para a outra e 13 camadas caem intercaladas no
-  meio, alternando os lados) e BATER (0,35 s, pulinho e assenta, já no
-  monte de onde a distribuição parte). A duração depende de quantas cartas
+  meio, alternando os lados), BATER (0,35 s, pulinho e assenta) e GIRAR
+  (0,30 s, a pilha gira até quem abre a mão nova, perguntado ao módulo
+  numa cópia da Mesa: partida_quem_abre_a_proxima), terminando EXATAMENTE
+  no monte de onde a distribuição parte (direção, sorteio e altura). A duração depende de quantas cartas
   voltam (partida_tempo_recolher, ~1,9 a ~2,9 s). Clique ou ESPAÇO pula.
   A conferência mede 0 px na saída de cada carta. Tempos ANIMA_RECOLHER_*
   e ANIMA_EMBARALHAR_*. A semente da mesa no fim da mão é a da mão que

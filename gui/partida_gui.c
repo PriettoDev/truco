@@ -115,6 +115,14 @@ static void mudar_estado(PartidaGui *p, EstadoPartida novo) {
     }
 }
 
+int partida_quem_abre_a_proxima(const PartidaGui *p) {
+    /* A copia da Mesa guarda ponteiros para os jogadores da original, mas
+       iniciarNovaRodada so le os jogadores e gira a fila da copia. */
+    Mesa copia = p->mesa;
+    int abre = iniciarNovaRodada(&copia);
+    return abre >= 0 ? abre : 0;
+}
+
 float partida_tempo_recolher(const PartidaGui *p) {
     return inventario_tempo_recolher(p);
 }
@@ -516,7 +524,7 @@ int partida_pular_animacao(PartidaGui *p) {
         return 1;
     }
     if (p->estado == PARTIDA_RECOLHENDO) {
-        mudar_estado(p, PARTIDA_INICIO_MAO);
+        comecar_mao(p);
         return 1;
     }
     return 0;
@@ -539,7 +547,10 @@ void partida_atualizar(PartidaGui *p, float dt) {
         if (p->tempoNoEstado >= PARTIDA_TEMPO_DISTRIBUICAO) comecar_rodada(p);
         break;
     case PARTIDA_RECOLHENDO:
-        if (p->tempoNoEstado >= partida_tempo_recolher(p)) mudar_estado(p, PARTIDA_INICIO_MAO);
+        /* Direto para a mao nova, sem o quadro de INICIO_MAO (tela preta):
+           o ultimo quadro do embaralhar e o primeiro da distribuicao
+           mostram o monte na mesma pose. */
+        if (p->tempoNoEstado >= partida_tempo_recolher(p)) comecar_mao(p);
         break;
     case PARTIDA_CARTA_VOANDO:
         if (p->tempoNoEstado >= PARTIDA_TEMPO_VOO) mudar_estado(p, PARTIDA_POUSO);

@@ -23,7 +23,7 @@ typedef struct {
 } Origem;
 
 static int origens(const PartidaGui *p, Origem lista[16]) {
-    int n = 0, abre = p->mao.jogador_abre;
+    int n = 0, abre = inventario_quem_abriu(p);
     for (int i = 0; i < p->qtdNaMesa && n < 16; i++) lista[n++] = (Origem){ i, p->naMesa[i].assento, 0 };
     for (int k = 0; k < 4; k++) {
         int s = (abre + k) % 4;
@@ -59,7 +59,7 @@ void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, C
     de = pose_de_origem(p, semente, lista[k]);
     /* chega no topo do monte do tamanho que ele tera com ela (o monte tem
        tudo menos as que voltam e a vira), por baixo da vira */
-    cartas_mesa_pose_monte(p->mao.jogador_abre, semente,
+    cartas_mesa_pose_monte(inventario_quem_abriu(p), semente,
                            cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO - 1 - origens(p, lista) + k + 1), &para,
                            &gPara);
     u = anima_prender(u);
@@ -92,7 +92,7 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
     Vector3 de, para;
     float gDe, gPara, anda, vira;
     cartas_mesa_pose_jogada(c->assento, cartas_mesa_pouso_padrao(c->carta, c->assento), &de, &gDe);
-    cartas_mesa_pose_monte(p->mao.jogador_abre, inventario_semente(p),
+    cartas_mesa_pose_monte(inventario_quem_abriu(p), inventario_semente(p),
                            cartas_mesa_camadas_do_monte(monteAntes + k + 1), &para, &gPara);
     u = anima_prender(u);
     anda = anima_entra_e_sai(u);
@@ -112,7 +112,7 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
 }
 
 int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *v) {
-    int abre = p->mao.jogador_abre, camadas = cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO);
+    int abre = inventario_quem_abriu(p), camadas = cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO);
     unsigned semente = inventario_semente(p);
     Vector3 de, para;
     float gDe, gPara, anda = anima_entra_e_sai(u);

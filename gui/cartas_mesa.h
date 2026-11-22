@@ -62,6 +62,7 @@ typedef struct {
     int soltaNoMonte;
     float embaralhar;
     unsigned sementeNova;
+    int abreNovo;          /* quem abre a mao seguinte: o embaralhar termina virado para ele */
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte; ate MONTE_CAMADAS_MAX) */
@@ -158,6 +159,24 @@ Rectangle cartas_mesa_caixa_na_tela(const Vector3 cantos[4], float giro);
    'mostrar' (privacidade), senao o verso. 'sombra' (0 a 1): a sombra
    deslocada da carta 2D, para a carta em pe nao mudar quando vira 2D. */
 void cartas_mesa_desenhar_carta(Carta carta, int mostrar, const Vector3 cantos[4], float giro, float sombra);
+
+/* CONTINUIDADE (conferencia): cada objeto desenhado na mesa com uma
+   chave que o segue de um quadro para o outro e os 4 cantos no mundo.
+   Chaves: a carta (naipe * 10 + valor, de 0 a 39) para jogadas, cartas no
+   ar e vira; CHAVE_LEQUE + assento * 10 + posicao para as do leque (a
+   conferencia troca pela carta); camadas do monte e das metades do
+   embaralhar, e as camadas caindo na cascata. A mao de quem joga e a carta
+   em voo nao entram (tem conferencia propria). */
+typedef struct {
+    int chave;
+    Vector3 c[4];
+} ObjetoMesa;
+#define CHAVE_LEQUE    100
+#define CHAVE_MONTE    200
+#define CHAVE_METADE_A 300
+#define CHAVE_METADE_B 400
+#define CHAVE_CAINDO   500
+int cartas_mesa_objetos(const MesaTela *m, float giro, ObjetoMesa *saida, int maximo);
 
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);

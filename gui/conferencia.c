@@ -14,6 +14,7 @@
 #include "recolhimento.h"
 #include "cena.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <time.h>
 #include "raymath.h"   /* Vector2Distance (depois do raylib.h) */
 
@@ -400,6 +401,8 @@ static int conferir_distribuicao(void) {
         p.mesa.numeroDaRodada = (int)semente;
         for (int abre = 0; abre < 4; abre++) {
             p.mao.jogador_abre = abre;
+        p.mesa.inicioDaRodada = abre;
+            p.mesa.inicioDaRodada = abre;
             for (float t = 0.0f; t < PARTIDA_TEMPO_DISTRIBUICAO; t += 0.01f) {
                 MesaTela m, m2;
                 int noAr, total = 0;
@@ -432,29 +435,55 @@ static int conferir_distribuicao(void) {
     return achou;
 }
 
-/* REGRA DAS 40 CARTAS na mesa DESENHADA: uma partida jogada sozinha
-   (sempre a primeira carta, sem truco), de 0,05 em 0,05 s, inclusive a
-   distribuicao, o fim de cada rodada e o recolhimento inteiros. Em cada
-   quadro o inventario tem as 40 cartas, cada uma num lugar so, e a mesa
-   montada pela cena mostra exatamente 40 (leques, mao, jogadas, cartas no
-   ar, voo, vira e monte). */
+/* Chave de continuidade de um objeto: a carta, quando se sabe qual e (as
+   do leque viram a carta da mao do dono naquela posicao). */
+static int chave_da_carta(const PartidaGui *p, int chave) {
+    if (chave >= CHAVE_LEQUE && chave < CHAVE_MONTE) {
+        int s = (chave - CHAVE_LEQUE) / 10, i = (chave - CHAVE_LEQUE) % 10;
+        Carta c = p->mesa.jogadores[s].mao[i];
+        return c.naipe * 10 + c.valor;
+    }
+    return chave;
+}
+
+#define CONTINUIDADE_MAX 64
+#define PX_POR_MUNDO (138.0f / (CARTA_MUNDO_LARGURA * CARTA_PADRAO))
+/* Limites de um quadro para o seguinte, a 60 quadros por segundo (o giro
+   da camera nao conta: e ela que anda, nao a carta). O passo e medido em
+   pixels do centro da mesa. O movimento mais rapido que existe (21/11/2026):
+   a carta do leque de perto saindo para o monte no recolher, 150 px e 24,5
+   graus num quadro; os saltos que esta conferencia pegou eram de 90 e 180
+   graus de uma vez. Limites com folga de ~20%. */
+#define CONTINUIDADE_PX    180.0f
+#define CONTINUIDADE_GRAUS 30.0f
+
+/* REGRA DAS 40 CARTAS e CONTINUIDADE na mesa DESENHADA: uma partida jogada
+   sozinha (sempre a primeira carta, sem truco), a 60 quadros por segundo,
+   inclusive a distribuicao, o fim de cada rodada, o recolhimento e as
+   trocas de estado. Em cada quadro o inventario tem as 40 cartas, cada uma
+   num lugar so, e a mesa montada pela cena mostra exatamente 40 (leques,
+   mao, jogadas, cartas no ar, voo, vira e monte); e nenhum objeto da mesa
+   anda mais que CONTINUIDADE_PX nem gira mais que CONTINUIDADE_GRAUS de um
+   quadro para o seguinte. */
 static int conferir_quarenta(void) {
     static PartidaGui p;
     static Inventario inv;
     static CartaSolta soltas[CENA_MAX_SOLTAS];
+    static ObjetoMesa antes[CONTINUIDADE_MAX], agora[CONTINUIDADE_MAX];
     CartaJogadaTela jogadas[TOTAL_CARTAS];
-    int achou = 0, quadros = 0, maos = 0;
-    char erro[160];
+    int achou = 0, quadros = 0, maos = 0, nAntes = 0, saltos = 0;
+    float maiorPx = 0.0f, maiorGraus = 0.0f, giro = layout_angulo_do_assento(0);
+    char erro[160], onde[160] = "";
+    EstadoPartida estadoAntes = PARTIDA_INICIO_MAO;
     srand(20261121u);   /* a mesma partida toda vez que o jogo abre */
     partida_iniciar(&p);
-    for (int passo = 0; passo < 200000 && p.estado != PARTIDA_FIM_PARTIDA && maos < 12; passo++) {
+    for (int passo = 0; passo < 400000 && p.estado != PARTIDA_FIM_PARTIDA && maos < 12; passo++) {
         MesaTela m;
-        EstadoPartida antes = p.estado;
-        partida_atualizar(&p, 0.05f);
-        if (p.estado == PARTIDA_DISTRIBUINDO && antes != PARTIDA_DISTRIBUINDO) maos++;
-        if (p.estado != antes) {
-            /* o quadro em que o estado mudou: confere tambem */
-        } else if (p.tempoNoEstado >= partida_trava(&p)) {
+        int n;
+        EstadoPartida antesDoPasso = p.estado;
+        partida_atualizar(&p, 1.0f / 60.0f);
+        if (p.estado == PARTIDA_DISTRIBUINDO && antesDoPasso != PARTIDA_DISTRIBUINDO) maos++;
+        if (p.estado == antesDoPasso && p.tempoNoEstado >= partida_trava(&p)) {
             if (p.estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(&p, 0);
             else partida_confirmar(&p);
         }
@@ -468,8 +497,48 @@ static int conferir_quarenta(void) {
             if (achou++ < 3) TraceLog(LOG_WARNING, "CONFERENCIA: a mesa desenha %d cartas (estado %d, t %.2f)",
                                       cena_cartas_desenhadas(&p, &m), (int)p.estado, p.tempoNoEstado);
         }
+        /* continuidade: cada objeto contra ele mesmo no quadro anterior */
+        n = cartas_mesa_objetos(&m, giro, agora, CONTINUIDADE_MAX);
+        for (int i = 0; i < n; i++) agora[i].chave = chave_da_carta(&p, agora[i].chave);
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < nAntes; j++) {
+                float px = 0.0f, graus;
+                Vector3 a, b;
+                if (antes[j].chave != agora[i].chave) continue;
+                /* em pixels do CENTRO da mesa (a carta padrao tem 138 px de
+                   largura la): o mesmo passo vale o mesmo em qualquer lugar,
+                   sem a lupa da perspectiva nas cartas perto da camera */
+                for (int k = 0; k < 4; k++)
+                    px = fmaxf(px, Vector3Distance(antes[j].c[k], agora[i].c[k]) * PX_POR_MUNDO);
+                /* giro: a direcao do comprimento da carta (a virada no ar so
+                   estreita a largura) */
+                a = Vector3Normalize(Vector3Subtract(antes[j].c[3], antes[j].c[0]));
+                b = Vector3Normalize(Vector3Subtract(agora[i].c[3], agora[i].c[0]));
+                graus = acosf(fminf(1.0f, fmaxf(-1.0f, Vector3DotProduct(a, b)))) * RAD2DEG;
+                if (px > maiorPx || graus > maiorGraus) {
+                    snprintf(onde, sizeof onde, "objeto %d, estado %d -> %d, t %.3f", agora[i].chave,
+                             (int)estadoAntes, (int)p.estado, p.tempoNoEstado);
+                    maiorPx = fmaxf(maiorPx, px);
+                    maiorGraus = fmaxf(maiorGraus, graus);
+                }
+                if (px > CONTINUIDADE_PX || graus > CONTINUIDADE_GRAUS) {
+                    if (saltos++ < 5)
+                        TraceLog(LOG_WARNING, "CONFERENCIA: salto de %.0f px e %.0f graus (objeto %d, estado %d -> %d, "
+                                 "t %.3f)", px, graus, agora[i].chave, (int)estadoAntes, (int)p.estado,
+                                 p.tempoNoEstado);
+                }
+                break;
+            }
+        }
+        for (int i = 0; i < n; i++) antes[i] = agora[i];
+        nAntes = n;
+        estadoAntes = p.estado;
     }
     srand((unsigned)time(NULL));   /* devolve o sorteio de verdade ao jogo */
+    achou += saltos;
+    TraceLog(saltos ? LOG_WARNING : LOG_INFO, "CONFERENCIA: continuidade: maior passo %.1f px e %.1f graus por "
+             "quadro (%s); %d saltos acima de %.0f px ou %.0f graus", maiorPx, maiorGraus, onde, saltos,
+             CONTINUIDADE_PX, CONTINUIDADE_GRAUS);
     if (achou == 0)
         TraceLog(LOG_INFO, "CONFERENCIA: 40 cartas em %d quadros de %d maos (inventario e mesa desenhada)", quadros,
                  maos);
@@ -587,6 +656,7 @@ static int conferir_recolhimento(void) {
     }
     for (int abre = 0; abre < 4; abre++) {
         p.mao.jogador_abre = abre;
+        p.mesa.inicioDaRodada = abre;
         for (int visto = 0; visto < 4; visto++) {
             float giro = layout_angulo_do_assento(visto);
             int n = inventario_quantas_recolher(&p);

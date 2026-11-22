@@ -164,6 +164,11 @@ float partida_trava(const PartidaGui *p);
    depois da anterior; ao baixar, ANIMA_MAO_ATRASO entre elas. */
 float partida_tempo_mao(int qtd, int levantar);
 
+/* Quem vai abrir a proxima mao: pergunta ao modulo mesa (iniciarNovaRodada)
+   numa copia da Mesa, sem mudar a de verdade. O embaralhar termina com o
+   monte virado para ele (a distribuicao parte dali). */
+int partida_quem_abre_a_proxima(const PartidaGui *p);
+
 /* Quanto dura o RECOLHENDO desta mao (sequencia visivel, vira e embaralhar). */
 float partida_tempo_recolher(const PartidaGui *p);
 

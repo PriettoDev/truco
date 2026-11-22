@@ -248,7 +248,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
     Carta dadas[13];       /* 12 distribuidas + vira */
     Carta jogadas[12];
     int qtdJogadas = 0, numMao = 0, abreEsperado = 0, abreRodada = -1;
-    int passos = 0;
+    int passos = 0, maoContada = -1;
 
     partida_iniciar(p);
     esquecer_lugares();
@@ -258,10 +258,9 @@ static int jogar_partida(PartidaGui *p, int numero) {
         if (p->estado != PARTIDA_COBERTURA && p->estado != PARTIDA_COBERTURA_RESPOSTA)
             vistoAntes = partida_assento_visto(p);
 
-        switch (p->estado) {
-        case PARTIDA_INICIO_MAO:
-            esperar(p, 0.016f);
+        if (p->estado == PARTIDA_DISTRIBUINDO && maoContada != p->mesa.numeroDaRodada) {
             /* acabou de distribuir: confere cartas repetidas e quem abre */
+            maoContada = p->mesa.numeroDaRodada;
             numMao++;
             totMaos++;
             for (int s = 0; s < 4; s++) {
@@ -281,6 +280,10 @@ static int jogar_partida(PartidaGui *p, int numero) {
             qtdJogadas = 0;
             valorT = 1; pedidoT = 0; ultimaDuplaT = -1; voltaPara = -1; corridaNaMao = 0;
             CONFERE(p->mao.aposta.valor == 1, "mao comecou valendo %d", p->mao.aposta.valor);
+        }
+        switch (p->estado) {
+        case PARTIDA_INICIO_MAO:
+            esperar(p, 0.016f);   /* so na primeira mao: as outras vem direto do recolher */
             break;
         case PARTIDA_DISTRIBUINDO:
             /* So ritmo: a camera fica com quem estava, o clique nao confirma
@@ -499,6 +502,9 @@ static int jogar_partida(PartidaGui *p, int numero) {
                outra nao) leva a mao nova. */
             esperar(p, 0.3f);
             CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_RECOLHENDO, "clique confirmou no recolher");
+            /* o embaralhar termina virado para quem abre a proxima (perguntado ao modulo numa copia) */
+            CONFERE(partida_quem_abre_a_proxima(p) == abreEsperado, "proxima mao abriria com %d, esperado %d",
+                    partida_quem_abre_a_proxima(p), abreEsperado);
             if (numMao % 2 == 1) {
                 CONFERE(partida_pular_animacao(p) == 1, "pulo do recolher recusado");
                 esquecer_lugares();
@@ -509,7 +515,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 esperar(p, 0.06f);
                 totRecolheInteiros++;
             }
-            CONFERE(p->estado == PARTIDA_INICIO_MAO, "depois do recolher veio o estado %d", (int)p->estado);
+            /* direto para a mao nova, sem o quadro preto de INICIO_MAO */
+            CONFERE(p->estado == PARTIDA_DISTRIBUINDO, "depois do recolher veio o estado %d", (int)p->estado);
             break;
         }
         default:

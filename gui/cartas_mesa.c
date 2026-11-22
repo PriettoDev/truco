@@ -373,6 +373,28 @@ static Quad misturar_quads(const Quad *a, const Quad *b, float t) {
     return q;
 }
 
+/* O monte e desenhado (ou, para a conferencia de continuidade, so
+   COLETADO: cada camada com uma chave que a segue de um quadro para o
+   outro, cartas_mesa_objetos). */
+static ObjetoMesa *coleta;
+static int coletaQtd, coletaMax;
+
+static void coletar(int chave, const Quad *q) {
+    if (coletaQtd >= coletaMax) return;
+    coleta[coletaQtd].chave = chave;
+    for (int i = 0; i < 4; i++) coleta[coletaQtd].c[i] = q->c[i];
+    coletaQtd++;
+}
+
+static void monte_quad(int chave, const Quad *q, float giro) {
+    if (coleta) { coletar(chave, q); return; }
+    desenhar_quad(CELULA_VERSO, q, giro, WHITE);
+}
+
+static void monte_sombra(const Quad *q, float alfa, float giro) {
+    if (!coleta) sombra_de_contato(q, alfa, giro);
+}
+
 /* EMBARALHAR em tres batidas (ANIMA_EMBARALHAR_*), com as camadas do monte
    inteiro (40 cartas):
    CORTAR: as de baixo vao para um lado e as de cima, num arco, para o
@@ -380,8 +402,10 @@ static Quad misturar_quads(const Quad *a, const Quad *b, float t) {
    CASCATA: as metades inclinam uma para a outra e as camadas caem
    intercaladas no meio, alternando os lados, uma de cada vez; a pilha do
    meio cresce ja com o sorteio da mao seguinte;
-   BATER: a pilha da um pulinho e assenta. No fim, o monte e exatamente o
-   de onde a distribuicao parte. */
+   BATER: a pilha da um pulinho e assenta;
+   GIRAR: a pilha gira em volta do centro ate ficar virada para quem abre
+   a mao nova, como quem passa o baralho. No fim, o monte e EXATAMENTE o
+   de onde a distribuicao parte (mesma direcao, sorteio e altura). */
 static void desenhar_embaralhar(const MesaTela *m, float giro) {
     float angulo = layout_angulo_do_assento(m->abre), t = m->embaralhar;
     /* separa pelo eixo da carta que fica de lado na tela de quem ve */
@@ -404,8 +428,8 @@ static void desenhar_embaralhar(const MesaTela *m, float giro) {
             /* a metade de cima passa por cima da de baixo */
             if (deCima)
                 for (int k = 0; k < 4; k++) q.c[k].y += 0.035f * sinf(PI * v);
-            if (i == 0 || i == metadeA) sombra_de_contato(&q, 0.30f, giro);
-            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+            if (i == 0 || i == metadeA) monte_sombra(&q, 0.30f, giro);
+            monte_quad(deCima ? CHAVE_METADE_B + i - metadeA : CHAVE_METADE_A + i, &q, giro);
         }
         return;
     }
@@ -428,16 +452,16 @@ static void desenhar_embaralhar(const MesaTela *m, float giro) {
             float cx = lado == 0 ? -L : L, px = lado == 0 ? -L + hl : L - hl, incl = lado == 0 ? -inclina : inclina;
             if (resta > 0) {
                 Quad chao = quad_inclinado(angulo, peloComprimento, cx, 0.0f, 0.0f, 0.0f);
-                sombra_de_contato(&chao, 0.30f, giro);
+                monte_sombra(&chao, 0.30f, giro);
             }
             for (int i = 0; i < resta; i++) {
                 Quad q = quad_inclinado(angulo, peloComprimento, cx, MONTE_ESPESSURA * (float)i, incl, px);
-                desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+                monte_quad((lado == 0 ? CHAVE_METADE_A : CHAVE_METADE_B) + i, &q, giro);
             }
         }
         /* a pilha do meio */
-        if (chegou > 0) sombra_de_contato(&pilha[0], 0.32f, giro);
-        for (int i = 0; i < chegou && i < camadas; i++) desenhar_quad(CELULA_VERSO, &pilha[i], giro, WHITE);
+        if (chegou > 0) monte_sombra(&pilha[0], 0.32f, giro);
+        for (int i = 0; i < chegou && i < camadas; i++) monte_quad(CHAVE_MONTE + i, &pilha[i], giro);
         /* as que estao caindo: saem da borda de dentro do topo da metade e
            pousam no topo da pilha, desinclinando */
         for (int j = chegou; j < quedas; j++) {
@@ -452,20 +476,40 @@ static void desenhar_embaralhar(const MesaTela *m, float giro) {
                                 incl, lado * (L - hl));
             q = misturar_quads(&de, &pilha[j], e);
             for (int k = 0; k < 4; k++) q.c[k].y += 0.02f * sinf(PI * e);
-            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+            monte_quad(CHAVE_CAINDO + j, &q, giro);
         }
         return;
     }
-    {
+    if (t < ANIMA_EMBARALHAR_CORTAR + ANIMA_EMBARALHAR_CASCATA + ANIMA_EMBARALHAR_BATER) {
         /* BATER: a pilha sobe um pouquinho e assenta (as de cima pulam um
            fio mais, como quem bate o maco na mesa) */
         float tb = t - ANIMA_EMBARALHAR_CORTAR - ANIMA_EMBARALHAR_CASCATA;
         float pulo = ANIMA_EMBARALHAR_PULO * sinf(PI * anima_prender(tb / 0.22f));
-        sombra_de_contato(&pilha[0], 0.32f, giro);
+        monte_sombra(&pilha[0], 0.32f, giro);
         for (int i = 0; i < camadas; i++) {
             Quad q = pilha[i];
             for (int k = 0; k < 4; k++) q.c[k].y += pulo * (0.6f + 0.4f * (float)i / (float)camadas);
-            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+            monte_quad(CHAVE_MONTE + i, &q, giro);
+        }
+        return;
+    }
+    {
+        /* GIRAR: a pilha inteira gira em volta do centro da mesa (o monte
+           fica nele), pelo menor caminho, ate a direcao de quem abre a mao
+           nova; no fim e o proprio monte dele */
+        float tg = t - ANIMA_EMBARALHAR_CORTAR - ANIMA_EMBARALHAR_CASCATA - ANIMA_EMBARALHAR_BATER;
+        float e = anima_entra_e_sai(tg / ANIMA_EMBARALHAR_GIRAR);
+        float para = layout_angulo_do_assento(m->abreNovo);
+        float giroPilha = anima_mistura_angulo(angulo, para, e) - angulo;
+        Quad final[MONTE_CAMADAS_MAX];
+        quads_do_monte(m->abreNovo, m->sementeNova, final);
+        monte_sombra(e >= 1.0f ? &final[0] : &pilha[0], 0.32f, giro);
+        for (int i = 0; i < camadas; i++) {
+            Quad q = pilha[i];
+            if (e >= 1.0f) q = final[i];
+            else
+                for (int k = 0; k < 4; k++) q.c[k] = layout_local_para_mundo(giroPilha, q.c[k]);
+            monte_quad(CHAVE_MONTE + i, &q, giro);
         }
     }
 }
@@ -477,11 +521,11 @@ static void desenhar_monte(const MesaTela *m, float giro) {
     if (camadas <= 0) return;
     if (m->embaralhar >= 0.0f) { desenhar_embaralhar(m, giro); return; }
     quads_do_monte(m->abre, m->semente, monte);
-    sombra_de_contato(&monte[0], 0.32f, giro);
+    monte_sombra(&monte[0], 0.32f, giro);
     for (int i = 0; i < camadas; i++) {
         /* a vira entrando no meio do monte fica entre as metades */
-        if (i == meio && m->soltaNoMonte > 0) desenhar_solta(&m->soltas[m->soltaNoMonte - 1], giro);
-        desenhar_quad(CELULA_VERSO, &monte[i], giro, WHITE);
+        if (i == meio && m->soltaNoMonte > 0 && !coleta) desenhar_solta(&m->soltas[m->soltaNoMonte - 1], giro);
+        monte_quad(CHAVE_MONTE + i, &monte[i], giro);
     }
 }
 
@@ -1163,4 +1207,49 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
     if (m->temVira) desenhar_rotulo_vira(giro, m->abre, m->semente, m->qtdMonte);
+}
+
+/* ---------------------------------------------------------- continuidade */
+
+static void trocar_lados(Quad *q) {
+    Vector3 t = q->c[0]; q->c[0] = q->c[1]; q->c[1] = t;
+    t = q->c[2]; q->c[2] = q->c[3]; q->c[3] = t;
+}
+
+
+int cartas_mesa_objetos(const MesaTela *m, float giro, ObjetoMesa *saida, int maximo) {
+    coleta = saida;
+    coletaQtd = 0;
+    coletaMax = maximo;
+    for (int s = 0; s < 4; s++) {
+        Quad cartas[3];
+        int n;
+        if (s == m->visto) continue;
+        n = quads_do_leque(s, m->lequeTotal[s] > 0 ? m->lequeTotal[s] : m->qtdCartas[s], m->semente, cartas);
+        if (n > m->qtdCartas[s]) n = m->qtdCartas[s];
+        for (int i = 0; i < n; i++) coletar(CHAVE_LEQUE + s * 10 + i, &cartas[i]);
+    }
+    desenhar_monte(m, giro);
+    /* Os cantos sempre na mesma ordem geometrica de uma carta solta SEM a
+       troca de quando a face aparece (quad_solto troca a ordem depois de
+       90 graus, para o desenho da face): as de face para cima (jogadas e
+       vira) entram com a ordem trocada, como uma solta virada 180. */
+    for (int i = 0; i < m->qtdJogadas && i < 16; i++) {
+        Quad q = quad_jogada(m->jogadas[i].assento, m->jogadas[i].pouso);
+        trocar_lados(&q);
+        coletar(m->jogadas[i].carta.naipe * 10 + m->jogadas[i].carta.valor, &q);
+    }
+    if (m->temVira) {
+        Quad v = quad_da_vira(m->abre, m->qtdMonte, 1.0f);
+        trocar_lados(&v);
+        coletar(m->vira.naipe * 10 + m->vira.valor, &v);
+    }
+    for (int i = 0; i < m->qtdSoltas; i++) {
+        int face;
+        Quad q = quad_solto(&m->soltas[i], &face);
+        if (face) trocar_lados(&q);
+        coletar(m->soltas[i].carta.naipe * 10 + m->soltas[i].carta.valor, &q);
+    }
+    coleta = NULL;
+    return coletaQtd;
 }

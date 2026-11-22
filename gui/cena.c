@@ -6,7 +6,7 @@ void cena_montar_mesa(const PartidaGui *p, const Inventario *inv, MesaTela *m, C
                       CartaSolta soltas[CENA_MAX_SOLTAS]) {
     unsigned semente = inventario_semente(p);   /* numero da MAO (nome enganoso), a da mesa */
     *m = (MesaTela){ 0 };
-    m->abre = p->mao.jogador_abre;
+    m->abre = inventario_quem_abriu(p);
     m->semente = semente;
     m->vira = p->mesa.vira;
     /* O leque de quem tem a mao no ar (ou no caminho) nao fica na mesa:
@@ -53,6 +53,7 @@ void cena_montar_mesa(const PartidaGui *p, const Inventario *inv, MesaTela *m, C
     }
     m->embaralhar = (p->estado == PARTIDA_RECOLHENDO) ? recolhimento_embaralhar(p) : -1.0f;
     m->sementeNova = (unsigned)p->mesa.numeroDaRodada;   /* a mao seguinte (ja avancada no fim da mao) */
+    m->abreNovo = (p->estado == PARTIDA_RECOLHENDO) ? partida_quem_abre_a_proxima(p) : m->abre;
 }
 
 int cena_cartas_desenhadas(const PartidaGui *p, const MesaTela *m) {

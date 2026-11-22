@@ -80,6 +80,11 @@ float inventario_recolher_vira_inicio(const PartidaGui *p);
 float inventario_recolher_embaralhar_inicio(const PartidaGui *p);
 float inventario_tempo_recolher(const PartidaGui *p);
 
+/* Quem abriu a MAO (mesa.inicioDaRodada, nome enganoso): monte e vira
+   ficam virados para ele a mao inteira. mao.jogador_abre NAO serve: o
+   modulo muda para quem venceu cada rodada. */
+int inventario_quem_abriu(const PartidaGui *p);
+
 /* Numero que sorteia a mesa da mao (desalinho dos leques, monte, pouso):
    o numero da mao, que no fim da mao ainda e o da que acabou. */
 unsigned inventario_semente(const PartidaGui *p);

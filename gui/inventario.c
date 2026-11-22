@@ -63,6 +63,11 @@ float inventario_tempo_recolher(const PartidaGui *p) {
     return inventario_recolher_embaralhar_inicio(p) + ANIMA_EMBARALHAR;
 }
 
+int inventario_quem_abriu(const PartidaGui *p) {
+    int a = p->mesa.inicioDaRodada;
+    return (a >= 0 && a < 4) ? a : p->mao.jogador_abre;
+}
+
 unsigned inventario_semente(const PartidaGui *p) {
     /* encerrar_mao ja avancou o numero (main.c 470): no fim da mao a mesa
        ainda e a da mao que acabou */
@@ -169,7 +174,7 @@ static void maos(const PartidaGui *p, Inventario *inv) {
 static void distribuindo(const PartidaGui *p, Inventario *inv) {
     float t = p->tempoNoEstado;
     unsigned semente = inventario_semente(p);
-    int abre = p->mao.jogador_abre;
+    int abre = inventario_quem_abriu(p);
     baralho_no_monte(p, inv);
     /* A k-esima vai para o assento (abre + k) % 4, na posicao k / 4. */
     for (int k = 0; k < CARTAS_DADAS; k++) {
@@ -187,7 +192,7 @@ static void distribuindo(const PartidaGui *p, Inventario *inv) {
 
 static void recolhendo(const PartidaGui *p, Inventario *inv) {
     float t = p->tempoNoEstado;
-    int k = 0, abre = p->mao.jogador_abre;
+    int k = 0, abre = inventario_quem_abriu(p);
     baralho_no_monte(p, inv);
     rodadas_no_monte(p, inv);
     /* primeiro as jogadas da mesa, depois os leques a partir de quem abriu,
