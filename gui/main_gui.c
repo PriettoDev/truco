@@ -322,14 +322,16 @@ static float alfa_do_borrao(void) {
 
 /* ------------------------------------------------- mao de quem joga */
 
-/* Cada carta da mao e UM objeto com duas poses (cartas_mesa_pose_*): MESA,
-   deitada de costas no leque de quem ve; MAO, em pe e de frente para a
-   camera. LEVANTAR (na vez e na resposta, depois do clique): da MESA a
-   MAO, uma carta a cada ANIMA_MAO_ATRASO; BAIXAR (depois da jogada, da
-   resposta e do pedido): o caminho de volta, das que sobraram. Parada no
-   alto, a mao e o desenho 2D de sempre (nitido, com o destaque do mouse);
-   a pose MAO projeta exatamente nele. Tudo sai do tempo do estado e do que
-   a partida guarda (maoBaixando): nenhum relogio proprio. */
+/* Cada carta da mao e UM objeto com tres poses (cartas_mesa_pose_*): MESA,
+   deitada de costas no leque de quem ve; FILEIRA, deitada de costas no pe
+   da tela, embaixo do lugar dela na mao; MAO, em pe e de frente para a
+   camera. LEVANTAR (na vez e na resposta, depois do clique): todas
+   ARRASTAM juntas ate a fileira e depois cada uma VIRA e sobe ate a mao,
+   uma a cada ANIMA_MAO_ATRASO_VIRA; BAIXAR (depois da jogada, da resposta
+   e do pedido): da MAO ao leque, das que sobraram. Parada no alto, a mao
+   e o desenho 2D de sempre (nitido, com o destaque do mouse); a pose MAO
+   projeta exatamente nele. Tudo sai do tempo do estado e do que a partida
+   guarda (maoBaixando): nenhum relogio proprio. */
 typedef enum { MAO_NA_MESA, MAO_LEVANTANDO, MAO_NO_ALTO, MAO_BAIXANDO } FaseMao;
 
 /* Sorteio fixo de -1 a 1 pela mao e pela carta: as tres cartas nao se
@@ -379,33 +381,39 @@ static void desenhar_mao(void) {
         return;
     }
     {
-        PoseCarta mesa[3], mao[3];
+        PoseCarta mesa[3], fileira[3], mao[3];
+        Rectangle naMao[3];
         Vector3 olho, frente, direita, cima, s0 = { 0 }, e0 = { 0 };
         if (qtd > 3) qtd = 3;
         layout_eixos_da_camera(giroCamera, &olho, &frente, &direita, &cima);
         for (int i = 0; i < qtd; i++) {
+            naMao[i] = desenho_mao_area_carta(i, qtd);
             cartas_mesa_pose_mesa(dono, i, qtd, semente, &mesa[i]);
-            cartas_mesa_pose_mao(desenho_mao_area_carta(i, qtd), giroCamera, &mao[i]);
+            cartas_mesa_pose_fileira(naMao[i], giroCamera, &fileira[i]);
+            cartas_mesa_pose_mao(naMao[i], giroCamera, &mao[i]);
             s0 = Vector3Add(s0, Vector3Scale(mesa[i].centro, 1.0f / qtd));
             e0 = Vector3Add(e0, Vector3Scale(mao[i].centro, 1.0f / qtd));
         }
         for (int i = 0; i < qtd; i++) {
-            Vector3 cantos[4], desvio;
-            float u, sombra;
-            /* Enquanto nao se abrem, as cartas guardam entre si o
-               espacamento do leque (na direcao da largura da tela). */
-            float noLeque = Vector3DotProduct(Vector3Subtract(mesa[i].centro, s0), direita);
-            float naMao = Vector3DotProduct(Vector3Subtract(mao[i].centro, e0), direita);
-            desvio = Vector3Scale(direita, noLeque - naMao);
+            Vector3 cantos[4];
+            float sombra;
             if (fase == MAO_LEVANTANDO) {
-                u = (t - ANIMA_MAO_INICIO_LEVANTAR - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_LEVANTA;
-                sombra = anima_trecho(u, 0.85f, 0.15f);
+                float desde = t - ANIMA_MAO_INICIO_LEVANTAR;
+                float arrasta = desde / ANIMA_MAO_ARRASTA;
+                float vira = (desde - ANIMA_MAO_ARRASTA - ANIMA_MAO_ATRASO_VIRA * i) / ANIMA_MAO_VIRA;
+                sombra = anima_trecho(vira, 0.85f, 0.15f);
+                cartas_mesa_levantar_mao(&mesa[i], &fileira[i], &mao[i], arrasta, vira, naMao[i], giroCamera, cantos);
             } else {
-                u = (t - partida.maoBaixaInicio - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_BAIXA;
+                /* Enquanto se fecham, as cartas guardam entre si o
+                   espacamento do leque (na direcao da largura da tela). */
+                float noLeque = Vector3DotProduct(Vector3Subtract(mesa[i].centro, s0), direita);
+                float naLinha = Vector3DotProduct(Vector3Subtract(mao[i].centro, e0), direita);
+                float u = (t - partida.maoBaixaInicio - ANIMA_MAO_ATRASO * i) / ANIMA_MAO_BAIXA;
                 sombra = 1.0f - anima_trecho(u, 0.0f, 0.15f);
+                cartas_mesa_baixar_mao(&mesa[i], &mao[i], u,
+                                       ANIMA_MAO_INCLINA_GRAUS * sorteio_da_mao(semente, dono * 3 + i),
+                                       Vector3Scale(direita, noLeque - naLinha), cantos);
             }
-            cartas_mesa_caminho_da_mao(&mesa[i], &mao[i], u, fase == MAO_BAIXANDO,
-                                       ANIMA_MAO_INCLINA_GRAUS * sorteio_da_mao(semente, dono * 3 + i), desvio, cantos);
             cartas_mesa_desenhar_carta(j[dono].mao[i], mostrar, cantos, giroCamera, sombra);
         }
     }

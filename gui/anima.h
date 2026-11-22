@@ -27,19 +27,25 @@
 
 /* Mao de quem joga: as mesmas cartas do leque deitado, que levantam ate a
    mao (em pe, de frente para a camera) e baixam de volta ao leque. */
-#define ANIMA_MAO_LEVANTA        0.60f   /* cada carta, do leque ate a mao */
+/* LEVANTAR em dois tempos. O leque de quem ve fica quase todo abaixo da
+   tela e projeta o dobro da carta da mao: primeiro as cartas ARRASTAM
+   deitadas (todas juntas) ate uma fileira a vista no pe da tela, uma
+   embaixo do lugar dela na mao, ja do tamanho dela; depois cada uma VIRA
+   pelo eixo horizontal e sobe ate a mao, sem nunca passar do tamanho
+   final (o que confundia: a carta vinha para a camera e crescia). */
+#define ANIMA_MAO_ARRASTA        0.35f   /* do leque ate a fileira */
+#define ANIMA_MAO_VIRA           0.40f   /* cada carta, da fileira ate a mao */
+#define ANIMA_MAO_ATRASO_VIRA    0.12f   /* entre uma carta e a seguinte, ao virar */
 #define ANIMA_MAO_BAIXA          0.50f   /* cada carta, da mao ate o leque */
-#define ANIMA_MAO_ATRASO         0.10f   /* entre uma carta e a seguinte */
+#define ANIMA_MAO_ATRASO         0.10f   /* entre uma carta e a seguinte, ao baixar */
 #define ANIMA_MAO_ESPERA_BAIXAR  0.15f   /* depois do pouso, antes de baixar */
 /* O levantar so comeca quando o borrao sumiu de todo, e mais uma pausa. */
 #define ANIMA_MAO_PAUSA_LEVANTAR 0.10f
 #define ANIMA_MAO_INICIO_LEVANTAR (ANIMA_DESBORRAR + ANIMA_MAO_PAUSA_LEVANTAR)
 /* Forma do movimento (fracoes do tempo de cada carta): */
-#define ANIMA_MAO_DESCOLA        0.25f   /* fase 1: a borda de longe descola devagar */
-#define ANIMA_MAO_DESCOLA_GRAUS  15.0f   /* ...ate uns 15 graus, quase sem sair do lugar */
-#define ANIMA_MAO_ASSENTA        0.03f   /* chega passando 3% do ponto e volta */
-#define ANIMA_MAO_ABRE           0.40f   /* as cartas se abrem nos ultimos 40% */
-#define ANIMA_MAO_INCLINA_GRAUS  3.0f    /* inclinacao lateral sorteada (zera na chegada) */
+#define ANIMA_MAO_ASSENTA        0.03f   /* virar: chega passando 3% do ponto e volta */
+#define ANIMA_MAO_ABRE           0.40f   /* baixar: as cartas se fecham nos primeiros 40% */
+#define ANIMA_MAO_INCLINA_GRAUS  3.0f    /* baixar: inclinacao lateral sorteada (zera nas pontas) */
 #define ANIMA_MAO_DESLIZA        0.20f   /* baixar: fracao final deslizando no tampo */
 
 /* Distribuicao da mao nova (estado DISTRIBUINDO, distribuicao.c): uma

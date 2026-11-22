@@ -118,28 +118,35 @@ void cartas_mesa_voo_iniciar(Carta carta, Rectangle naMao, float giro, int assen
 void cartas_mesa_voo_cantos(float u, Vector3 saida[4]);
 void cartas_mesa_voo_desenhar(float u, float giro);
 
-/* MAO DE QUEM JOGA: cada carta e UM objeto com duas poses, projetado pela
-   camera em todo quadro:
+/* MAO DE QUEM JOGA: cada carta e UM objeto, projetado pela camera em todo
+   quadro, com tres poses:
    - MESA: deitada no tampo, de costas, no lugar dela no leque de quem ve
-     (com o desalinho da mao);
+     (com o desalinho da mao); o leque fica quase todo abaixo da tela;
+   - FILEIRA: deitada de costas no pe da tela, embaixo do lugar dela na
+     mao, com a largura na tela igual a da mao (lado a lado, sem encostar);
    - MAO: em pe, de frente para a camera, no retangulo da carta na mao.
-   O caminho (levantar e baixar sao o mesmo, em sentidos opostos) gira pela
-   borda de perto do jogador: a borda de longe sobe e vem na direcao dele,
-   e a face aparece no caminho. u = fracao do tempo da carta (0 a 1):
-   levantando vai da MESA a MAO em duas fases (descola devagar, depois
-   sobe, gira e assenta); baixando, da MAO a MESA (inclina, desce em curva
-   e desliza no tampo). inclina: graus de inclinacao lateral no meio (zera
+   LEVANTAR: arrasta = fracao do ARRASTAR (MESA ate FILEIRA, deslizando
+   deitada e encolhendo), vira = fracao do VIRAR (FILEIRA ate MAO, girando
+   pela largura e subindo). No VIRAR nenhum quadro passa do retangulo
+   final (naMao), em largura e em altura.
+   BAIXAR: u de 0 (MAO) a 1 (MESA): inclina para a frente, desce em curva e
+   desliza no tampo. inclina: graus de inclinacao lateral no meio (zera
    nas pontas). desvioFechado: quanto a carta fica fora do lugar da mao
-   enquanto as cartas ainda nao se abriram (ANIMA_MAO_ABRE). */
+   enquanto as cartas se fecham (ANIMA_MAO_ABRE). */
 typedef struct {
     Vector3 centro, x, t;   /* largura e topo da FACE (a face fica do lado x * t) */
     float l, a;             /* meia largura e meia altura */
 } PoseCarta;
 void cartas_mesa_pose_mesa(int assento, int indice, int qtd, unsigned semente, PoseCarta *p);
+void cartas_mesa_pose_fileira(Rectangle naMao, float giro, PoseCarta *p);
 void cartas_mesa_pose_mao(Rectangle naMao, float giro, PoseCarta *p);
 void cartas_mesa_cantos_da_pose(const PoseCarta *p, Vector3 saida[4]);
-void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float u, int baixando,
-                                 float inclina, Vector3 desvioFechado, Vector3 saida[4]);
+void cartas_mesa_levantar_mao(const PoseCarta *mesa, const PoseCarta *fileira, const PoseCarta *mao,
+                              float arrasta, float vira, Rectangle naMao, float giro, Vector3 saida[4]);
+void cartas_mesa_baixar_mao(const PoseCarta *mesa, const PoseCarta *mao, float u, float inclina,
+                            Vector3 desvioFechado, Vector3 saida[4]);
+/* Retangulo na tela que envolve os 4 cantos (para a conferencia). */
+Rectangle cartas_mesa_caixa_na_tela(const Vector3 cantos[4], float giro);
 /* A carta nos cantos dados: a face se estiver virada para a camera e
    'mostrar' (privacidade), senao o verso. 'sombra' (0 a 1): a sombra
    deslocada da carta 2D, para a carta em pe nao mudar quando vira 2D. */

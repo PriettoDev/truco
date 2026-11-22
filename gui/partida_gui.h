@@ -149,9 +149,10 @@ float partida_tempo_giro(int de, int para);
    resposta, ate a ultima carta chegar na mao (partida_tempo_mao). */
 float partida_trava(const PartidaGui *p);
 
-/* Quanto a mao de qtd cartas leva para levantar (1) ou baixar (0): a
-   ultima carta sai ANIMA_MAO_ATRASO depois de cada anterior; o levantar
-   so comeca depois do borrao sumir (ANIMA_MAO_INICIO_LEVANTAR). */
+/* Quanto a mao de qtd cartas leva para levantar (1) ou baixar (0). O
+   levantar so comeca depois do borrao sumir (ANIMA_MAO_INICIO_LEVANTAR):
+   todas arrastam juntas e depois cada uma vira ANIMA_MAO_ATRASO_VIRA
+   depois da anterior; ao baixar, ANIMA_MAO_ATRASO entre elas. */
 float partida_tempo_mao(int qtd, int levantar);
 
 /* Onde a camera esta parada agora, ou -1 enquanto ela gira. Uma face de

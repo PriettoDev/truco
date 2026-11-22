@@ -425,38 +425,64 @@ static float ao_canto_mais_perto(Vector2 p, const Vector2 c[4]) {
     return d;
 }
 
-/* A mao de quem joga: cada carta e um objeto so. No primeiro e no ultimo
-   quadro de levantar e de baixar, os 4 cantos caem nos da carta deitada
-   no leque e nos do retangulo da mao (1 px), nos 4 assentos, com 1, 2 e 3
-   cartas e alguns sorteios do desalinho. */
+/* Mao de quem joga: as pontas de levantar e baixar caem nos cantos do
+   leque e do retangulo da mao (1 px). E a regra do tamanho: no VIRAR,
+   nenhum quadro (a cada 1/200 s) passa do retangulo final da carta na mao,
+   em largura nem em altura; no ARRASTAR a carta so encolhe (ela sai do
+   leque, que fica quase todo abaixo da tela e e maior que a mao); na
+   fileira as cartas ficam lado a lado, sem encostar. */
 static int conferir_mao(void) {
-    float pior = 0.0f;
-    int achou = 0;
+    float pior = 0.0f, passou = -1e9f, cresceu = 0.0f;
+    int encostou = 0, achou = 0;
+    const Vector3 desvio = { 0.05f, 0.0f, -0.03f };
     for (int s = 0; s < 4; s++) {
         float giro = layout_angulo_do_assento(s);
         for (int qtd = 1; qtd <= 3; qtd++) {
             for (unsigned semente = 0; semente < 4; semente++) {
                 Vector2 leque[3][4];
+                Rectangle filaAnterior = { 0 };
                 cartas_mesa_contornos_leque(s, qtd, semente, giro, leque);
                 for (int i = 0; i < qtd; i++) {
-                    Rectangle r = desenho_mao_area_carta(i, qtd);
+                    Rectangle r = desenho_mao_area_carta(i, qtd), caixa, antes;
                     Vector2 naMao[4] = { { r.x, r.y }, { r.x + r.width, r.y }, { r.x + r.width, r.y + r.height },
                                          { r.x, r.y + r.height } };
-                    PoseCarta mesa, mao;
+                    PoseCarta mesa, fileira, mao;
                     Vector3 c[4];
                     cartas_mesa_pose_mesa(s, i, qtd, semente, &mesa);
+                    cartas_mesa_pose_fileira(r, giro, &fileira);
                     cartas_mesa_pose_mao(r, giro, &mao);
-                    /* levantar: comeca no leque e acaba na mao; baixar, o contrario
-                       (com inclinacao e desvio quaisquer: tem que zerar nas pontas) */
-                    for (int baixando = 0; baixando < 2; baixando++) {
-                        const Vector3 desvio = { 0.05f, 0.0f, -0.03f };
-                        cartas_mesa_caminho_da_mao(&mesa, &mao, baixando ? 1.0f : 0.0f, baixando, 3.0f, desvio, c);
-                        for (int k = 0; k < 4; k++)
-                            pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
-                        cartas_mesa_caminho_da_mao(&mesa, &mao, baixando ? 0.0f : 1.0f, baixando, 3.0f, desvio, c);
-                        for (int k = 0; k < 4; k++)
-                            pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
-                        /* e o quadro logo depois da ponta nao salta (continuidade) */
+                    /* levantar: comeca no leque e acaba na mao */
+                    cartas_mesa_levantar_mao(&mesa, &fileira, &mao, 0.0f, 0.0f, r, giro, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
+                    cartas_mesa_levantar_mao(&mesa, &fileira, &mao, 1.0f, 1.0f, r, giro, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
+                    /* baixar (com inclinacao e desvio quaisquer: zeram nas pontas) */
+                    cartas_mesa_baixar_mao(&mesa, &mao, 1.0f, 3.0f, desvio, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, ao_canto_mais_perto(layout_projetar(c[k], giro, NULL), leque[i]));
+                    cartas_mesa_baixar_mao(&mesa, &mao, 0.0f, 3.0f, desvio, c);
+                    for (int k = 0; k < 4; k++)
+                        pior = fmaxf(pior, Vector2Distance(layout_projetar(c[k], giro, NULL), naMao[k]));
+
+                    /* ARRASTAR: so encolhe (meio pixel de folga para o arredondamento) */
+                    cartas_mesa_levantar_mao(&mesa, &fileira, &mao, 0.0f, 0.0f, r, giro, c);
+                    antes = cartas_mesa_caixa_na_tela(c, giro);
+                    for (int q = 1; q <= 70; q++) {
+                        cartas_mesa_levantar_mao(&mesa, &fileira, &mao, q / 70.0f, 0.0f, r, giro, c);
+                        caixa = cartas_mesa_caixa_na_tela(c, giro);
+                        cresceu = fmaxf(cresceu, fmaxf(caixa.width - antes.width, caixa.height - antes.height));
+                        antes = caixa;
+                    }
+                    /* na fileira, lado a lado */
+                    if (i > 0 && caixa.x < filaAnterior.x + filaAnterior.width) encostou++;
+                    filaAnterior = caixa;
+                    /* VIRAR (e a fileira, que e o primeiro quadro dele) */
+                    for (int q = 0; q <= 80; q++) {
+                        cartas_mesa_levantar_mao(&mesa, &fileira, &mao, 1.0f, q / 80.0f, r, giro, c);
+                        caixa = cartas_mesa_caixa_na_tela(c, giro);
+                        passou = fmaxf(passou, fmaxf(caixa.width - r.width, caixa.height - r.height));
                     }
                 }
             }
@@ -467,6 +493,19 @@ static int conferir_mao(void) {
         achou++;
     } else {
         TraceLog(LOG_INFO, "CONFERENCIA: mao: maior diferenca no comeco/fim de levantar e baixar %.3f px", pior);
+    }
+    if (passou > 0.5f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: ao virar, a carta passa %.2f px do tamanho dela na mao", passou);
+        achou++;
+    } else if (cresceu > 0.5f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: ao arrastar, a carta cresce %.2f px", cresceu);
+        achou++;
+    } else if (encostou) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: na fileira, %d cartas encostam na vizinha", encostou);
+        achou++;
+    } else {
+        TraceLog(LOG_INFO, "CONFERENCIA: mao: nunca maior que a mao (folga %.2f px ao virar), so encolhe ao "
+                 "arrastar", -passou);
     }
     return achou;
 }

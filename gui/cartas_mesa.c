@@ -660,43 +660,154 @@ static float assentando(float v) {
     return (1.0f + A) - A * anima_suave((v - 0.8f) / 0.2f);
 }
 
-void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, float u, int baixando,
-                                 float inclina, Vector3 desvioFechado, Vector3 saida[4]) {
+/* Retangulo na tela que envolve os 4 cantos projetados. */
+static Rectangle caixa_na_tela(const Vector3 c[4], float giro) {
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+    for (int i = 0; i < 4; i++) {
+        Vector2 p = layout_projetar(c[i], giro, NULL);
+        x0 = fminf(x0, p.x); x1 = fmaxf(x1, p.x);
+        y0 = fminf(y0, p.y); y1 = fmaxf(y1, p.y);
+    }
+    return (Rectangle){ x0, y0, x1 - x0, y1 - y0 };
+}
+
+Rectangle cartas_mesa_caixa_na_tela(const Vector3 cantos[4], float giro) { return caixa_na_tela(cantos, giro); }
+
+/* Ponto do tampo (altura y) que aparece no ponto 'tela': o raio do olho
+   por esse pixel, cortado no plano. */
+static Vector3 tampo_na_tela(Vector2 tela, float y, float giro) {
+    Vector3 a = layout_desprojetar(tela, 0.5f, giro), b = layout_desprojetar(tela, 1.0f, giro);
+    float k = (y - a.y) / (b.y - a.y);
+    return Vector3Lerp(a, b, k);
+}
+
+void cartas_mesa_pose_fileira(Rectangle naMao, float giro, PoseCarta *p) {
+    Vector3 olho, frente, direita, cima, c[4];
+    Vector2 alvo = { naMao.x + naMao.width * 0.5f, naMao.y + naMao.height * 0.6f };
+    float escala = CARTA_PADRAO;
+    layout_eixos_da_camera(giro, &olho, &frente, &direita, &cima);
+    /* De costas, como no leque: o topo da face para o lado do dono (na
+       direcao da camera, no chao) e a largura na horizontal da tela. Assim
+       o giro ate a mao e so em volta da largura, pelo caminho curto. */
+    p->t = Vector3Normalize((Vector3){ -frente.x, 0.0f, -frente.z });
+    p->x = Vector3CrossProduct(p->t, (Vector3){ 0.0f, -1.0f, 0.0f });
+    /* Acha o tamanho e o lugar juntos (poucas voltas bastam): a largura na
+       tela igual a da carta na mao, centrada embaixo dela, com a borda de
+       baixo na borda de baixo da mao. */
+    for (int volta = 0; volta < 8; volta++) {
+        Rectangle caixa;
+        p->centro = tampo_na_tela(alvo, JOGADA_ALTURA, giro);
+        p->l = CARTA_MUNDO_LARGURA * 0.5f * escala;
+        p->a = CARTA_MUNDO_ALTURA * 0.5f * escala;
+        cartas_mesa_cantos_da_pose(p, c);
+        caixa = caixa_na_tela(c, giro);
+        escala *= naMao.width / caixa.width;
+        alvo.x += (naMao.x + naMao.width * 0.5f) - (caixa.x + caixa.width * 0.5f);
+        alvo.y += (naMao.y + naMao.height) - (caixa.y + caixa.height);
+    }
+    /* A ultima volta mudou a escala depois de medir: mede de novo com ela
+       e encolhe um fio se a largura passou (a regra e "nunca maior"). */
+    for (int volta = 0; volta < 3; volta++) {
+        Rectangle caixa;
+        p->l = CARTA_MUNDO_LARGURA * 0.5f * escala;
+        p->a = CARTA_MUNDO_ALTURA * 0.5f * escala;
+        cartas_mesa_cantos_da_pose(p, c);
+        caixa = caixa_na_tela(c, giro);
+        if (caixa.width <= naMao.width) break;
+        escala *= naMao.width / caixa.width;
+    }
+}
+
+/* Encolhe os cantos em volta do meio ate a carta caber (largura e altura)
+   no retangulo final dela na mao. Quem esta dentro nao muda. */
+static void caber_na_mao(Vector3 c[4], Rectangle naMao, float giro) {
+    for (int volta = 0; volta < 4; volta++) {
+        Rectangle caixa = caixa_na_tela(c, giro);
+        float f = fminf(naMao.width / caixa.width, naMao.height / caixa.height);
+        Vector3 meio = Vector3Scale(Vector3Add(Vector3Add(c[0], c[1]), Vector3Add(c[2], c[3])), 0.25f);
+        if (f >= 1.0f) return;
+        f *= 0.999f;   /* a perspectiva nao e linear: mira um fio abaixo */
+        for (int i = 0; i < 4; i++) c[i] = Vector3Add(meio, Vector3Scale(Vector3Subtract(c[i], meio), f));
+    }
+}
+
+void cartas_mesa_levantar_mao(const PoseCarta *mesa, const PoseCarta *fileira, const PoseCarta *mao,
+                              float arrasta, float vira, Rectangle naMao, float giro, Vector3 saida[4]) {
+    PoseCarta p;
+    arrasta = anima_prender(arrasta);
+    vira = anima_prender(vira);
+    /* Pontas exatas: o leque, a fileira e a mao. */
+    if (arrasta <= 0.0f) { cartas_mesa_cantos_da_pose(mesa, saida); return; }
+    if (vira >= 1.0f) { cartas_mesa_cantos_da_pose(mao, saida); return; }
+    if (vira <= 0.0f) {
+        /* ARRASTAR: deitada e de costas, desliza no tampo do leque ate a
+           fileira, girando no proprio plano (o desalinho se desfaz) e
+           encolhendo ate o tamanho da carta na mao. Parte do encolher e a
+           perspectiva (a fileira fica mais longe do olho que o leque). */
+        float k = anima_entra_e_sai(arrasta);
+        float g0 = atan2f(mesa->t.x, mesa->t.z) * RAD2DEG, g1 = atan2f(fileira->t.x, fileira->t.z) * RAD2DEG;
+        float g = anima_mistura_angulo(g0, g1, k) * DEG2RAD;
+        if (arrasta >= 1.0f) { cartas_mesa_cantos_da_pose(fileira, saida); return; }
+        p.centro = Vector3Lerp(mesa->centro, fileira->centro, k);
+        p.t = (Vector3){ sinf(g), 0.0f, cosf(g) };
+        p.x = Vector3CrossProduct(p.t, (Vector3){ 0.0f, -1.0f, 0.0f });
+        p.l = anima_mistura(mesa->l, fileira->l, k);
+        p.a = anima_mistura(mesa->a, fileira->a, k);
+        cartas_mesa_cantos_da_pose(&p, saida);
+        return;
+    }
+    {
+        /* VIRAR: gira em volta da propria largura (horizontal na tela) pelo
+           caminho curto, ~120 graus: a borda de perto (o topo da face)
+           levanta, o verso encurta, a carta fica de perfil e a face abre.
+           A borda de longe (o pe da face) e o apoio: sai do tampo e sobe ate
+           o pe da carta na mao. Sai e chega devagar, passando um pouco do
+           ponto e assentando. */
+        float giroFeito = assentando(vira), anda = assentando(vira), cresce = anima_entra_e_sai(vira);
+        float total = atan2f(Vector3DotProduct(Vector3CrossProduct(fileira->t, mao->t), mao->x),
+                             Vector3DotProduct(fileira->t, mao->t)) * RAD2DEG;
+        Vector3 pe0 = Vector3Subtract(fileira->centro, Vector3Scale(fileira->t, fileira->a));
+        Vector3 pe1 = Vector3Subtract(mao->centro, Vector3Scale(mao->t, mao->a));
+        p.x = mao->x;
+        p.t = girar_em_volta(fileira->t, mao->x, total * giroFeito);
+        p.l = anima_mistura(fileira->l, mao->l, cresce);
+        p.a = anima_mistura(fileira->a, mao->a, cresce);
+        p.centro = Vector3Add(Vector3Lerp(pe0, pe1, anda), Vector3Scale(p.t, p.a));
+        cartas_mesa_cantos_da_pose(&p, saida);
+        {   /* nenhum canto entra no tampo */
+            float baixo = 1e9f;
+            for (int i = 0; i < 4; i++) baixo = fminf(baixo, saida[i].y);
+            if (baixo < JOGADA_ALTURA)
+                for (int i = 0; i < 4; i++) saida[i].y += JOGADA_ALTURA - baixo;
+        }
+        /* A regra: em nenhum quadro maior que o retangulo final na mao. */
+        caber_na_mao(saida, naMao, giro);
+    }
+}
+
+void cartas_mesa_baixar_mao(const PoseCarta *mesa, const PoseCarta *mao, float u, float inclina,
+                            Vector3 desvioFechado, Vector3 saida[4]) {
     PoseCarta p;
     Vector3 xa, ta, xb, tb, tmao, s0, e0, k, n;
-    float total, r, q, abre, d1;
+    float total, r, q, abre;
     u = anima_prender(u);
-    /* Pontas exatas: a pose de onde sai e a pose aonde chega. */
-    if ((!baixando && u <= 0.0f) || (baixando && u >= 1.0f)) { cartas_mesa_cantos_da_pose(mesa, saida); return; }
-    if ((!baixando && u >= 1.0f) || (baixando && u <= 0.0f)) { cartas_mesa_cantos_da_pose(mao, saida); return; }
+    /* Pontas exatas: a pose de onde sai (a mao) e a pose aonde chega. */
+    if (u >= 1.0f) { cartas_mesa_cantos_da_pose(mesa, saida); return; }
+    if (u <= 0.0f) { cartas_mesa_cantos_da_pose(mao, saida); return; }
 
-    /* Quanto a carta gira em volta da propria largura: de costas no tampo
-       ate de frente na mao, sempre no sentido em que a borda de longe sobe
-       (o caminho longo, por cima da borda de perto: ~240 graus). */
+    /* Quanto a carta gira em volta da propria largura: de frente na mao ate
+       de costas no tampo, pelo caminho longo, por cima da borda de perto
+       (~240 graus): a carta inclina para a frente e deita. */
     tmao = Vector3Subtract(mao->t, Vector3Scale(mesa->x, Vector3DotProduct(mao->t, mesa->x)));
     total = atan2f(Vector3DotProduct(Vector3CrossProduct(mesa->t, tmao), mesa->x),
                    Vector3DotProduct(mesa->t, tmao)) * RAD2DEG;
     if (total < 0.0f) total += 360.0f;
-    d1 = ANIMA_MAO_DESCOLA_GRAUS / total;
 
     /* r = fracao do giro, q = fracao do caminho (0 na MESA, 1 na MAO),
-       abre = quanto as cartas ja se abriram ate os lugares da mao. */
-    if (!baixando) {
-        if (u < ANIMA_MAO_DESCOLA) {
-            /* fase 1: a borda de longe descola devagar e a carta quase nao sai */
-            float v = anima_suave(u / ANIMA_MAO_DESCOLA);
-            r = d1 * v;
-            q = 0.03f * v;
-        } else {
-            /* fase 2: sobe e termina o giro, acelera, freia e assenta */
-            float v = assentando((u - ANIMA_MAO_DESCOLA) / (1.0f - ANIMA_MAO_DESCOLA));
-            r = d1 + (1.0f - d1) * v;
-            q = 0.03f + 0.97f * v;
-        }
-        abre = anima_suave(anima_trecho(u, 1.0f - ANIMA_MAO_ABRE, ANIMA_MAO_ABRE));
-    } else {
-        /* espelhado: inclina para a frente, desce em curva e, ja deitada,
-           desliza os ultimos centimetros no tampo ate parar */
+       abre = quanto as cartas ainda estao abertas nos lugares da mao.
+       Inclina para a frente, desce em curva e, ja deitada, desliza os
+       ultimos centimetros no tampo ate parar. */
+    {
         float deita = 1.0f - ANIMA_MAO_DESLIZA;
         float v = anima_entra_e_sai(u / deita);
         r = 1.0f - v;
@@ -706,7 +817,7 @@ void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, flo
 
     /* Duas aproximacoes que se encontram: a pose da mesa girada ate r e a
        pose da mao "desgirada" do que falta. Elas so diferem pelo giro em pe
-       (leque aberto e desalinhado), que se desfaz aos poucos. */
+       (leque aberto e desalinhado), que se faz aos poucos. */
     xa = mesa->x;
     ta = girar_em_volta(mesa->t, mesa->x, total * r);
     xb = mao->x;
@@ -721,12 +832,12 @@ void cartas_mesa_caminho_da_mao(const PoseCarta *mesa, const PoseCarta *mao, flo
     p.l = anima_mistura(mesa->l, mao->l, q);
     p.a = anima_mistura(mesa->a, mao->a, q);
 
-    /* O caminho da borda de perto (o topo da face): uma curva. Levantando,
-       primeiro sobe e depois vem para a camera; baixando, desce e chega
-       rente ao tampo (desliza). Ate se abrirem, as cartas vao juntas. */
+    /* O caminho da borda de perto (o topo da face): uma curva que desce e
+       chega rente ao tampo (desliza). Ate se fecharem, as cartas vao
+       juntas. */
     s0 = Vector3Add(mesa->centro, Vector3Scale(mesa->t, mesa->a));
     e0 = Vector3Add(Vector3Add(mao->centro, Vector3Scale(mao->t, mao->a)), Vector3Scale(desvioFechado, 1.0f - abre));
-    k = baixando ? (Vector3){ (s0.x + e0.x) * 0.5f, s0.y, (s0.z + e0.z) * 0.5f } : (Vector3){ s0.x, e0.y, s0.z };
+    k = (Vector3){ (s0.x + e0.x) * 0.5f, s0.y, (s0.z + e0.z) * 0.5f };
     {
         float a = (1.0f - q) * (1.0f - q), b = 2.0f * q * (1.0f - q), c = q * q;
         Vector3 ancora = Vector3Add(Vector3Add(Vector3Scale(s0, a), Vector3Scale(k, b)), Vector3Scale(e0, c));

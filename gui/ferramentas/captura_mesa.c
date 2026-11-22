@@ -166,9 +166,10 @@ int main(void) {
     passar(0.36f, LONGE);
     capturar("17_dist_vira_pousou", LONGE);
     abrir();   /* primeira vez da mao */
-    {   /* o levantar, em 5 momentos (depois do borrao sumir) */
-        const float ts[5] = { 0.45f, 0.60f, 0.75f, 0.95f, 1.15f };
-        for (int k = 0; k < 5; k++) {
+    {   /* o levantar, em 8 momentos (depois do borrao sumir): arrastando,
+           na fileira e cada carta virando */
+        const float ts[8] = { 0.45f, 0.58f, 0.71f, 0.78f, 0.86f, 0.96f, 1.10f, 1.24f };
+        for (int k = 0; k < 8; k++) {
             char nome[32];
             passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
             snprintf(nome, sizeof nome, "23_levantar_%d", k);

@@ -152,17 +152,23 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   Clique ou ESPAÇO pula (partida_pular_animacao) e não conta como
   confirmação. Curvas de animação em gui/anima.h.
 - Mão de quem joga (gui/main_gui.c desenhar_mao, poses em cartas_mesa):
-  cada carta é UM objeto com duas poses projetadas pela câmera: MESA
-  (deitada de costas no leque de quem vê, com o desalinho) e MÃO (em pé,
-  de frente para a câmera, no retângulo da mão 2D). LEVANTAR (na vez e na
-  resposta, depois do clique, só quando o borrão sumiu + 0,10 s): da MESA à
-  MÃO em duas fases (a borda de longe descola devagar uns 15° nos
-  primeiros 25%; depois a carta sobe, termina o giro de ~240° pela borda
-  de perto, acelera, freia e assenta passando 3% e voltando), o centro em
-  curva (sobe, depois vem para a câmera), o desalinho se desfaz aos poucos,
-  as cartas se abrem nos últimos 40% e cada uma tem uma inclinação lateral
-  sorteada (até 3°, zera na chegada); 0,60 s por carta, 0,10 s entre elas;
-  o clique para jogar só vale quando a última chega (partida_trava).
+  cada carta é UM objeto com três poses projetadas pela câmera: MESA
+  (deitada de costas no leque de quem vê, com o desalinho; o leque fica
+  quase todo abaixo da tela e projeta o dobro da carta da mão), FILEIRA
+  (deitada de costas no pé da tela, embaixo do lugar dela na mão, com a
+  largura dela na mão, lado a lado) e MÃO (em pé, de frente para a câmera,
+  no retângulo da mão 2D). LEVANTAR (na vez e na resposta, depois do
+  clique, só quando o borrão sumiu + 0,10 s), em dois tempos (escolha de
+  21/11/2026): ARRASTAR (0,35 s, todas juntas) do leque até a fileira,
+  deslizando deitadas, o desalinho se desfazendo e encolhendo até a
+  largura da mão; VIRAR (0,40 s por carta, 0,12 s entre elas): cada uma
+  gira pelo eixo horizontal pelo caminho curto (~120°, apoiada na borda de
+  longe), vê-se o verso encurtando, o perfil e a face abrindo, e sobe até
+  a mão, saindo e chegando devagar com assentamento leve. REGRA: no VIRAR
+  nenhum quadro passa do retângulo final da carta na mão (largura e
+  altura); no ARRASTAR a carta só encolhe (a conferência mede as duas
+  coisas e a fileira sem encostar). O clique para jogar só vale quando a
+  última chega (partida_trava).
   BAIXAR (depois da jogada, do pedido e da resposta): o espelho (inclina,
   desce em curva e desliza no tampo até parar), 0,50 s por carta, 0,15 s
   depois do pouso (termina dentro da pausa de 1 s). Parada no alto, a mão é
