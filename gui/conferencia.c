@@ -12,6 +12,9 @@
 #include "objetos_mesa.h"
 #include "distribuicao.h"
 #include "recolhimento.h"
+#include "cena.h"
+#include <stdlib.h>
+#include <time.h>
 #include "raymath.h"   /* Vector2Distance (depois do raylib.h) */
 
 typedef struct {
@@ -204,7 +207,6 @@ static int conferir_centro(void) {
                com varias baguncas sorteadas. O monte fica de proposito
                embaixo da vira: so as jogadas e a mao nao podem encostar. */
             Vector2 vira[4];
-            cartas_mesa_contorno_vira(giro, abre, CARTAS_MESA_VIRA_PULSO, vira);
             /* Leques dos outros 3, com 16 sorteios do desalinho: nenhuma
                carta escondida alem do permitido atras de um objeto. */
             for (unsigned semente = 0; semente < SEMENTES; semente++) {
@@ -215,10 +217,16 @@ static int conferir_centro(void) {
                         achou += leque_escondido(cartas[k], giro, NOME_LADO[lado], visto, abre);
                 }
             }
-            for (unsigned semente = 0; semente < SEMENTES; semente++) {
+            /* O monte cresce durante a mao (as rodadas voltam para ele): do
+               monte da mao (27 cartas) ao mais alto (35, depois de duas
+               rodadas), com a vira em cima. */
+            for (unsigned caso = 0; caso < 2 * SEMENTES; caso++) {
+                unsigned semente = caso % SEMENTES;
+                int camadas = caso < SEMENTES ? MONTE_CAMADAS : cartas_mesa_camadas_do_monte(MONTE_MAIS_ALTO);
                 Vector2 monte[4], rotulo[4];
-                cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro, abre, semente), rotulo);
-                cartas_mesa_contorno_monte(giro, abre, semente, monte);
+                cartas_mesa_contorno_vira(giro, abre, camadas, CARTAS_MESA_VIRA_PULSO, vira);
+                cantos_do_retangulo(cartas_mesa_area_rotulo_vira(giro, abre, semente, camadas), rotulo);
+                cartas_mesa_contorno_monte(giro, abre, semente, camadas, monte);
                 if (convexos_cruzam(mao, 4, vira, 4) || convexos_cruzam(mao, 4, monte, 4) ||
                     convexos_cruzam(mao, 4, rotulo, 4)) {
                     TraceLog(LOG_WARNING, "CONFERENCIA: a mao cobre o centro da mesa (assento %d)", visto);
@@ -376,22 +384,29 @@ static int conferir_voo(void) {
     return achou;
 }
 
-/* Distribuicao, em 16 maos e nos 4 casos de quem abre, de 0,01 em 0,01 s:
-   no maximo ANIMA_DIST_NO_AR cartas no ar (sem contar a vira), todas
-   pousadas antes da vira sair, e a mesma mao montando a mesma mesa. */
+/* Distribuicao, em 16 maos e nos 4 casos de quem abre, de 0,01 em 0,01 s
+   (a mesa montada pela cena, do inventario): no maximo ANIMA_DIST_NO_AR
+   cartas no ar (sem contar a vira), todas pousadas antes da vira sair, e
+   a mesma mao montando a mesma mesa. */
 static int conferir_distribuicao(void) {
-    static PartidaGui p;   /* so jogador_abre e a vira sao lidos */
-    static CartaSolta soltas[DIST_MAX_SOLTAS], outra[DIST_MAX_SOLTAS];
+    static PartidaGui p;   /* so o estado, o tempo, a mao, quem abre e a vira sao lidos */
+    static Inventario inv;
+    static CartaSolta soltas[CENA_MAX_SOLTAS], outra[CENA_MAX_SOLTAS];
+    CartaJogadaTela jogadas[TOTAL_CARTAS];
     int achou = 0, maxNoAr = 0;
+    p.estado = PARTIDA_DISTRIBUINDO;
+    for (int s = 0; s < 4; s++) p.mesa.jogadores[s].qtdCartas = 3;
     for (unsigned semente = 0; semente < SEMENTES; semente++) {
+        p.mesa.numeroDaRodada = (int)semente;
         for (int abre = 0; abre < 4; abre++) {
             p.mao.jogador_abre = abre;
             for (float t = 0.0f; t < PARTIDA_TEMPO_DISTRIBUICAO; t += 0.01f) {
-                MesaTela m = { 0 }, m2 = { 0 };
+                MesaTela m, m2;
                 int noAr, total = 0;
-                m.semente = m2.semente = semente;
-                distribuicao_montar(&p, t, &m, soltas);
-                distribuicao_montar(&p, t, &m2, outra);
+                p.tempoNoEstado = t;
+                inventario_montar(&p, &inv);
+                cena_montar_mesa(&p, &inv, &m, jogadas, soltas);
+                cena_montar_mesa(&p, &inv, &m2, jogadas, outra);
                 noAr = m.qtdSoltas - (t >= ANIMA_DIST_VIRA_INICIO && t < ANIMA_DIST_VIRA_POUSA ? 1 : 0);
                 if (noAr > maxNoAr) maxNoAr = noAr;
                 for (int s = 0; s < 4; s++) total += m.qtdCartas[s];
@@ -414,6 +429,50 @@ static int conferir_distribuicao(void) {
                  ANIMA_DIST_NO_AR);
         achou++;
     }
+    return achou;
+}
+
+/* REGRA DAS 40 CARTAS na mesa DESENHADA: uma partida jogada sozinha
+   (sempre a primeira carta, sem truco), de 0,05 em 0,05 s, inclusive a
+   distribuicao, o fim de cada rodada e o recolhimento inteiros. Em cada
+   quadro o inventario tem as 40 cartas, cada uma num lugar so, e a mesa
+   montada pela cena mostra exatamente 40 (leques, mao, jogadas, cartas no
+   ar, voo, vira e monte). */
+static int conferir_quarenta(void) {
+    static PartidaGui p;
+    static Inventario inv;
+    static CartaSolta soltas[CENA_MAX_SOLTAS];
+    CartaJogadaTela jogadas[TOTAL_CARTAS];
+    int achou = 0, quadros = 0, maos = 0;
+    char erro[160];
+    srand(20261121u);   /* a mesma partida toda vez que o jogo abre */
+    partida_iniciar(&p);
+    for (int passo = 0; passo < 200000 && p.estado != PARTIDA_FIM_PARTIDA && maos < 12; passo++) {
+        MesaTela m;
+        EstadoPartida antes = p.estado;
+        partida_atualizar(&p, 0.05f);
+        if (p.estado == PARTIDA_DISTRIBUINDO && antes != PARTIDA_DISTRIBUINDO) maos++;
+        if (p.estado != antes) {
+            /* o quadro em que o estado mudou: confere tambem */
+        } else if (p.tempoNoEstado >= partida_trava(&p)) {
+            if (p.estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(&p, 0);
+            else partida_confirmar(&p);
+        }
+        inventario_montar(&p, &inv);
+        cena_montar_mesa(&p, &inv, &m, jogadas, soltas);
+        quadros++;
+        if (!inventario_conferir(&inv, erro, (int)sizeof erro)) {
+            if (achou++ < 3) TraceLog(LOG_WARNING, "CONFERENCIA: 40 cartas: %s (estado %d, t %.2f)", erro,
+                                      (int)p.estado, p.tempoNoEstado);
+        } else if (cena_cartas_desenhadas(&p, &m) != INVENTARIO_CARTAS) {
+            if (achou++ < 3) TraceLog(LOG_WARNING, "CONFERENCIA: a mesa desenha %d cartas (estado %d, t %.2f)",
+                                      cena_cartas_desenhadas(&p, &m), (int)p.estado, p.tempoNoEstado);
+        }
+    }
+    srand((unsigned)time(NULL));   /* devolve o sorteio de verdade ao jogo */
+    if (achou == 0)
+        TraceLog(LOG_INFO, "CONFERENCIA: 40 cartas em %d quadros de %d maos (inventario e mesa desenhada)", quadros,
+                 maos);
     return achou;
 }
 
@@ -530,7 +589,7 @@ static int conferir_recolhimento(void) {
         p.mao.jogador_abre = abre;
         for (int visto = 0; visto < 4; visto++) {
             float giro = layout_angulo_do_assento(visto);
-            int n = recolhimento_quantas(&p);
+            int n = inventario_quantas_recolher(&p);
             for (int k = 0; k < n; k++) {
                 CartaSolta sol;
                 Vector3 c[4];
@@ -611,6 +670,7 @@ int conferir_posicoes(void) {
     achou += conferir_mao();
     achou += conferir_recolhimento();
     achou += conferir_distribuicao();
+    achou += conferir_quarenta();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

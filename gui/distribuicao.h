@@ -4,10 +4,11 @@
 /*
  * distribuicao.h - a mao nova chegando na mesa (estado PARTIDA_DISTRIBUINDO).
  *
- * A partida ja deu as cartas (partida_gui.c): aqui e so o que a mesa mostra
- * em cada instante, a partir do tempo do estado. Nada de relogio proprio:
- * pular a animacao (um clique) e so a partida sair do estado. Os tempos
- * ficam em anima.h (ANIMA_DIST_*):
+ * A partida ja deu as cartas (partida_gui.c) e o inventario (inventario.c)
+ * diz, em cada instante, quais cartas ja sairam do monte, quais estao no
+ * ar e quais ja pousaram; aqui e so a POSE de uma carta no caminho. Nada
+ * de relogio proprio: pular a animacao (um clique) e so a partida sair do
+ * estado. Os tempos ficam em anima.h (ANIMA_DIST_*):
  *
  *   uma carta de cada vez, a cada 0,22 s (+-0,03 sorteado), no maximo 2
  *   no ar: sai do topo do monte de costas, levanta um pouco, sai rapido e
@@ -28,11 +29,10 @@
    fortes dependem disso. */
 #define DIST_VIRA_POUSA ANIMA_DIST_VIRA_POUSA
 
-#define DIST_MAX_SOLTAS 16
-
-/* Monta a mesa do instante t (segundos desde o comeco da distribuicao):
-   quantas cartas cada leque ja tem, o tamanho do monte, se a vira ja esta
-   no lugar e as cartas no ar (em soltas, que precisa de DIST_MAX_SOLTAS). */
-void distribuicao_montar(const PartidaGui *p, float t, MesaTela *m, CartaSolta soltas[DIST_MAX_SOLTAS]);
+/* A k-esima carta dada (0 a 11) na fracao u do voo dela (0 = no topo do
+   monte, 1 = no lugar dela no leque). */
+void distribuicao_carta(const PartidaGui *p, int k, float u, CartaSolta *s);
+/* A vira na fracao u do caminho do monte ate o lugar dela. */
+void distribuicao_vira(const PartidaGui *p, float u, CartaSolta *s);
 
 #endif

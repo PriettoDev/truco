@@ -4,8 +4,9 @@
 /*
  * recolhimento.h - o fim da mao na mesa (estado PARTIDA_RECOLHENDO, 1,2 s).
  *
- * A partida nao muda nada aqui: e so o que a mesa mostra em cada instante,
- * a partir do tempo do estado (pular = a partida sair do estado). Tempos
+ * A partida nao muda nada aqui e o inventario (inventario.c) diz quais
+ * cartas ja sairam, quais estao no ar e quais chegaram: aqui e so a POSE
+ * de cada uma no caminho (pular = a partida sair do estado). Tempos
  * em anima.h (ANIMA_RECOLHER*, ANIMA_EMBARALHAR*):
  *
  *   as cartas voltam ao monte UMA DEPOIS DA OUTRA, cada uma um objeto so
@@ -24,17 +25,14 @@
 #include "partida_gui.h"
 #include "cartas_mesa.h"
 
-#define RECOLHER_MAX_SOLTAS 16
-
-/* Monta a mesa do instante t: leques que esvaziam, jogadas que ainda nao
-   sairam (em jogadas, que precisa de TOTAL_CARTAS), monte, vira e as
-   cartas no ar (em soltas). */
-void recolhimento_montar(const PartidaGui *p, float t, MesaTela *m, CartaJogadaTela jogadas[],
-                         CartaSolta soltas[RECOLHER_MAX_SOLTAS]);
-
-/* Para a conferencia: quantas cartas voltam (sem a vira) e a carta k na
-   fracao u do voo dela (0 = onde estava, 1 = no topo do monte). */
-int recolhimento_quantas(const PartidaGui *p);
+/* A carta k que volta ao monte (a ordem do inventario: jogadas da mesa,
+   depois os leques a partir de quem abriu) na fracao u do voo dela (0 =
+   onde estava, 1 = no topo do monte). */
 void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, CartaSolta *s);
+/* A vira voltando ao monte na fracao u; devolve 1 quando ela ja esta rente
+   ao monte e deve ser desenhada entre as metades. */
+int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *s);
+/* Quanto o monte esta aberto (0 a 1) no instante t do embaralhar. */
+float recolhimento_abertura(float t);
 
 #endif

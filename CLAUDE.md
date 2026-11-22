@@ -92,6 +92,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   na tela (20 px de margem embaixo). O alto ao centro é do jogador da
   frente: placar no canto superior esquerdo, cartas mais fortes no superior
   direito, botões embaixo à direita.
+- REGRA DAS 40 CARTAS (21/11/2026, vale para tudo): cada carta está sempre
+  em exatamente um lugar (monte, leque, mão, mesa, vira ou em movimento
+  entre dois). gui/inventario.c (sem raylib) monta, pela identidade, onde
+  está cada carta a partir do estado e do tempo (o monte é o que sobrou no
+  Baralho mais as rodadas já recolhidas, não "o que falta para 40");
+  gui/cena.c monta a mesa desenhada a partir dele. O teste confere o
+  inventário em toda fatia de 0,05 s (40 cartas, nenhuma repetida) e a
+  conferência joga uma partida e confere que a mesa desenhada mostra 40.
 - Fim da mão (estado PARTIDA_RECOLHENDO, 1,2 s, gui/recolhimento.c),
   depois do clique no fim da mão (não no fim da partida): cada carta é um
   objeto só que sai exatamente da pose em que está e chega exatamente no

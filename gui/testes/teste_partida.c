@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <math.h>   /* fabsf */
 #include "partida_gui.h"
+#include "inventario.h"
 
 static int erros = 0;
 #define CONFERE(cond, ...) do { if (!(cond)) { erros++; if (erros <= 20) { printf("ERRO: "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
@@ -77,12 +78,38 @@ static void conferir_privacidade(const PartidaGui *p) {
     CONFERE(partida_assento_da_camera(p) == v, "face da mao de %d com a camera em %d (estado %d, t %.2f)", v,
             partida_assento_da_camera(p), (int)p->estado, p->tempoNoEstado);
 }
+/* REGRA GERAL das 40 cartas (inventario.h): em toda fatia de tempo, cada
+   carta esta em exatamente um lugar e a soma e 40. So nas 200 partidas
+   naturais (os casos montados trocam cartas na mao de proposito). */
+static int conferirInventario, totInventario, errosInventario;
+/* Erros por estado da partida, com o primeiro exemplo de cada (o
+   relatorio mostra onde a regra quebra, nao so que quebrou). */
+static int errosPorEstado[32];
+static char exemploPorEstado[32][200];
+static void conferir_inventario(const PartidaGui *p) {
+    static Inventario inv;
+    char erro[160];
+    if (!conferirInventario) return;
+    totInventario++;
+    inventario_montar(p, &inv);
+    if (!inventario_conferir(&inv, erro, (int)sizeof erro)) {
+        errosInventario++;
+        if ((int)p->estado < 32) {
+            if (errosPorEstado[p->estado]++ == 0)
+                snprintf(exemploPorEstado[p->estado], sizeof exemploPorEstado[0], "%s (t %.2f)", erro,
+                         p->tempoNoEstado);
+        }
+        if (errosInventario <= 3) CONFERE(0, "40 cartas: %s (estado %d, t %.2f, mao %d)", erro, (int)p->estado, p->tempoNoEstado,
+                p->mesa.numeroDaRodada);
+    }
+}
 static void esperar(PartidaGui *p, float t) {
     EstadoPartida antes = p->estado;
     while (t > 1e-6f) {
         float passo = t > 0.05f ? 0.05f : t;
         partida_atualizar(p, passo);
         conferir_privacidade(p);
+        conferir_inventario(p);
         t -= passo;
         /* Como num passo so: o tempo que sobra quando o estado muda nao
            entra no estado novo (o jogo tambem comeca cada estado do zero). */
@@ -99,8 +126,8 @@ static void passar_trava(PartidaGui *p) {
 
 /* Depois de jogar a carta: o voo inteiro e a pausa do pouso. */
 static void voar_e_pousar(PartidaGui *p) {
-    partida_atualizar(p, PARTIDA_TEMPO_VOO + 0.01f);
-    partida_atualizar(p, PARTIDA_TEMPO_POUSO + 0.01f);
+    esperar(p, PARTIDA_TEMPO_VOO + 0.01f);
+    esperar(p, PARTIDA_TEMPO_POUSO + 0.01f);
 }
 
 /* Confere as regras de travamento e privacidade no estado atual. */
@@ -623,6 +650,7 @@ int main(void) {
     Carta vira = { OUROS, QUATRO };   /* manilha = CINCO */
 
     srand(12345);
+    conferirInventario = 1;
     for (int i = 0; i < 200; i++) {
         contadorT = p.contadorEventos;   /* o contador nunca volta a zero */
         terminaram += jogar_partida(&p, i);
@@ -630,6 +658,7 @@ int main(void) {
         if (p.duplaVencedoraPartida == 0 || p.duplaVencedoraPartida == 1) vitorias[p.duplaVencedoraPartida]++;
     }
 
+    conferirInventario = 0;
     printf("Casos montados (vira 4 de ouros, manilha 5):\n");
     {   /* empate entre duplas: 3 x 3, os parceiros com 4 */
         Carta c[4] = { { ESPADAS, TRES }, { COPAS, TRES }, { PAUS, QUATRO }, { COPAS, QUATRO } };
@@ -667,6 +696,10 @@ int main(void) {
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
            totPedidos, totAceites, totAumentos, totCorridas, totDozes);
     printf("  botao de pedir desativado conferido: %d vezes\n", totBotaoRecusado);
+    printf("  40 cartas conferidas       : %d vezes | erradas: %d\n", totInventario, errosInventario);
+    for (int e = 0; e < 32; e++)
+        if (errosPorEstado[e]) printf("    estado %2d: %6d quadros errados, ex.: %s\n", e, errosPorEstado[e],
+                                      exemploPorEstado[e]);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");

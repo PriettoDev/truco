@@ -60,6 +60,7 @@ typedef struct {
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte; ate MONTE_CAMADAS_MAX) */
+    int cartasMonte;       /* cartas no monte (do inventario): qtdMonte sai daqui */
     int abre;              /* assento de quem abre a mao: monte e vira viram para ele */
     unsigned semente;      /* sorteio da bagunca do monte, um por mao */
     const CartaJogadaTela *jogadas;
@@ -93,7 +94,8 @@ void cartas_mesa_contorno_jogada(int assento, float pouso, float giro, Vector2 s
    cima de um monte com 'camadas' camadas e a vira. */
 void cartas_mesa_pose_leque(int assento, int indice, int qtd, unsigned semente, Vector3 *centro, float *graus);
 void cartas_mesa_pose_monte(int abre, unsigned semente, int camadas, Vector3 *centro, float *graus);
-void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus);
+/* A vira em cima de um monte de tantas camadas. */
+void cartas_mesa_pose_vira(int abre, int camadas, Vector3 *centro, float *graus);
 
 /* Os 4 cantos no mundo de uma carta solta (a mesma conta do desenho). */
 void cartas_mesa_cantos_da_solta(const CartaSolta *s, Vector3 saida[4]);
@@ -155,9 +157,9 @@ void cartas_mesa_desenhar_carta(Carta carta, int mostrar, const Vector3 cantos[4
 /* Os cantos no mundo (tampo visto de cima, para o gabarito). */
 void cartas_mesa_jogada_no_mundo(int assento, float pouso, Vector3 saida[4]);
 int cartas_mesa_leque_no_mundo(int assento, int quantidade, unsigned semente, Vector3 saida[3][4]);
-void cartas_mesa_contorno_vira(float giro, int abre, float escala, Vector2 saida[4]);
-void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 saida[4]);
-Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente);
+void cartas_mesa_contorno_vira(float giro, int abre, int camadas, float escala, Vector2 saida[4]);
+void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, int camadas, Vector2 saida[4]);
+Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente, int camadas);
 
 /* Maior escala da vira fora do estouro do inicio da mao (a pulsada de cada
    vez): a conferencia testa a vira assim, com as jogadas em volta. */

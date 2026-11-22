@@ -87,6 +87,7 @@
 #define MONTE_CARTAS_POR_CAMADA 3.0f
 #define MONTE_CAMADAS      9        /* o monte da mao, com as 27 cartas que sobram */
 #define MONTE_CAMADAS_MAX  13       /* o baralho inteiro (40), antes de dar as cartas */
+#define MONTE_MAIS_ALTO    35       /* cartas no monte com a vira em cima: 27 + duas rodadas */
 #define MONTE_ESPESSURA    0.003f   /* altura de cada camada no mundo */
 #define MONTE_DEGRAU       0.0012f  /* degrau regular de uma camada para a outra (mundo, por eixo) */
 #define MONTE_DESVIO_CM    0.3f     /* desvio sorteado de cada camada: no maximo 0,3 cm... */

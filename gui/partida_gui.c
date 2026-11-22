@@ -252,6 +252,11 @@ static void comecar_mao(PartidaGui *p) {
     }
     distribuir(p);
     mao_iniciar(&p->mao, p->manilha, abre);
+    /* As jogadas da mao anterior ja voltaram ao monte (RECOLHENDO) e estao
+       no baralho novo: nao podem continuar na mesa (regra das 40 cartas,
+       inventario.h). */
+    p->qtdNaMesa = 0;
+    p->destaque[0] = p->destaque[1] = -1;
     p->duplaVencedoraMao = MAO_SEM_VENCEDOR;
     p->pontosDaMao = 0;
     p->assentoPediu = p->assentoResponde = p->assentoCorreu = -1;

@@ -27,6 +27,7 @@
 #include "telas_partida.h"
 #include "anima.h"
 #include "distribuicao.h"
+#include "cena.h"
 #include "recolhimento.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
@@ -421,7 +422,6 @@ static void desenhar_mao(void) {
 
 static void desenhar_mesa(void) {
     int visto = partida_assento_visto(&partida);
-    const Jogador *j = partida.mesa.jogadores;
     HudDados hud = dados_do_hud();
     int voando = (partida.estado == PARTIDA_CARTA_VOANDO);
     float intensidade = intensidade_do_realce();
@@ -445,48 +445,23 @@ static void desenhar_mesa(void) {
        volta da vira, e gira com a camera. Durante o voo a ultima ainda nao
        chegou: ela e desenhada pelo voo (e). */
     {
+        /* Tudo o que esta na mesa sai do inventario das 40 cartas
+           (cena.c): nenhuma carta aparece nem some. Aqui so entram os
+           enfeites: realce da apuracao e batidinha do pouso. */
+        static Inventario inv;
+        static CartaSolta soltas[CENA_MAX_SOLTAS];
         CartaJogadaTela jogadas[TOTAL_CARTAS];
-        MesaTela m = { 0 };
-        for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
-        /* O leque de quem tem a mao no ar (ou no caminho) nao fica na mesa:
-           sao as mesmas cartas, desenhadas por desenhar_mao. Fora disso, os
-           4 leques ficam deitados (inclusive o de quem ve). */
-        {
-            int dono;
-            m.visto = (fase_da_mao(&dono) == MAO_NA_MESA) ? -1 : dono;
-        }
-        if (partida.estado == PARTIDA_DISTRIBUINDO) {
-            /* As cartas chegam aos 4 leques deitados (inclusive o de quem
-               ve: a mao 2D so sobe depois do clique na cobertura). */
-            static CartaSolta soltas[DIST_MAX_SOLTAS];
-            m.visto = -1;
-            m.abre = partida.mao.jogador_abre;
-            m.semente = (unsigned)partida.mesa.numeroDaRodada;
-            distribuicao_montar(&partida, partida.tempoNoEstado, &m, soltas);
-        }
-        m.vira = partida.mesa.vira;
-        if (partida.estado != PARTIDA_DISTRIBUINDO) {
-            m.temVira = 1;
-            m.qtdMonte = MONTE_CAMADAS;
-        }
-        m.abre = partida.mao.jogador_abre;
-        m.semente = (unsigned)partida.mesa.numeroDaRodada;   /* numero da MAO (nome enganoso) */
-        m.qtdJogadas = partida.qtdNaMesa - (voando ? 1 : 0);
+        MesaTela m;
+        inventario_montar(&partida, &inv);
+        cena_montar_mesa(&partida, &inv, &m, jogadas, soltas);
         for (int i = 0; i < m.qtdJogadas; i++) {
-            jogadas[i].carta = partida.naMesa[i].carta;
-            jogadas[i].assento = partida.naMesa[i].assento;
-            jogadas[i].pouso = cartas_mesa_pouso_padrao(jogadas[i].carta, jogadas[i].assento);
+            /* as jogadas da mesa sao naMesa na mesma ordem (a que esta no
+               ar, a ultima, nao entra) */
             jogadas[i].realce = realce_da_carta(i);
             /* A ultima carta acabou de pousar: a pausa do pouso conta o
                tempo da batidinha e do anel de luz. */
             jogadas[i].desdePouso = (partida.estado == PARTIDA_POUSO && i == partida.qtdNaMesa - 1)
                                         ? partida.tempoNoEstado : -1.0f;
-        }
-        m.jogadas = jogadas;
-        if (partida.estado == PARTIDA_RECOLHENDO) {
-            /* As cartas voltam ao monte, a vira entra nele e ele embaralha. */
-            static CartaSolta soltas[RECOLHER_MAX_SOLTAS];
-            recolhimento_montar(&partida, partida.tempoNoEstado, &m, jogadas, soltas);
         }
         m.intensidadeRealce = intensidade;
         destaque_da_vira(&m);
