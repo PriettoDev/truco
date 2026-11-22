@@ -4,6 +4,11 @@
 
 #define UI_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes, como no HUD */
 
+void ui_fundo(float alfa) {
+    DrawRectangleGradientV(0, 0, 1920, 1080, Fade(TEMA_FUNDO_ESCURO, alfa), Fade((Color){ 46, 28, 18, 255 }, alfa));
+    DrawCircleGradient((Vector2){ 960.0f, 560.0f }, 900.0f, Fade(TEMA_FUNDO_LUZ, 0.55f * alfa), Fade(TEMA_FUNDO_LUZ, 0.0f));
+}
+
 void ui_painel_ex(Rectangle r, float alfa) {
     Color fundo = TEMA_COR_PAINEL;
     fundo.a = (unsigned char)(fundo.a * alfa);   /* o fundo ja e meio transparente: multiplica */

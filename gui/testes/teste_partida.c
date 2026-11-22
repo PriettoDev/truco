@@ -33,6 +33,7 @@
 #include "partida_gui.h"
 #include "inventario.h"
 #include "jogo.h"
+#include "estatisticas.h"
 #include <string.h>
 
 static int erros = 0;
@@ -257,6 +258,8 @@ typedef struct {
     Carta carta;
 } Lance;
 static Lance lances[4096];
+static EstatisticasPartida esperado;
+static int totEstatisticas, totCorridasVistas;
 static int qtdLances, totHistoricos, totLancesConferidos;
 
 static void anotar(int mao, int rodada, int evento, int assento, Carta carta) {
@@ -339,6 +342,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
     partida_iniciar(p);
     esquecer_lugares();
     qtdLances = 0;
+    esperado = (EstatisticasPartida){ 0 };
+    esperado.dupla = -1;
     while (p->estado != PARTIDA_FIM_PARTIDA) {
         if (++passos > 100000) { CONFERE(0, "partida %d nao terminou", numero); return 0; }
         conferir_estado(p);
@@ -553,6 +558,14 @@ static int jogar_partida(PartidaGui *p, int numero) {
             break;
         }
         case PARTIDA_FIM_MAO: {
+            /* o que a tela de fim vai mostrar, visto pelo teste: a mao mais
+               cara (a primeira com o maior valor) e quem correu */
+            if ((p->duplaVencedoraMao == 0 || p->duplaVencedoraMao == 1) && p->pontosDaMao > esperado.valor) {
+                esperado.valor = p->pontosDaMao;
+                esperado.numeroMao = p->mesa.numeroDaRodada - 1;   /* encerrar_mao ja passou para a proxima */
+                esperado.dupla = p->duplaVencedoraMao;
+            }
+            if (p->assentoCorreu >= 0) esperado.corridas[p->assentoCorreu]++;
             /* jogadas + as que sobraram na mao = distribuidas */
             int total = qtdJogadas;
             Carta todas[12];
@@ -612,6 +625,18 @@ static int jogar_partida(PartidaGui *p, int numero) {
         }
     }
     conferir_historico(p, numero);
+    {   /* as estatisticas da tela de fim, calculadas do historico */
+        EstatisticasPartida e;
+        estatisticas_calcular(p->historico, &e);
+        CONFERE(e.valor == esperado.valor && e.numeroMao == esperado.numeroMao && e.dupla == esperado.dupla,
+                "partida %d: mao mais cara %d (mao %d, dupla %d), esperado %d (mao %d, dupla %d)", numero, e.valor,
+                e.numeroMao, e.dupla, esperado.valor, esperado.numeroMao, esperado.dupla);
+        for (int s = 0; s < 4; s++)
+            CONFERE(e.corridas[s] == esperado.corridas[s], "partida %d: assento %d correu %d vezes, esperado %d", numero,
+                    s, e.corridas[s], esperado.corridas[s]);
+        totEstatisticas++;
+        for (int s = 0; s < 4; s++) totCorridasVistas += e.corridas[s];
+    }
     {
         int a = partida_pontos(p, 0), b = partida_pontos(p, 1), v = p->duplaVencedoraPartida;
         CONFERE((a == 12) != (b == 12), "placar final %d x %d", a, b);
@@ -998,6 +1023,7 @@ int main(void) {
                                       exemploPorEstado[e]);
     printf("  historico conferido        : %d partidas | %d jogadas e eventos de aposta\n", totHistoricos,
            totLancesConferidos);
+    printf("  estatisticas do fim        : %d partidas | %d corridas contadas\n", totEstatisticas, totCorridasVistas);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");

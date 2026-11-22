@@ -51,10 +51,6 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
 /* Lembrete durante a resposta, no lugar da plaquinha da rodada. */
 void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
 
-/* Fim de partida: os dois vencedores de frente, o nome da dupla e o placar
-   final. assentoA/assentoB sao os assentos da dupla vencedora. */
-void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
-                       const char *timeVencedor, Color corTime,
-                       int pontosVencedora, int pontosPerdedora, float tempo, float trava);
+/* O fim de partida e uma tela inteira: tela_fim.c. */
 
 #endif

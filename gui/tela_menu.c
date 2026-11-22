@@ -51,11 +51,6 @@ AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
     return MENU_NADA;
 }
 
-static void desenhar_fundo(void) {
-    /* o boteco no escuro e uma luz sobre o meio, como a da mesa */
-    DrawRectangleGradientV(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO, (Color){ 46, 28, 18, 255 });
-    DrawCircleGradient((Vector2){ TELA_LARGURA * 0.5f, 560.0f }, 900.0f, Fade(TEMA_FUNDO_LUZ, 0.55f), Fade(TEMA_FUNDO_LUZ, 0.0f));
-}
 
 static void desenhar_coluna(const Jogo *j, int time) {
     static const char *const ROTULOS[3] = { "Nome do time", "Jogador 1", "Jogador 2" };
@@ -72,7 +67,7 @@ static void desenhar_coluna(const Jogo *j, int time) {
 }
 
 void menu_desenhar(const Jogo *j) {
-    desenhar_fundo();
+    ui_fundo(1.0f);
     /* o logo, se a arte existir; senao, o nome do jogo em letras */
     if (recurso_existe(REC_UI_LOGO)) {
         recurso_desenhar(REC_UI_LOGO, (Rectangle){ 585, 20, 750, 250 }, 0, WHITE);

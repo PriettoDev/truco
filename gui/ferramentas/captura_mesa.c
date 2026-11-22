@@ -12,6 +12,7 @@
 #define main main_original
 #include "../main_gui.c"
 #undef main
+#include "estatisticas.h"
 
 #ifndef CAPTURA_PREFIXO
 #define CAPTURA_PREFIXO "cap"
@@ -134,6 +135,38 @@ static void jogar(int pos) {
                             cartas_mesa_pouso_padrao(jogada->carta, jogada->assento));
     desenho_mao_retirar(pos, qtd);
     passar(PARTIDA_TEMPO_VOO + 0.02f, LONGE);
+}
+
+/* Uma partida inteira jogada sozinha, sem tela (sempre a primeira carta),
+   ate o fim. Com truco: pede quando pode (1 em 3) e responde ao acaso
+   (aceita, corre ou aumenta), para as estatisticas terem o que mostrar. */
+static void jogar_sozinho(int truco) {
+    for (int passo = 0; passo < 400000 && partida.estado != PARTIDA_FIM_PARTIDA; passo++) {
+        partida_atualizar(&partida, 0.05f);
+        if (partida.tempoNoEstado < partida_trava(&partida)) continue;
+        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR) {
+            if (truco && partida_pode_pedir(&partida, NULL) && rand() % 3 == 0) partida_pedir_truco(&partida);
+            else partida_jogar_carta(&partida, 0);
+        } else if (partida.estado == PARTIDA_RESPOSTA) {
+            int r = rand() % 10;
+            if (r < 5 || !partida_responder(&partida, r < 8 ? RESPOSTA_CORRER : RESPOSTA_AUMENTAR))
+                partida_responder(&partida, RESPOSTA_ACEITAR);
+        } else {
+            partida_confirmar(&partida);
+        }
+    }
+}
+
+static void capturar_fim(const char *arquivo) {
+    jogo.tela = JOGO_FIM;
+    jogo.tempo = 1.0f;
+    partida.tempoNoEstado = 1.0f;   /* botoes ja acesos */
+    for (int k = 0; k < 2; k++) {
+        tela_comecar_desenho();
+        fim_desenhar(&jogo);
+        tela_terminar_desenho();
+    }
+    TakeScreenshot(arquivo);
 }
 
 int main(void) {
@@ -310,6 +343,23 @@ int main(void) {
         }
     }
 
+    {   /* a tela de fim: com os nomes de 14 letras (sem truco) e de uma
+           partida com truco e corrida (estatisticas cheias) */
+        partida_iniciar(&partida);
+        jogar_sozinho(0);
+        capturar_fim(CAPTURA_PREFIXO "_33_fim_nomes_longos.png");
+        for (unsigned semente = 1; semente < 50; semente++) {
+            EstatisticasPartida e;
+            int corridas = 0;
+            srand(semente);
+            partida_iniciar(&partida);
+            jogar_sozinho(1);
+            estatisticas_calcular(partida.historico, &e);
+            for (int k = 0; k < 4; k++) corridas += e.corridas[k];
+            if (corridas >= 2 && e.valor >= 6) break;   /* truco aceito e corridas: tudo aparece */
+        }
+        capturar_fim(CAPTURA_PREFIXO "_34_fim_truco_e_corrida.png");
+    }
     fundo_mesa_encerrar();
     borrao_encerrar();
     cartas_mesa_encerrar();

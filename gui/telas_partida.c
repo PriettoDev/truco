@@ -8,16 +8,12 @@
 #include "ui.h"    /* paineis e textos: as pecas de todas as telas */
 #include "rodada.h"   /* EMPATE */
 
-static const Color COR_COBERTURA = {  18,  14,  12, 246 };   /* quase opaca: nada da mesa vaza */
 static const Color COR_MOLDURA   = { 214, 170,  80, 255 };
 static const Color COR_TEXTO     = { 245, 236, 214, 255 };
 
 /* Caixa do personagem na cobertura: no meio, acima do nome. */
 #define COBERTURA_PERSONAGEM ((Rectangle){ 760, 120, 400, 520 })
 
-/* Fim de partida: os dois vencedores lado a lado, acima do texto. */
-#define FIM_PERSONAGEM_A ((Rectangle){ 520, 80, 400, 470 })
-#define FIM_PERSONAGEM_B ((Rectangle){ 1000, 80, 400, 470 })
 
 #define TEMPO_SURGIR 0.2f   /* plaquinha da rodada aparece aos poucos */
 
@@ -38,9 +34,6 @@ static void personagem_de_frente_ex(int assento, const char *nome, Rectangle cai
                         raio, raio * 0.07f, alfa);
 }
 
-static void personagem_de_frente(int assento, const char *nome, Rectangle caixa) {
-    personagem_de_frente_ex(assento, nome, caixa, 1.0f);
-}
 
 /* Multiplica o alfa que a cor ja tem (a cobertura e quase opaca, nao
    opaca: Fade trocaria o 246 por 255). */
@@ -143,27 +136,6 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
     }
     texto_centro(texto, "clique ou ESPAÇO para continuar", faixa.y + 262.0f, 34.0f,
                  Fade(COR_MOLDURA, convite(tempo, trava)));
-}
-
-void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
-                       const char *timeVencedor, Color corTime,
-                       int pontosVencedora, int pontosPerdedora, float tempo, float trava) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
-    Font texto = recurso_fonte(FONTE_TEXTO);
-
-    /* Opaca como a cobertura: a partida acabou, a mesa nao interessa mais. */
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, COR_COBERTURA);
-    personagem_de_frente(assentoA, nomeA, FIM_PERSONAGEM_A);
-    personagem_de_frente(assentoB, nomeB, FIM_PERSONAGEM_B);
-
-    texto_centro(texto, "FIM DE PARTIDA", 580.0f, 44.0f, COR_MOLDURA);
-    ui_titulo_que_cabe(timeVencedor, TELA_LARGURA * 0.5f, 632.0f, 100.0f, 1600.0f, corTime);
-    ui_texto_que_cabe(TextFormat("%s e %s venceram!", nomeA, nomeB), TELA_LARGURA * 0.5f, 744.0f, 52.0f, 1700.0f,
-                      COR_TEXTO);
-    texto_centro(titulo, TextFormat("%d x %d", pontosVencedora, pontosPerdedora), 812.0f, 72.0f,
-                 COR_MOLDURA);
-    texto_centro(texto, "clique para jogar de novo", 940.0f, 46.0f,
-                 Fade(COR_TEXTO, convite(tempo, trava)));
 }
 
 /* ----------------------------------------------------------------- truco */

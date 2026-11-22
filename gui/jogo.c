@@ -68,7 +68,7 @@ void jogo_jogar(Jogo *j) {
 }
 
 void jogo_sair(Jogo *j) {
-    if (j->tela == JOGO_MENU) mudar_tela(j, JOGO_SAIR);
+    if (j->tela == JOGO_MENU || j->tela == JOGO_FIM) mudar_tela(j, JOGO_SAIR);
 }
 
 void jogo_pular_abertura(Jogo *j) {

@@ -31,6 +31,7 @@
 #include "recolhimento.h"
 #include "jogo.h"
 #include "tela_menu.h"
+#include "tela_fim.h"
 #include "tema.h"
 #include "ui.h"
 #include "crachas.h"
@@ -606,13 +607,9 @@ static void desenhar_telas(void) {
         }
         break;
     }
-    case PARTIDA_FIM_PARTIDA: {
-        int d = partida.duplaVencedoraPartida;
-        telas_fim_partida(d, partida_nome(d), d + 2, partida_nome(d + 2), partida_nome_do_time(d), cor_do_time(d),
-                          partida_pontos(&partida, d), partida_pontos(&partida, 1 - d),
-                          partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+    case PARTIDA_FIM_PARTIDA:
+        fim_desenhar(&jogo);   /* entrando por cima da mesa (tela_fim.c) */
         break;
-    }
     default:
         break;
     }
@@ -752,13 +749,20 @@ int main(int argc, char **argv) {
                 if (jogo.perguntandoSair) atualizar_painel_saida(mouse, dt);
                 else tratar_entrada(dt);
             } else {
-                /* fim de partida: o clique (depois da trava) volta ao menu,
-                   com os nomes digitados */
-                SetMouseCursor(MOUSE_CURSOR_DEFAULT);
-                if (clique && partida.tempoNoEstado >= PARTIDA_TEMPO_TRAVA) jogo_jogar_de_novo(&jogo);
+                /* fim de partida: JOGAR DE NOVO (menu com os nomes) ou SAIR */
+                AcaoFim acao = fim_atualizar(&jogo, mouse, dt);
+                if (acao == FIM_JOGAR_DE_NOVO) jogo_jogar_de_novo(&jogo);
+                else if (acao == FIM_SAIR) jogo_sair(&jogo);
             }
             jogo_atualizar(&jogo, dt);
-            if (jogo.tela == JOGO_MENU) break;   /* "Sim" no ESC: o menu desenha no proximo quadro */
+            if (jogo.tela == JOGO_MENU || jogo.tela == JOGO_SAIR) break;   /* a proxima tela desenha no proximo quadro */
+            if (jogo.tela == JOGO_FIM && jogo.tempo >= 0.40f) {
+                /* a tela de fim ja cobriu a mesa: so ela */
+                tela_comecar_desenho();
+                fim_desenhar(&jogo);
+                tela_terminar_desenho();
+                break;
+            }
             atualizar_tela(estadoAntes, jogo.perguntandoSair ? 0.0f : dt, mouse);
             desenhar_quadro();
             break;

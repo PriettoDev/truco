@@ -1,0 +1,48 @@
+#include <stddef.h>   /* NULL */
+#include "estatisticas.h"
+
+/* Quem levou a mao, a partir das rodadas dela no historico. Corrida: a
+   dupla registrada na rodada interrompida (duplaVencedora 1/2). Senao, a
+   regra do mao.c (mao_apurar_rodada) vista pelas rodadas: quem fez mais
+   rodadas; empatados nisso, quem venceu a primeira que nao empatou; sem
+   nenhuma, a mao empatou (-1). */
+static int dupla_da_mao(const tp_no *ini, int numeroMao, int *valor) {
+    int vitorias[2] = { 0, 0 }, primeira = -1, dupla = -1;
+    *valor = 0;
+    for (const tp_no *no = ini; no != NULL; no = avancarVar(no)) {
+        const RegistroRodada *r = &no->info;
+        if (r->numeroMao != numeroMao) continue;
+        *valor = r->valorMao;   /* o da ultima rodada: o que a mao valeu */
+        if (r->encerradaPorCorrida) return r->duplaVencedora - 1;   /* historico usa 1/2 */
+        if (r->duplaVencedora == 1 || r->duplaVencedora == 2) {
+            int d = r->duplaVencedora - 1;
+            vitorias[d]++;
+            if (primeira < 0) primeira = d;
+        }
+    }
+    if (vitorias[0] != vitorias[1]) dupla = vitorias[0] > vitorias[1] ? 0 : 1;
+    else dupla = primeira;
+    return dupla;
+}
+
+void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e) {
+    const tp_no *ini = obterPrimeiraRodadaVar(historico);
+    int ultimaMao = -1;
+    *e = (EstatisticasPartida){ 0 };
+    e->dupla = -1;
+    for (const tp_no *no = ini; no != NULL; no = avancarVar(no)) {
+        const RegistroRodada *r = &no->info;
+        for (int k = 0; k < r->qtdEventos; k++)
+            if (r->eventos[k].tipo == VAR_CORREU && r->eventos[k].indiceJogador >= 0 && r->eventos[k].indiceJogador < 4)
+                e->corridas[r->eventos[k].indiceJogador]++;
+        if (r->numeroMao != ultimaMao) {   /* cada mao uma vez */
+            int valor, dupla = dupla_da_mao(no, r->numeroMao, &valor);
+            ultimaMao = r->numeroMao;
+            if (dupla >= 0 && valor > e->valor) {
+                e->valor = valor;
+                e->numeroMao = r->numeroMao;
+                e->dupla = dupla;
+            }
+        }
+    }
+}

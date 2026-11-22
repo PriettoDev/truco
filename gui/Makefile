@@ -60,7 +60,7 @@ GABARITO = $(OUT_DIR)/gabarito$(EXE)
 
 # O teste usa so a partida_gui (que nao tem raylib) e os modulos de regra:
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
-TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c
+TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c
 
 .PHONY: all gui terminal run teste gabarito clean
 

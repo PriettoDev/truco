@@ -21,6 +21,9 @@ typedef struct {
 #define UI_COR_BOTAO_SAIR   ((Color){ 110,  84,  70, 255 })
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
 
+/* O fundo das telas cheias (menu, fim): o boteco no escuro e uma luz no
+   meio, como a da mesa. alfa para entrar por cima da mesa. */
+void ui_fundo(float alfa);
 void ui_painel(Rectangle r);
 /* O mesmo painel entrando ou saindo (alfa de 0 a 1). */
 void ui_painel_ex(Rectangle r, float alfa);
