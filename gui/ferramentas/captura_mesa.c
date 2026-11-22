@@ -23,29 +23,19 @@ static int ultimoEstado = -1;   /* como no jogo: o estado ANTES da entrada */
 static const Vector2 LONGE = { -100, -100 };
 
 static void desenhar_como(int visto) {
-    const Jogador *j = partida.mesa.jogadores;
+    static Inventario inv;
+    static CartaSolta soltas[CENA_MAX_SOLTAS];
     CartaJogadaTela jogadas[TOTAL_CARTAS];
-    MesaTela m = { 0 };
+    MesaTela m;
     HudDados hud = dados_do_hud();
     float giro = layout_angulo_do_assento(visto);
     fundo_mesa_desenhar(giro);           /* camadas como no main_gui.c */
     objetos_mesa_desenhar_sombras(giro);
-    for (int s = 0; s < 4; s++) m.qtdCartas[s] = j[s].qtdCartas;
-    m.visto = -1;   /* sem mao no ar: os 4 leques na mesa */
-    m.vira = partida.mesa.vira;
-    m.temVira = 1;
-    m.qtdMonte = MONTE_CAMADAS;
-    m.abre = partida.mao.jogador_abre;
-    m.semente = (unsigned)partida.mesa.numeroDaRodada;
-    m.qtdJogadas = partida.qtdNaMesa;
-    for (int i = 0; i < m.qtdJogadas; i++) {
-        jogadas[i].carta = partida.naMesa[i].carta;
-        jogadas[i].assento = partida.naMesa[i].assento;
-        jogadas[i].pouso = cartas_mesa_pouso_padrao(jogadas[i].carta, jogadas[i].assento);
-        jogadas[i].realce = realce_da_carta(i);
-        jogadas[i].desdePouso = -1.0f;
-    }
-    m.jogadas = jogadas;
+    /* a mesma mesa do jogo (do inventario), so que de outro assento */
+    inventario_montar(&partida, &inv);
+    cena_montar_mesa(&partida, &inv, &m, jogadas, soltas);
+    for (int i = 0; i < m.qtdJogadas; i++)
+        jogadas[i].realce = jogadas[i].indice >= 0 ? realce_da_carta(jogadas[i].indice) : REALCE_NENHUM;
     m.intensidadeRealce = intensidade_do_realce();
     destaque_da_vira(&m);
     cartas_mesa_desenhar(&m, giro);
@@ -216,6 +206,23 @@ int main(void) {
        pode estar de novo no 0, e "o proximo de quem ve" daria a mesma vista. */
     outroVisto = 1;
     capturar("4_assento_ao_lado", LONGE);
+    outroVisto = -1;
+
+    /* Fim da rodada: a vencedora em destaque e as quatro voltando ao monte
+       por baixo da vira (so a cena, sem o aviso por cima, e uma com ele). */
+    {
+        const float ts[6] = { 0.80f, 0.98f, 1.12f, 1.26f, 1.42f, 1.65f };
+        for (int k = 0; k < 6; k++) {
+            char nome[32];
+            while (partida.qtdRodadaVoltando > 0 && partida.tempoRodadaVoltando < ts[k] - 1.0f / 60.0f)
+                quadro(1.0f / 60.0f, LONGE);
+            soCena = 1;
+            snprintf(nome, sizeof nome, "27_fim_rodada_%d", k);
+            capturar(nome, LONGE);
+            soCena = 0;
+            if (k == 2) capturar("27_fim_rodada_com_aviso", LONGE);
+        }
+    }
 
     /* Recolhimento: joga ate o fim da mao, clica e captura 4 momentos. */
     outroVisto = -1;

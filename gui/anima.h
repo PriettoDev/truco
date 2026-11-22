@@ -65,6 +65,16 @@
 #define ANIMA_DIST_VIRA_INICIO    (ANIMA_DIST_ULTIMA_POUSA + ANIMA_DIST_PAUSA)
 #define ANIMA_DIST_VIRA_POUSA     (ANIMA_DIST_VIRA_INICIO + ANIMA_DIST_VIRA)
 #define ANIMA_DISTRIBUICAO        (ANIMA_DIST_VIRA_POUSA + 0.05f)   /* 4,30 s */
+/* Fim de uma rodada quando a mao continua (inventario.c): a vencedora
+   fica em destaque e depois as quatro viram de costas e deslizam para
+   dentro do monte, por baixo da vira, uma depois da outra a partir da
+   vencedora. Comeca na apuracao e pode seguir por baixo da cobertura. */
+#define ANIMA_FIM_RODADA_DESTAQUE  0.90f
+#define ANIMA_FIM_RODADA_INTERVALO 0.12f
+#define ANIMA_FIM_RODADA_VOO       0.35f
+#define ANIMA_FIM_RODADA_ARCO      0.03f   /* o pouco que levanta para virar (mundo) */
+#define ANIMA_FIM_RODADA (ANIMA_FIM_RODADA_DESTAQUE + 3 * ANIMA_FIM_RODADA_INTERVALO + ANIMA_FIM_RODADA_VOO)
+
 /* Fim da mao (estado RECOLHENDO, recolhimento.c): as cartas voltam ao
    monte, uma depois da outra, a vira entra no meio dele e ele e
    embaralhado. 1,2 s no total. */

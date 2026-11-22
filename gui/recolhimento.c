@@ -72,6 +72,30 @@ void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, C
     }
 }
 
+void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes, CartaSolta *s) {
+    const CartaNaMesa *c = &p->rodadaVoltando[k];
+    Vector3 de, para;
+    float gDe, gPara, anda, vira;
+    cartas_mesa_pose_jogada(c->assento, cartas_mesa_pouso_padrao(c->carta, c->assento), &de, &gDe);
+    cartas_mesa_pose_monte(p->mao.jogador_abre, (unsigned)p->mesa.numeroDaRodada,
+                           cartas_mesa_camadas_do_monte(monteAntes + k + 1), &para, &gPara);
+    u = anima_prender(u);
+    anda = anima_entra_e_sai(u);
+    /* vira de costas no comeco, rente ao tampo (levanta so o bastante para
+       girar), e o resto e deslizar */
+    vira = anima_suave(anima_trecho(u, 0.0f, 0.45f));
+    *s = (CartaSolta){ 0 };
+    s->centro = (Vector3){ anima_mistura(de.x, para.x, anda),
+                           anima_mistura(de.y, para.y, anda) + ANIMA_FIM_RODADA_ARCO * sinf(PI * vira),
+                           anima_mistura(de.z, para.z, anda) };
+    s->graus = anima_mistura_angulo(gDe, gPara, anda);
+    s->virada = 180.0f * (1.0f - vira);
+    s->escala = CARTA_PADRAO;
+    s->carta = c->carta;
+    s->porBaixoDaVira = 1;
+    if (u >= 1.0f) { s->centro = para; s->graus = gPara; s->virada = 0.0f; }
+}
+
 int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *v) {
     int abre = p->mao.jogador_abre, camadas = cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO);
     unsigned semente = (unsigned)p->mesa.numeroDaRodada;

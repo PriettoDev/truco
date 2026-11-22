@@ -32,12 +32,17 @@ void cena_montar_mesa(const PartidaGui *p, const Inventario *inv, MesaTela *m, C
             j->pouso = cartas_mesa_pouso_padrao(c->carta, c->assento);
             j->realce = REALCE_NENHUM;
             j->desdePouso = -1.0f;
+            j->indice = c->indice;
         } else if (c->lugar == LUGAR_MOVENDO && c->trajeto != TRAJETO_VOO && m->qtdSoltas < CENA_MAX_SOLTAS) {
             /* (a carta em voo e desenhada por cima da mao: camada (e)) */
             CartaSolta *s = &soltas[m->qtdSoltas++];
             switch (c->trajeto) {
             case TRAJETO_DISTRIBUIR: distribuicao_carta(p, c->ordem, c->u, s); break;
             case TRAJETO_VIRA_SAI: distribuicao_vira(p, c->u, s); break;
+            case TRAJETO_FIM_RODADA:
+                /* o monte antes das que ja chegaram desta rodada */
+                recolhimento_fim_rodada(p, c->ordem, c->u, m->cartasMonte - inventario_fim_rodada_chegaram(p), s);
+                break;
             case TRAJETO_RECOLHER: recolhimento_carta(p, semente, c->ordem, c->u, s); break;
             case TRAJETO_VIRA_VOLTA:
                 if (recolhimento_vira(p, c->u, s)) m->soltaNoMonte = m->qtdSoltas;

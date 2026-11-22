@@ -28,6 +28,7 @@ typedef enum {
     TRAJETO_DISTRIBUIR,    /* do monte ao leque (distribuicao) */
     TRAJETO_VIRA_SAI,      /* do monte ao lugar da vira (distribuicao) */
     TRAJETO_VOO,           /* da mao a mesa (carta jogada) */
+    TRAJETO_FIM_RODADA,    /* da mesa ao monte, por baixo da vira (fim de rodada) */
     TRAJETO_RECOLHER,      /* da mesa ou do leque ao monte (fim da mao) */
     TRAJETO_VIRA_VOLTA     /* do lugar da vira ao monte (fim da mao) */
 } Trajeto;
@@ -36,7 +37,8 @@ typedef struct {
     Carta carta;
     Lugar lugar;
     int assento;       /* LEQUE, MAO, MESA: de quem; MOVENDO: de quem era ou para quem vai */
-    int indice;        /* LEQUE e MAO: posicao na mao; MESA: indice em naMesa */
+    int indice;        /* LEQUE e MAO: posicao na mao; MESA: indice em naMesa (-1 = fora dela,
+                          uma carta da rodada que acabou ainda na mesa) */
     Trajeto trajeto;   /* MOVENDO */
     int ordem;         /* MOVENDO: a k-esima carta do trajeto (a pose sai dai) */
     float u;           /* MOVENDO: fracao do caminho, de 0 a 1 */
@@ -63,6 +65,11 @@ int inventario_dono_da_mao(const PartidaGui *p);
 /* Distribuicao: quando a k-esima carta (0 a 11) sai do monte. Variacao
    sorteada pela mao (semente), no maximo ANIMA_DIST_NO_AR no ar. */
 float inventario_saida_distribuicao(unsigned semente, int k);
+
+/* Fim de rodada: quando a k-esima (a partir da vencedora) sai, e quantas
+   ja chegaram ao monte agora. */
+float inventario_saida_fim_rodada(int k);
+int inventario_fim_rodada_chegaram(const PartidaGui *p);
 
 /* Fim da mao: quantas cartas voltam ao monte (sem a vira) e quando a
    k-esima sai. */

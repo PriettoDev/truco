@@ -86,6 +86,28 @@ static int conferirInventario, totInventario, errosInventario;
    relatorio mostra onde a regra quebra, nao so que quebrou). */
 static int errosPorEstado[32];
 static char exemploPorEstado[32][200];
+/* Nenhuma carta aparece nem desaparece: de uma fatia para a seguinte, uma
+   carta so muda de lugar passando pelo movimento (MOVENDO), a nao ser
+   entre o leque e a mao (o levantar e o baixar sao desenhados pela mao) ou
+   quando o jogador pulou uma animacao (ou comecou uma partida nova). */
+static Lugar lugarAntes[NUM_NAIPES][NUM_VALORES];
+static int temLugarAntes, totSaltos;
+static void esquecer_lugares(void) { temLugarAntes = 0; }
+static void conferir_continuidade(const PartidaGui *p, const Inventario *inv) {
+    for (int i = 0; i < inv->qtd; i++) {
+        Carta c = inv->cartas[i].carta;
+        Lugar antes = lugarAntes[c.naipe][c.valor], agora = inv->cartas[i].lugar;
+        int leque_mao = (antes == LUGAR_LEQUE || antes == LUGAR_MAO) && (agora == LUGAR_LEQUE || agora == LUGAR_MAO);
+        if (temLugarAntes && antes != agora && antes != LUGAR_MOVENDO && agora != LUGAR_MOVENDO && !leque_mao) {
+            totSaltos++;
+            CONFERE(0, "a carta %s%s pulou de lugar %d para %d sem movimento (estado %d, t %.2f)",
+                    valor_texto(c.valor), naipe_texto(c.naipe), (int)antes, (int)agora, (int)p->estado,
+                    p->tempoNoEstado);
+        }
+        lugarAntes[c.naipe][c.valor] = agora;
+    }
+    temLugarAntes = 1;
+}
 static void conferir_inventario(const PartidaGui *p) {
     static Inventario inv;
     char erro[160];
@@ -101,6 +123,9 @@ static void conferir_inventario(const PartidaGui *p) {
         }
         if (errosInventario <= 3) CONFERE(0, "40 cartas: %s (estado %d, t %.2f, mao %d)", erro, (int)p->estado, p->tempoNoEstado,
                 p->mesa.numeroDaRodada);
+        esquecer_lugares();
+    } else {
+        conferir_continuidade(p, &inv);
     }
 }
 static void esperar(PartidaGui *p, float t) {
@@ -226,6 +251,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
     int passos = 0;
 
     partida_iniciar(p);
+    esquecer_lugares();
     while (p->estado != PARTIDA_FIM_PARTIDA) {
         if (++passos > 100000) { CONFERE(0, "partida %d nao terminou", numero); return 0; }
         conferir_estado(p);
@@ -264,6 +290,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_DISTRIBUINDO, "clique confirmou na distribuicao");
             if (numMao % 2 == 0) {
                 CONFERE(partida_pular_animacao(p) == 1, "pulo da distribuicao recusado");
+                esquecer_lugares();
                 totPulos++;
             } else {
                 esperar(p, PARTIDA_TEMPO_DISTRIBUICAO - 0.5f - 0.05f);
@@ -474,6 +501,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             CONFERE(partida_confirmar(p) == 0 && p->estado == PARTIDA_RECOLHENDO, "clique confirmou no recolher");
             if (numMao % 2 == 1) {
                 CONFERE(partida_pular_animacao(p) == 1, "pulo do recolher recusado");
+                esquecer_lugares();
                 totRecolhePulos++;
             } else {
                 esperar(p, PARTIDA_TEMPO_RECOLHER - 0.3f - 0.05f);
@@ -696,7 +724,8 @@ int main(void) {
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
            totPedidos, totAceites, totAumentos, totCorridas, totDozes);
     printf("  botao de pedir desativado conferido: %d vezes\n", totBotaoRecusado);
-    printf("  40 cartas conferidas       : %d vezes | erradas: %d\n", totInventario, errosInventario);
+    printf("  40 cartas conferidas       : %d vezes | erradas: %d | saltos sem movimento: %d\n", totInventario,
+           errosInventario, totSaltos);
     for (int e = 0; e < 32; e++)
         if (errosPorEstado[e]) printf("    estado %2d: %6d quadros errados, ex.: %s\n", e, errosPorEstado[e],
                                       exemploPorEstado[e]);

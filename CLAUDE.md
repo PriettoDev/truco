@@ -100,6 +100,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   gui/cena.c monta a mesa desenhada a partir dele. O teste confere o
   inventário em toda fatia de 0,05 s (40 cartas, nenhuma repetida) e a
   conferência joga uma partida e confere que a mesa desenhada mostra 40.
+- Fim de uma rodada quando a mão continua (partida.rodadaVoltando, só
+  ritmo): a vencedora fica em destaque 0,9 s; depois as quatro, a partir
+  dela, viram de costas e deslizam para dentro do monte, por baixo da vira
+  (0,35 s cada, 0,12 s entre elas, ANIMA_FIM_RODADA_*); o monte cresce 4
+  cartas. Começa na apuração e pode seguir por baixo da cobertura; como
+  estão presas ao tampo, giram com ele. As da última rodada da mão voltam
+  no recolhimento. O teste também confere que nenhuma carta muda de lugar
+  sem passar pelo movimento (salvo leque e mão, e os pulos do jogador).
 - Fim da mão (estado PARTIDA_RECOLHENDO, 1,2 s, gui/recolhimento.c),
   depois do clique no fim da mão (não no fim da partida): cada carta é um
   objeto só que sai exatamente da pose em que está e chega exatamente no

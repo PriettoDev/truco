@@ -494,7 +494,8 @@ void cartas_mesa_cantos_da_solta(const CartaSolta *s, Vector3 saida[4]) {
 /* As soltas por cima de tudo o que esta deitado, da mais longe para a mais
    perto, cada uma com a sombra no tampo (mais clara quanto mais alta). A
    que entra no meio do monte ja foi desenhada la. */
-static void desenhar_soltas(const MesaTela *m, float giro) {
+/* As soltas de um grupo (por baixo da vira ou nao), do fundo para a frente. */
+static void desenhar_soltas(const MesaTela *m, float giro, int porBaixoDaVira) {
     int n = m->qtdSoltas > 32 ? 32 : m->qtdSoltas, ordem[32];
     float prof[32];
     for (int i = 0; i < n; i++) {
@@ -505,7 +506,8 @@ static void desenhar_soltas(const MesaTela *m, float giro) {
         for (int b = a + 1; b < n; b++)
             if (prof[ordem[b]] > prof[ordem[a]]) { int t = ordem[a]; ordem[a] = ordem[b]; ordem[b] = t; }
     for (int k = 0; k < n; k++)
-        if (ordem[k] != m->soltaNoMonte - 1) desenhar_solta(&m->soltas[ordem[k]], giro);
+        if (ordem[k] != m->soltaNoMonte - 1 && (m->soltas[ordem[k]].porBaixoDaVira != 0) == (porBaixoDaVira != 0))
+            desenhar_solta(&m->soltas[ordem[k]], giro);
 }
 
 /* --------------------------------------------------------- cartas jogadas */
@@ -1024,6 +1026,8 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     }
 
     desenhar_monte(m, giro);
+    /* as que entram no monte por baixo da vira (fim de rodada) */
+    if (m->qtdSoltas > 0) desenhar_soltas(m, giro, 1);
     for (int i = 0; i < n; i++) {
         Quad q = quad_jogada(m->jogadas[i].assento, m->jogadas[i].pouso);
         sombra_de_contato(&q, 0.26f, giro);
@@ -1036,7 +1040,7 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
         desenhar_quad(celula_da_carta(m->vira), &vira, giro, WHITE);
     }
     for (int i = 0; i < n; i++) desenhar_jogada(m, i, giro, k);
-    if (m->qtdSoltas > 0) desenhar_soltas(m, giro);
+    if (m->qtdSoltas > 0) desenhar_soltas(m, giro, 0);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
     if (m->temVira) desenhar_rotulo_vira(giro, m->abre, m->semente, m->qtdMonte);

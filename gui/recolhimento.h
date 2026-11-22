@@ -29,6 +29,13 @@
    depois os leques a partir de quem abriu) na fracao u do voo dela (0 =
    onde estava, 1 = no topo do monte). */
 void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, CartaSolta *s);
+/* FIM DE RODADA (a mao continua): a k-esima carta da rodada que acabou (a
+   partir da vencedora, partida.rodadaVoltando) na fracao u: sai da pose
+   em que pousou, levanta um pouco e vira de costas, e desliza para o topo
+   do monte, por baixo da vira. monteAntes: cartas no monte antes da
+   primeira chegar (o monte cresce uma camada a cada 3). */
+void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes, CartaSolta *s);
+
 /* A vira voltando ao monte na fracao u; devolve 1 quando ela ja esta rente
    ao monte e deve ser desenhada entre as metades. */
 int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *s);

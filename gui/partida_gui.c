@@ -237,6 +237,7 @@ static void chamar_proximo(PartidaGui *p) {
 static void comecar_rodada(PartidaGui *p) {
     p->fila = p->mesa.ordem;
     p->qtdNaMesa = 0;
+    p->qtdRodadaVoltando = 0;
     p->destaque[0] = p->destaque[1] = -1;
     p->resultadoRodada = INDEFINIDO;
     chamar_proximo(p);
@@ -307,6 +308,15 @@ static void apurar(PartidaGui *p) {
     }
     p->resultadoRodada = p->mao.resultados[n];
     marcar_destaque(p, &p->mao.rodadas[n]);
+    /* A mao continua: as cartas desta rodada voltam ao monte (a vencedora
+       primeiro), mesmo depois de naMesa ser limpa para a rodada nova. */
+    p->qtdRodadaVoltando = 0;
+    if (!mao_terminou(&p->mao) && p->qtdNaMesa > 0) {
+        int v = p->destaque[0] >= 0 ? p->destaque[0] : 0;
+        for (int k = 0; k < p->qtdNaMesa; k++) p->rodadaVoltando[k] = p->naMesa[(v + k) % p->qtdNaMesa];
+        p->qtdRodadaVoltando = p->qtdNaMesa;
+        p->tempoRodadaVoltando = 0.0f;
+    }
     mudar_estado(p, PARTIDA_APURANDO);
 }
 
@@ -511,6 +521,10 @@ int partida_pular_animacao(PartidaGui *p) {
 
 void partida_atualizar(PartidaGui *p, float dt) {
     p->tempoNoEstado += dt;
+    if (p->qtdRodadaVoltando > 0) {
+        p->tempoRodadaVoltando += dt;
+        if (p->tempoRodadaVoltando >= ANIMA_FIM_RODADA) p->qtdRodadaVoltando = 0;   /* todas no monte */
+    }
 
     switch (p->estado) {
     case PARTIDA_INICIO_MAO:

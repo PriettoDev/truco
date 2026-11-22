@@ -99,6 +99,15 @@ typedef struct {
     int destaque[2];
     int resultadoRodada;
 
+    /* Fim de rodada (ritmo, nao regra): as cartas da rodada que acabou, na
+       ordem em que voltam ao monte (a partir da vencedora), e o tempo desde
+       a apuracao (ANIMA_FIM_RODADA_*). Seguem a mostra depois que naMesa e
+       limpa para a rodada nova. So quando a mao continua: as da ultima
+       rodada voltam no recolhimento. qtd 0 = nada voltando. */
+    CartaNaMesa rodadaVoltando[TOTAL_CARTAS];
+    int qtdRodadaVoltando;
+    float tempoRodadaVoltando;
+
     int assentoDaVez;        /* quem joga; nas telas de fim, o ultimo que jogou */
     int duplaVencedoraMao;   /* 0, 1 ou MAO_EMPATE, valido em FIM_MAO */
     int pontosDaMao;

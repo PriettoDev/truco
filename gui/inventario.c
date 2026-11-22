@@ -88,20 +88,54 @@ static void baralho_no_monte(const PartidaGui *p, Inventario *inv) {
     for (int i = 0; i <= p->baralho.topo && i < MAX_CARTAS; i++) por(inv, p->baralho.cartas[i], LUGAR_MONTE, -1, 0);
 }
 
-static int esta_na_mesa(const PartidaGui *p, Carta c) {
+static int mesma(Carta a, Carta b) { return a.naipe == b.naipe && a.valor == b.valor; }
+
+/* Indice da carta em naMesa, ou -1. */
+static int na_mesa(const PartidaGui *p, Carta c) {
     for (int i = 0; i < p->qtdNaMesa; i++)
-        if (p->naMesa[i].carta.naipe == c.naipe && p->naMesa[i].carta.valor == c.valor) return 1;
-    return 0;
+        if (mesma(p->naMesa[i].carta, c)) return i;
+    return -1;
+}
+
+/* Posicao da carta entre as que voltam ao monte no fim da rodada, ou -1. */
+static int voltando(const PartidaGui *p, Carta c) {
+    for (int k = 0; k < p->qtdRodadaVoltando; k++)
+        if (mesma(p->rodadaVoltando[k].carta, c)) return k;
+    return -1;
 }
 
 /* As cartas jogadas nas rodadas ja encerradas desta mao (as do modulo
-   mao: rodadas[].jogadas) que nao estao mais na mesa voltaram ao monte. */
+   mao: rodadas[].jogadas) que nao estao mais na mesa nem voltando ja
+   estao no monte. */
 static void rodadas_no_monte(const PartidaGui *p, Inventario *inv) {
     for (int r = 0; r < MAX_RODADAS_MAO; r++)
         for (int j = 0; j < p->mao.rodadas[r].qtd; j++) {
             Carta c = p->mao.rodadas[r].jogadas[j].carta;
-            if (!esta_na_mesa(p, c)) por(inv, c, LUGAR_MONTE, -1, 0);
+            if (na_mesa(p, c) < 0 && voltando(p, c) < 0) por(inv, c, LUGAR_MONTE, -1, 0);
         }
+}
+
+float inventario_saida_fim_rodada(int k) {
+    return ANIMA_FIM_RODADA_DESTAQUE + ANIMA_FIM_RODADA_INTERVALO * (float)k;
+}
+
+int inventario_fim_rodada_chegaram(const PartidaGui *p) {
+    int n = 0;
+    for (int k = 0; k < p->qtdRodadaVoltando; k++)
+        if (p->tempoRodadaVoltando >= inventario_saida_fim_rodada(k) + ANIMA_FIM_RODADA_VOO) n++;
+    return n;
+}
+
+/* Fim da rodada: a vencedora em destaque; depois uma a uma, de costas,
+   para dentro do monte (por baixo da vira). Na mesa, ficam no lugar em
+   que pousaram (indice em naMesa enquanto ela ainda nao foi limpa). */
+static void rodada_voltando(const PartidaGui *p, Inventario *inv) {
+    for (int k = 0; k < p->qtdRodadaVoltando; k++) {
+        const CartaNaMesa *c = &p->rodadaVoltando[k];
+        float u = (p->tempoRodadaVoltando - inventario_saida_fim_rodada(k)) / ANIMA_FIM_RODADA_VOO;
+        por_no_caminho(inv, c->carta, u, LUGAR_MESA, LUGAR_MONTE, c->assento, na_mesa(p, c->carta),
+                       TRAJETO_FIM_RODADA, k);
+    }
 }
 
 /* As maos: no leque, ou na mao (fora do leque) se for o dono dela. */
@@ -169,9 +203,11 @@ void inventario_montar(const PartidaGui *p, Inventario *inv) {
 
     baralho_no_monte(p, inv);
     rodadas_no_monte(p, inv);
+    rodada_voltando(p, inv);
     maos(p, inv);
     por(inv, p->mesa.vira, LUGAR_VIRA, -1, 0);
     for (int i = 0; i < p->qtdNaMesa; i++) {
+        if (voltando(p, p->naMesa[i].carta) >= 0) continue;   /* ja contada, voltando */
         /* a ultima jogada ainda esta no ar */
         if (p->estado == PARTIDA_CARTA_VOANDO && i == p->qtdNaMesa - 1)
             por_no_caminho(inv, p->naMesa[i].carta, p->tempoNoEstado / PARTIDA_TEMPO_VOO + 1e-6f, LUGAR_MESA,

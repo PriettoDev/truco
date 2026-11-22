@@ -27,6 +27,7 @@ typedef struct {
     float pouso;           /* graus: angulo pequeno do pouso, em volta do centro dela */
     RealceCarta realce;
     float desdePouso;      /* segundos desde que pousou (batidinha e anel de luz); < 0 = parada */
+    int indice;            /* posicao em naMesa (realce da apuracao); -1 = da rodada que acabou */
 } CartaJogadaTela;
 
 /* Carta solta no ar ou deitada, fora dos lugares fixos (distribuicao e
@@ -40,6 +41,7 @@ typedef struct {
     float virada;
     float escala;          /* tamanho, como CARTA_PADRAO */
     Carta carta;           /* a face, quando aparece */
+    int porBaixoDaVira;    /* entrando no monte por baixo da vira: desenhada antes dela */
 } CartaSolta;
 
 /* Tudo o que a mesa mostra num quadro. */

@@ -457,10 +457,11 @@ static void desenhar_mesa(void) {
         for (int i = 0; i < m.qtdJogadas; i++) {
             /* as jogadas da mesa sao naMesa na mesma ordem (a que esta no
                ar, a ultima, nao entra) */
-            jogadas[i].realce = realce_da_carta(i);
+            int k = jogadas[i].indice;
+            jogadas[i].realce = k >= 0 ? realce_da_carta(k) : REALCE_NENHUM;
             /* A ultima carta acabou de pousar: a pausa do pouso conta o
                tempo da batidinha e do anel de luz. */
-            jogadas[i].desdePouso = (partida.estado == PARTIDA_POUSO && i == partida.qtdNaMesa - 1)
+            jogadas[i].desdePouso = (partida.estado == PARTIDA_POUSO && k == partida.qtdNaMesa - 1)
                                         ? partida.tempoNoEstado : -1.0f;
         }
         m.intensidadeRealce = intensidade;
