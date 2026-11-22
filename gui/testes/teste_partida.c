@@ -755,6 +755,28 @@ static void testar_jogo(PartidaGui *p) {
     jogo_atualizar(&j, 0.016f);
     if (j.tela == JOGO_ABERTURA) jogo_pular_abertura(&j);
     CONFERE(j.tela == JOGO_PARTIDA, "a abertura nao levou a partida (tela %d)", (int)j.tela);
+
+    /* ESC no meio da partida: o painel para tudo; Nao segue de onde estava;
+       Sim volta ao menu com os nomes, e JOGAR comeca outra do zero */
+    for (int k = 0; k < 200 && p->estado != PARTIDA_VEZ_DO_JOGADOR; k++) jogo_atualizar(&j, 0.05f);
+    {
+        float t = p->tempoNoEstado;
+        EstadoPartida e = p->estado;
+        jogo_perguntar_saida(&j);
+        jogo_atualizar(&j, 1.0f);
+        CONFERE(j.perguntandoSair && p->tempoNoEstado == t && p->estado == e, "a partida andou com o painel do ESC");
+        jogo_responder_saida(&j, 0);
+        CONFERE(j.tela == JOGO_PARTIDA && !j.perguntandoSair, "Nao no painel do ESC saiu da partida");
+        jogo_atualizar(&j, 0.05f);
+        CONFERE(p->tempoNoEstado > t, "a partida nao voltou a andar depois do Nao");
+        jogo_perguntar_saida(&j);
+        jogo_responder_saida(&j, 1);
+        CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_ASSENTO_0], "Zé") == 0, "Sim no painel do ESC nao voltou ao menu");
+        jogo_jogar(&j);
+        CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1,
+                "depois do ESC a partida nova nao comecou do zero");
+        jogo_pular_abertura(&j);
+    }
     jogar_pelo_jogo(&j);
     ok = j.tela == JOGO_FIM && p->estado == PARTIDA_FIM_PARTIDA &&
          partida_pontos(p, p->duplaVencedoraPartida) == PONTOS_PARA_VENCER;
@@ -764,7 +786,7 @@ static void testar_jogo(PartidaGui *p) {
     CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_ASSENTO_0], "Zé") == 0 &&
             strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0, "jogar de novo perdeu os nomes");
     jogo_jogar(&j);
-    CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1 && j.partidas == 2,
+    CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1 && j.partidas == 3,
             "a segunda partida nao comecou do zero (%d x %d, mao %d)", partida_pontos(p, 0), partida_pontos(p, 1),
             p->mesa.numeroDaRodada);
     jogo_pular_abertura(&j);
@@ -773,7 +795,7 @@ static void testar_jogo(PartidaGui *p) {
     jogo_jogar_de_novo(&j);
     jogo_sair(&j);
     CONFERE(j.tela == JOGO_SAIR, "SAIR nao fechou o jogo");
-    printf("Telas: menu -> abertura -> partida -> fim -> menu -> segunda partida -> fim -> sair  %s\n",
+    printf("Telas: menu -> partida -> ESC (nao, sim) -> menu -> partida -> fim -> menu -> outra partida -> fim -> sair  %s\n",
            totPartidasPeloJogo == 2 ? "ok" : "FALHOU");
 }
 

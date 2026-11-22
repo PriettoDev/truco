@@ -4,10 +4,11 @@
 #include "tela.h"
 #include "recursos.h"
 #include "retrato.h"
-#include "hud.h"   /* cores de Nos/Eles/Empate, iguais as do placar */
+#include "hud.h"   /* cor neutra do empate, a mesma das bolinhas do placar */
+#include "ui.h"    /* paineis e textos: as pecas de todas as telas */
+#include "rodada.h"   /* EMPATE */
 
 static const Color COR_COBERTURA = {  18,  14,  12, 246 };   /* quase opaca: nada da mesa vaza */
-static const Color COR_PAINEL    = {  18,  14,  12, 225 };
 static const Color COR_MOLDURA   = { 214, 170,  80, 255 };
 static const Color COR_TEXTO     = { 245, 236, 214, 255 };
 
@@ -70,12 +71,10 @@ static float entrada(float tempo) {
    volta, mas o texto fica sempre legivel. */
 #define PAINEL_TROCA ((Rectangle){ 560, 70, 800, 900 })
 static void painel_da_troca(float a) {
-    DrawRectangleRounded(PAINEL_TROCA, 0.08f, 12, com_alfa(COR_PAINEL, 0.82f * a));
-    DrawRectangleRoundedLinesEx(PAINEL_TROCA, 0.08f, 12, 3.0f, com_alfa(COR_MOLDURA, 0.7f * a));
+    ui_painel_ex(PAINEL_TROCA, a);
 }
 
-void telas_cobertura(int assento, const char *nome, const char *resumo, float tempo, float trava) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
+void telas_cobertura(int assento, const char *nome, const char *resumo, Color corResumo, float tempo, float trava) {
     Font texto = recurso_fonte(FONTE_TEXTO);
     /* Entra aos poucos (TELAS_TEMPO_ENTRADA), por cima da mesa que borra e
        gira por baixo (main_gui.c). O convite so acende quando a camera
@@ -86,14 +85,14 @@ void telas_cobertura(int assento, const char *nome, const char *resumo, float te
     /* O retrato grande diz de longe de quem e a vez, antes do nome. */
     personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
     texto_centro(texto, "VEZ DE", 670.0f, 40.0f, com_alfa(COR_MOLDURA, a));
-    texto_centro(titulo, nome, 714.0f, 110.0f, com_alfa(COR_TEXTO, a));
-    if (resumo != NULL && resumo[0] != '\0') texto_centro(texto, resumo, 836.0f, 40.0f, com_alfa(COR_TEXTO, 0.8f * a));
+    ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, 714.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
+    if (resumo != NULL && resumo[0] != '\0')
+        ui_texto_que_cabe(resumo, TELA_LARGURA * 0.5f, 836.0f, 40.0f, PAINEL_TROCA.width - 60.0f, com_alfa(corResumo, 0.9f * a));
     texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
                  Fade(COR_MOLDURA, a * convite(tempo, trava)));
 }
 
-void telas_resultado_rodada(ResultadoVisto resultado, float tempo) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
+void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo) {
     Font texto = recurso_fonte(FONTE_TEXTO);
     Rectangle r = TELAS_RESULTADO_RODADA;
     float cx = r.x + r.width * 0.5f;
@@ -102,49 +101,52 @@ void telas_resultado_rodada(ResultadoVisto resultado, float tempo) {
     Color cor = HUD_COR_EMPATE;
 
     if (a > 1.0f) a = 1.0f;
-    if (resultado == RODADA_NOS) { rotulo = "Nós"; cor = HUD_COR_NOS; }
-    if (resultado == RODADA_ELES) { rotulo = "Eles"; cor = HUD_COR_ELES; }
-
-    DrawRectangleRounded(r, 0.2f, 10, Fade(COR_PAINEL, a));
-    DrawRectangleRoundedLinesEx(r, 0.2f, 10, 4.0f, Fade(cor, a));
-    texto_em(texto, "Rodada:", cx, r.y + 12.0f, 36.0f, Fade(COR_TEXTO, a));
-    texto_em(titulo, rotulo, cx, r.y + 52.0f, 78.0f, Fade(cor, a));
+    if (resultado == 0 || resultado == 1) {
+        rotulo = nomeTime;
+        cor = resultado == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+    }
+    ui_painel_ex(r, a);
+    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 4.0f, Fade(cor, a));   /* a moldura na cor de quem levou */
+    if (resultado == 0 || resultado == 1) texto_em(texto, "Rodada:", cx, r.y + 12.0f, 36.0f, Fade(COR_TEXTO, a));
+    ui_titulo_que_cabe(rotulo, cx, r.y + (resultado == 0 || resultado == 1 ? 56.0f : 32.0f), 70.0f, r.width - 30.0f,
+                       Fade(cor, a));
 }
 
-void telas_fim_mao(const char *duplaVencedora, const char *duplaCorreu, int pontos, float tempo, float trava) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
+void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const char *correram, int pontos,
+                   float tempo, float trava) {
     Font texto = recurso_fonte(FONTE_TEXTO);
     /* Termina em y 580, acima da cruz (que comeca em 606): a ultima rodada,
        com o realce de quem ganhou, continua aparecendo embaixo. */
     Rectangle faixa = { 0, 260, TELA_LARGURA, 320 };
+    float cx = TELA_LARGURA * 0.5f;
 
     /* A mesa continua visivel por baixo (a ultima rodada e o placar), so
        mais escura: o recado e o que importa agora. */
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.45f));
-    DrawRectangleRec(faixa, COR_PAINEL);
+    DrawRectangleRec(faixa, TEMA_COR_PAINEL);
     DrawLineEx((Vector2){ 0, faixa.y }, (Vector2){ TELA_LARGURA, faixa.y }, 4.0f, COR_MOLDURA);
     DrawLineEx((Vector2){ 0, faixa.y + faixa.height }, (Vector2){ TELA_LARGURA, faixa.y + faixa.height },
                4.0f, COR_MOLDURA);
 
-    texto_centro(texto, "FIM DA MÃO", faixa.y + 28.0f, 40.0f, COR_MOLDURA);
-    if (duplaVencedora == NULL) {
-        texto_centro(titulo, "Mão empatada: ninguém pontua", faixa.y + 92.0f, 84.0f, COR_TEXTO);
-    } else if (duplaCorreu != NULL) {
-        /* Dupla e plural: "Dona Marlene e Kiko correram". */
-        texto_centro(titulo, TextFormat("%s correram", duplaCorreu), faixa.y + 82.0f, 76.0f, COR_TEXTO);
-        texto_centro(texto, TextFormat("— %s levaram %d %s", duplaVencedora, pontos, pontos == 1 ? "ponto" : "pontos"),
-                     faixa.y + 172.0f, 48.0f, COR_TEXTO);
+    texto_centro(texto, "FIM DA MÃO", faixa.y + 24.0f, 38.0f, COR_MOLDURA);
+    if (dupla != 0 && dupla != 1) {
+        ui_titulo("Mão empatada: ninguém pontua", cx, faixa.y + 92.0f, 84.0f, COR_TEXTO);
     } else {
-        texto_centro(titulo, duplaVencedora, faixa.y + 82.0f, 84.0f, COR_TEXTO);
-        texto_centro(texto, TextFormat("levaram %d %s", pontos, pontos == 1 ? "ponto" : "pontos"),
-                     faixa.y + 172.0f, 48.0f, COR_TEXTO);
+        Color cor = dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+        ui_titulo_que_cabe(nomeTime, cx, faixa.y + 70.0f, 90.0f, 1600.0f, cor);
+        ui_texto_que_cabe(TextFormat("%s levaram %d %s", jogadores, pontos, pontos == 1 ? "ponto" : "pontos"), cx,
+                          faixa.y + 166.0f, 46.0f, 1700.0f, COR_TEXTO);
+        /* Dupla e plural: "Dona Marlene e Kiko correram do truco". */
+        if (correram != NULL)
+            ui_texto_que_cabe(TextFormat("%s correram do truco", correram), cx, faixa.y + 216.0f, 34.0f, 1700.0f,
+                              Fade(COR_TEXTO, 0.75f));
     }
-    texto_centro(texto, "clique ou ESPAÇO para continuar", faixa.y + 250.0f, 38.0f,
+    texto_centro(texto, "clique ou ESPAÇO para continuar", faixa.y + 262.0f, 34.0f,
                  Fade(COR_MOLDURA, convite(tempo, trava)));
 }
 
 void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
-                       const char *duplaVencedora,
+                       const char *timeVencedor, Color corTime,
                        int pontosVencedora, int pontosPerdedora, float tempo, float trava) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
@@ -155,8 +157,9 @@ void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char
     personagem_de_frente(assentoB, nomeB, FIM_PERSONAGEM_B);
 
     texto_centro(texto, "FIM DE PARTIDA", 580.0f, 44.0f, COR_MOLDURA);
-    texto_centro(titulo, duplaVencedora, 632.0f, 100.0f, COR_TEXTO);
-    texto_centro(texto, "venceram!", 744.0f, 52.0f, COR_TEXTO);
+    ui_titulo_que_cabe(timeVencedor, TELA_LARGURA * 0.5f, 632.0f, 100.0f, 1600.0f, corTime);
+    ui_texto_que_cabe(TextFormat("%s e %s venceram!", nomeA, nomeB), TELA_LARGURA * 0.5f, 744.0f, 52.0f, 1700.0f,
+                      COR_TEXTO);
     texto_centro(titulo, TextFormat("%d x %d", pontosVencedora, pontosPerdedora), 812.0f, 72.0f,
                  COR_MOLDURA);
     texto_centro(texto, "clique para jogar de novo", 940.0f, 46.0f,
@@ -169,7 +172,7 @@ static const Color COR_TRUCO = { 236, 92, 44, 255 };   /* laranja do botao de pe
 
 #define TEMPO_ENTRAR 0.25f   /* a palavra do anuncio entra crescendo */
 
-void telas_anuncio_pedido(const char *nomePediu, const char *nomeValor, float tempo) {
+void telas_anuncio_pedido(const char *nomePediu, Color corPediu, const char *nomeValor, float tempo) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
     const char *palavra = TextFormat("%s!", nomeValor);
@@ -184,7 +187,8 @@ void telas_anuncio_pedido(const char *nomePediu, const char *nomeValor, float te
     pos = (Vector2){ TELA_LARGURA * 0.5f - medida.x * 0.5f, 470.0f - medida.y * 0.5f };
 
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.45f * a));
-    texto_centro(texto, TextFormat("%s pediu", nomePediu), 250.0f, 56.0f, Fade(COR_TEXTO, a));
+    /* quem pediu, na cor do time dele */
+    texto_centro(texto, TextFormat("%s pediu", nomePediu), 250.0f, 56.0f, Fade(corPediu, a));
     /* Sombra em vez de contorno: a fonte de titulo ja e grossa. */
     DrawTextEx(titulo, palavra, (Vector2){ pos.x + 8.0f, pos.y + 10.0f }, tamanho, 1.0f, Fade(BLACK, 0.6f * a));
     DrawTextEx(titulo, palavra, pos, tamanho, 1.0f, Fade(COR_TRUCO, a));
@@ -192,16 +196,16 @@ void telas_anuncio_pedido(const char *nomePediu, const char *nomeValor, float te
 
 void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, const char *nomePediu,
                               const char *nomeValor, float tempo, float trava) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
     float a = entrada(tempo);
 
     /* Mesmo jeito da cobertura: por cima da mesa borrada e girando. */
     painel_da_troca(a);
     personagem_de_frente_ex(assentoResponde, nomeResponde, (Rectangle){ 760, 60, 400, 460 }, a);
-    texto_centro(titulo, TextFormat("%s pediu %s!", nomePediu, nomeValor), 540.0f, 64.0f, com_alfa(COR_TRUCO, a));
+    ui_titulo_que_cabe(TextFormat("%s pediu %s!", nomePediu, nomeValor), TELA_LARGURA * 0.5f, 540.0f, 64.0f,
+                       PAINEL_TROCA.width - 60.0f, com_alfa(COR_TRUCO, a));
     texto_centro(texto, "VEZ DE", 650.0f, 40.0f, com_alfa(COR_MOLDURA, a));
-    texto_centro(titulo, nomeResponde, 694.0f, 110.0f, com_alfa(COR_TEXTO, a));
+    ui_titulo_que_cabe(nomeResponde, TELA_LARGURA * 0.5f, 694.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
     texto_centro(texto, "responder", 820.0f, 46.0f, com_alfa(COR_MOLDURA, a));
     texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
                  Fade(COR_MOLDURA, a * convite(tempo, trava)));
@@ -209,12 +213,11 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
 
 void telas_pedido_pendente(const char *nomePediu, const char *nomeValor) {
     Font titulo = recurso_fonte(FONTE_TITULO);
-    Font texto = recurso_fonte(FONTE_TEXTO);
     Rectangle r = TELAS_RESULTADO_RODADA;
     float cx = r.x + r.width * 0.5f;
 
-    DrawRectangleRounded(r, 0.2f, 10, COR_PAINEL);
-    DrawRectangleRoundedLinesEx(r, 0.2f, 10, 4.0f, COR_TRUCO);
-    texto_em(texto, TextFormat("%s pediu", nomePediu), cx, r.y + 14.0f, 32.0f, COR_TEXTO);
+    ui_painel(r);
+    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 4.0f, COR_TRUCO);
+    ui_texto_que_cabe(TextFormat("%s pediu", nomePediu), cx, r.y + 14.0f, 32.0f, r.width - 30.0f, COR_TEXTO);
     texto_em(titulo, TextFormat("%s!", nomeValor), cx, r.y + 52.0f, 74.0f, COR_TRUCO);
 }

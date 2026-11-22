@@ -22,9 +22,15 @@ typedef struct {
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
 
 void ui_painel(Rectangle r);
+/* O mesmo painel entrando ou saindo (alfa de 0 a 1). */
+void ui_painel_ex(Rectangle r, float alfa);
 /* Texto centralizado em cx, com o topo em y. */
 void ui_titulo(const char *texto, float cx, float y, float tamanho, Color cor);
 void ui_texto(const char *texto, float cx, float y, float tamanho, Color cor);
+/* Como os de cima, mas a fonte diminui ate o texto caber na largura (nomes
+   de ate 14 letras: nunca cortados nem com reticencias). */
+void ui_titulo_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor);
+void ui_texto_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor);
 
 /* Anda o destaque e diz se o botao foi clicado neste quadro (ativo e com o
    mouse em cima). */

@@ -15,7 +15,7 @@
 /* O alto ao centro e do jogador da frente: placar e cartas mais fortes nos
    cantos, compactos (proporcao dos paineis de referencia, 400x146 e
    436x222, que o hud.c escala). */
-#define HUD_PLACAR         ((Rectangle){   20,  16, 320, 117 })
+#define HUD_PLACAR         ((Rectangle){   20,  16, 520, 176 })
 #define HUD_CARTAS_FORTES  ((Rectangle){ 1590,  16, 310, 158 })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
@@ -27,17 +27,20 @@
 #define HUD_BOTAO_AUMENTAR ((Rectangle){ 1580, 786, 316,  86 })
 #define HUD_BOTAO_CORRER   ((Rectangle){ 1580, 886, 316,  86 })
 
-/* Cores de "Nos", "Eles" e empate, do ponto de vista de quem esta vendo.
-   Ficam aqui porque as telas de apuracao usam as mesmas do placar. */
-#define HUD_COR_NOS    ((Color){  86, 186, 110, 255 })
-#define HUD_COR_ELES   ((Color){ 222,  88,  72, 255 })
+/* Cor neutra do empate (rodada empatada, mao empatada). Os times usam as
+   cores fixas do tema (azul e vermelho): nada no placar depende de quem
+   esta olhando. */
 #define HUD_COR_EMPATE ((Color){ 170, 170, 170, 255 })
 
 typedef enum { HUD_NENHUMA, HUD_PEDIR_TRUCO, HUD_VAR, HUD_ACEITAR, HUD_AUMENTAR, HUD_CORRER } HudAcao;
 
 /* Tudo o que o HUD mostra. Duplas na numeracao interna (0 e 1), como em
-   rodada/mao/aposta; o HUD converte para "Nos" e "Eles" pelo assento. */
+   rodada/mao/aposta: 0 e o time azul (assentos 0 e 2), sempre a esquerda
+   no placar; 1 e o vermelho (1 e 3), sempre a direita. */
 typedef struct {
+    const char *times[2];     /* nomes digitados no menu */
+    const char *jogadores[4]; /* por assento */
+    int daVez;                /* assento destacado no placar (-1 = nenhum) */
     int pontos[2];        /* pontos de cada dupla interna */
     int valorMao;         /* aposta.valor confirmado */
     int resultados[3];    /* Mao.resultados: 0, 1, EMPATE ou INDEFINIDO */
@@ -64,6 +67,6 @@ HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt);
    o cursor e o main_gui, que tambem olha a mao do jogador). */
 int hud_mouse_sobre_botao(void);
 
-void hud_desenhar(const HudDados *dados, int assentoVisto);
+void hud_desenhar(const HudDados *dados);
 
 #endif

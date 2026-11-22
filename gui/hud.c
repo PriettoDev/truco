@@ -6,13 +6,14 @@
 #include "desenho_cartas.h"
 #include "recursos.h"
 #include "rlgl.h"   /* escala dos paineis (desenhados no tamanho de referencia) */
+#include "ui.h"     /* painel e botao: as pecas de todas as telas */
+#include "tema.h"
 
 #define HUD_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes */
 
 static const Color COR_PAINEL  = {  18,  14,  12, 210 };
 static const Color COR_MOLDURA = { 214, 170,  80, 255 };
 static const Color COR_TEXTO   = { 245, 236, 214, 255 };
-static const Color COR_DESATIVADO = { 92, 92, 92, 255 };
 
 /* Destaque atual de cada botao (0 = normal, 1 = mouse em cima), na ordem
    de HudAcao: o indice e a propria acao. */
@@ -20,10 +21,7 @@ static const Color COR_DESATIVADO = { 92, 92, 92, 255 };
 static float destaque[QTD_BOTOES];
 static int sobreBotao;
 
-static void painel(Rectangle r) {
-    DrawRectangleRounded(r, 0.18f, 10, COR_PAINEL);
-    DrawRectangleRoundedLinesEx(r, 0.18f, 10, 3.0f, COR_MOLDURA);
-}
+
 
 /* Texto centralizado horizontalmente em cx, com o topo em y. */
 static void texto_centro(Font fonte, const char *texto, float cx, float y, float tamanho, Color cor) {
@@ -33,9 +31,9 @@ static void texto_centro(Font fonte, const char *texto, float cx, float y, float
 
 /* ---------------------------------------------------------------- placar */
 
-/* Cor da bolinha do ponto de vista de quem joga: verde se a NOSSA dupla
-   fez a rodada, vermelho se foi a deles. */
-static void bolinha_rodada(Vector2 c, int resultado, int duplaNos, float alfa) {
+/* Cor da bolinha: a do time que fez a rodada (azul ou vermelho), neutra
+   no empate. A mesma para quem quer que esteja olhando. */
+static void bolinha_rodada(Vector2 c, int resultado, float alfa) {
     const float raio = 11.0f;
     if (resultado == INDEFINIDO) {
         DrawCircleLinesV(c, raio, Fade(COR_TEXTO, 0.6f));   /* ainda nao jogada */
@@ -44,7 +42,16 @@ static void bolinha_rodada(Vector2 c, int resultado, int duplaNos, float alfa) {
     /* apagando (fim da mao): a cor some e fica o contorno de "nao jogada" */
     if (alfa < 1.0f) DrawCircleLinesV(c, raio, Fade(COR_TEXTO, 0.6f * (1.0f - alfa)));
     if (resultado == EMPATE) DrawCircleV(c, raio, Fade(HUD_COR_EMPATE, alfa));
-    else DrawCircleV(c, raio, Fade((resultado == duplaNos) ? HUD_COR_NOS : HUD_COR_ELES, alfa));
+    else DrawCircleV(c, raio, Fade(resultado == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B, alfa));
+}
+
+/* Texto centralizado em cx que CABE em largura: a fonte diminui ate caber
+   (nomes de ate 14 letras, sem cortar e sem reticencias). */
+static void texto_que_cabe(Font f, const char *texto, float cx, float y, float tamanho, float largura, Color cor) {
+    Vector2 m = MeasureTextEx(f, texto, tamanho, 1.0f);
+    if (m.x > largura) tamanho *= largura / m.x;
+    m = MeasureTextEx(f, texto, tamanho, 1.0f);
+    DrawTextEx(f, texto, (Vector2){ cx - m.x * 0.5f, y }, tamanho, 1.0f, cor);
 }
 
 /* "VALE 1 -> 3?" enquanto o pedido nao foi respondido. A seta vem da fonte
@@ -82,18 +89,38 @@ static void desenhar_vale_pedido(const HudDados *d, float meio, Rectangle chip) 
     DrawTextEx(titulo, depois, (Vector2){ x, y }, tam, 1.0f, COR_PAINEL);
 }
 
-static void desenhar_placar_base(const HudDados *d, int assentoVisto, Rectangle r) {
+/* Uma coluna do placar: nome do time na cor dele, os pontos e os dois
+   jogadores embaixo, o da vez destacado (fundo na cor do time). */
+static void coluna_do_time(const HudDados *d, int dupla, float cx, float largura, float y0) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
-    int duplaNos = assentoVisto % 2;          /* numeracao interna 0/1 */
-    float colNos = r.x + 82.0f, colEles = r.x + r.width - 82.0f, meio = r.x + r.width * 0.5f;
-    Rectangle chip = { meio - 54.0f, r.y + 14.0f, 108.0f, 84.0f };
+    Color cor = dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+    texto_que_cabe(titulo, d->times[dupla] ? d->times[dupla] : "", cx, y0 + 10.0f, 30.0f, largura, cor);
+    texto_centro(titulo, TextFormat("%d", d->pontos[dupla]), cx, y0 + 40.0f, 64.0f, COR_TEXTO);
+    for (int k = 0; k < 2; k++) {
+        int assento = dupla + 2 * k;
+        float y = y0 + 110.0f + 30.0f * k;
+        const char *nome = d->jogadores[assento] ? d->jogadores[assento] : "";
+        if (assento == d->daVez) {
+            DrawRectangleRounded((Rectangle){ cx - largura * 0.5f, y - 2.0f, largura, 28.0f }, 0.5f, 8, Fade(cor, 0.45f));
+            texto_que_cabe(texto, nome, cx, y, 23.0f, largura - 12.0f, COR_TEXTO);
+        } else {
+            texto_que_cabe(texto, nome, cx, y, 23.0f, largura - 12.0f, Fade(COR_TEXTO, 0.6f));
+        }
+    }
+}
 
-    painel(r);
-    texto_centro(texto, "NÓS", colNos, r.y + 12.0f, 28.0f, HUD_COR_NOS);
-    texto_centro(titulo, TextFormat("%d", d->pontos[duplaNos]), colNos, r.y + 42.0f, 76.0f, COR_TEXTO);
-    texto_centro(texto, "ELES", colEles, r.y + 12.0f, 28.0f, HUD_COR_ELES);
-    texto_centro(titulo, TextFormat("%d", d->pontos[1 - duplaNos]), colEles, r.y + 42.0f, 76.0f, COR_TEXTO);
+static void desenhar_placar_base(const HudDados *d, Rectangle r) {
+    Font titulo = recurso_fonte(FONTE_TITULO);
+    Font texto = recurso_fonte(FONTE_TEXTO);
+    const float coluna = 170.0f;   /* cabe um nome de 14 letras a 30 px (ou um pouco menor) */
+    float meio = r.x + r.width * 0.5f;
+    Rectangle chip = { meio - 54.0f, r.y + 18.0f, 108.0f, 84.0f };
+
+    ui_painel(r);
+    /* time azul SEMPRE a esquerda, vermelho a direita */
+    coluna_do_time(d, 0, r.x + 14.0f + coluna * 0.5f, coluna, r.y);
+    coluna_do_time(d, 1, r.x + r.width - 14.0f - coluna * 0.5f, coluna, r.y);
 
     /* Valor da mao no meio, em destaque: e o que muda com o truco. */
     if (d->valorPedido > 0) {
@@ -104,10 +131,8 @@ static void desenhar_placar_base(const HudDados *d, int assentoVisto, Rectangle 
         texto_centro(titulo, TextFormat("%d", d->valorMao), meio, chip.y + 24.0f, 58.0f, COR_PAINEL);
     }
 
-    for (int i = 0; i < 3; i++) {
-        bolinha_rodada((Vector2){ meio + (i - 1) * 34.0f, r.y + r.height - 26.0f },
-                       d->resultados[i], duplaNos, d->bolinhasAlfa);
-    }
+    for (int i = 0; i < 3; i++)
+        bolinha_rodada((Vector2){ meio + (i - 1) * 32.0f, r.y + 126.0f }, d->resultados[i], d->bolinhasAlfa);
 }
 
 /* ------------------------------------------------- cartas mais fortes */
@@ -150,7 +175,7 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     float x = r.x + 20.0f;
     Carta manilhas[4];
 
-    painel(r);
+    ui_painel(r);
     texto_centro(texto, "CARTAS MAIS FORTES", r.x + r.width * 0.5f, r.y + 12.0f, 30.0f, COR_MOLDURA);
 
     /* O painel acompanha a vira da mesa: vira de costas quando ela entra no
@@ -176,7 +201,7 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
 /* Os dois paineis sao desenhados no tamanho de referencia (onde os numeros
    internos foram acertados) e uma matriz leva para o retangulo do layout:
    trocar o tamanho no hud.h nao obriga a mexer em nenhum numero aqui. */
-#define PLACAR_REF        ((Vector2){ 400.0f, 146.0f })
+#define PLACAR_REF        ((Vector2){ 520.0f, 176.0f })
 #define CARTAS_FORTES_REF ((Vector2){ 436.0f, 222.0f })
 
 static void comecar_escala(Rectangle r, Vector2 ref) {
@@ -185,9 +210,9 @@ static void comecar_escala(Rectangle r, Vector2 ref) {
     rlScalef(r.width / ref.x, r.height / ref.y, 1.0f);
 }
 
-static void desenhar_placar(const HudDados *d, int assentoVisto) {
+static void desenhar_placar(const HudDados *d) {
     comecar_escala(HUD_PLACAR, PLACAR_REF);
-    desenhar_placar_base(d, assentoVisto, (Rectangle){ 0, 0, PLACAR_REF.x, PLACAR_REF.y });
+    desenhar_placar_base(d, (Rectangle){ 0, 0, PLACAR_REF.x, PLACAR_REF.y });
     rlPopMatrix();
 }
 
@@ -198,25 +223,6 @@ static void desenhar_cartas_fortes(const HudDados *d) {
 }
 
 /* ---------------------------------------------------------------- botoes */
-
-static void desenhar_botao(Rectangle r, const char *rotulo, Color cor, float destaque, float tamanhoTexto,
-                           int ativo) {
-    Font titulo = recurso_fonte(FONTE_TITULO);
-    /* Destaque: cresce ate 5% a partir do centro e clareia a cor. */
-    float escala = 1.0f + 0.05f * destaque;
-    Rectangle e = { r.x + r.width * (1.0f - escala) * 0.5f, r.y + r.height * (1.0f - escala) * 0.5f,
-                    r.width * escala, r.height * escala };
-    Color fundo = ColorBrightness(cor, 0.25f * destaque);
-    /* Desativado: cinza e texto apagado, para ninguem achar que travou. */
-    Color corTexto = ativo ? COR_TEXTO : Fade(COR_TEXTO, 0.45f);
-    if (!ativo) fundo = COR_DESATIVADO;
-
-    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.35f, 10, Fade(BLACK, 0.4f));
-    DrawRectangleRounded(e, 0.35f, 10, fundo);
-    DrawRectangleRoundedLinesEx(e, 0.35f, 10, 3.0f, Fade(corTexto, 0.5f + 0.5f * destaque));
-    texto_centro(titulo, rotulo, e.x + e.width * 0.5f,
-                 e.y + (e.height - tamanhoTexto) * 0.5f, tamanhoTexto * escala, corTexto);
-}
 
 /* Os botoes de cada momento: na vez, PEDIR TRUCO e VAR; na resposta,
    ACEITAR, PEDIR MAIS (so se o modulo aceitar), CORRER e VAR. */
@@ -268,13 +274,14 @@ int hud_mouse_sobre_botao(void) {
     return sobreBotao;
 }
 
-void hud_desenhar(const HudDados *dados, int assentoVisto) {
+void hud_desenhar(const HudDados *dados) {
     Botao b[QTD_BOTOES];
     int n = montar_botoes(dados, b);
 
-    desenhar_placar(dados, assentoVisto);
+    desenhar_placar(dados);
     desenhar_cartas_fortes(dados);
     for (int i = 0; i < n; i++) {
-        desenhar_botao(b[i].area, b[i].rotulo, b[i].cor, destaque[b[i].acao], b[i].tamanhoTexto, b[i].ativo);
+        UiBotao estado = { destaque[b[i].acao] };   /* o mesmo botao de todas as telas (ui.c) */
+        ui_botao_desenhar(&estado, b[i].area, b[i].rotulo, b[i].cor, b[i].tamanhoTexto, b[i].ativo);
     }
 }

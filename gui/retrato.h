@@ -7,7 +7,8 @@
  * pN_neutro.png, N = assento + 1, 256x256 com fundo transparente); o nome
  * vem de quem joga e pode ter sido digitado.
  *
- * Sem a imagem: circulo na cor da dupla com a inicial do nome.
+ * Sem a imagem: circulo na cor da dupla com as duas primeiras letras do
+ * nome e o numero do jogador (1 a 4) num circulo pequeno no canto.
  */
 #include "raylib.h"
 

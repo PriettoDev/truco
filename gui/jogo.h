@@ -38,6 +38,7 @@ typedef struct {
     int foco;                              /* campo sendo editado, ou -1 */
     PartidaGui *partida;
     int partidas;                          /* quantas partidas ja comecaram */
+    int perguntandoSair;                   /* painel "Voltar ao menu?" aberto (ESC): a partida para */
 } Jogo;
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida);
@@ -58,5 +59,11 @@ void jogo_pular_abertura(Jogo *j);
 void jogo_atualizar(Jogo *j, float dt);   /* anda a abertura e a partida */
 void jogo_jogar_de_novo(Jogo *j);         /* do fim de partida ao menu */
 void jogo_voltar_ao_menu(Jogo *j);        /* ESC no meio da partida, "Sim" */
+/* ESC na partida abre o painel "Voltar ao menu?"; enquanto ele esta aberto
+   a partida nao anda (nem o tempo: nenhuma animacao corre por baixo).
+   Sim volta ao menu com os nomes; Nao fecha e a partida segue de onde
+   estava. */
+void jogo_perguntar_saida(Jogo *j);
+void jogo_responder_saida(Jogo *j, int sim);
 
 #endif

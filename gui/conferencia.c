@@ -14,6 +14,8 @@
 #include "recolhimento.h"
 #include "cena.h"
 #include "jogo.h"
+#include "crachas.h"
+#include "telas_partida.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
@@ -382,6 +384,84 @@ static int conferir_voo(void) {
         achou++;
     } else {
         TraceLog(LOG_INFO, "CONFERENCIA: voo da carta: maior diferenca no comeco/fim %.3f px", pior);
+    }
+    return achou;
+}
+
+/* Crachas (nome perto do leque), no tamanho maximo de um nome de 14
+   letras, nos 4 assentos: inteiros na tela, sem cobrir nenhuma carta de
+   leque (16 sorteios do desalinho), nenhum objeto, a zona central, o HUD,
+   a mao, a plaquinha da rodada nem outro cracha. */
+static int conferir_crachas(void) {
+    static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
+    const Area proibido[] = {
+        { HUD_PLACAR, "o placar" },
+        { HUD_CARTAS_FORTES, "o painel das cartas mais fortes" },
+        { HUD_BOTAO_TRUCO, "o botao PEDIR TRUCO" },
+        { HUD_BOTAO_VAR, "o botao VAR" },
+        { HUD_BOTAO_ACEITAR, "o botao ACEITAR" },
+        { HUD_BOTAO_AUMENTAR, "o botao PEDIR MAIS" },
+        { HUD_BOTAO_CORRER, "o botao CORRER" },
+        { desenho_area_mao(3), "a mao do jogador" },
+        { TELAS_RESULTADO_RODADA, "a plaquinha da rodada" },
+    };
+    int achou = 0;
+    for (int visto = 0; visto < 4; visto++) {
+        float giro = layout_angulo_do_assento(visto);
+        Vector2 zona[ZONA_PONTOS];
+        layout_contorno_zona_central(giro, zona);
+        for (int lado = 1; lado < 4; lado++) {
+            int s = (visto + lado) % 4;
+            Rectangle r = crachas_area(s, giro, NULL, NULL);
+            Vector2 c[4];
+            cantos_do_retangulo(r, c);
+            if (r.x < 0 || r.y < 0 || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s sai da tela (assento %d)", NOME_LADO[lado], visto);
+                achou++;
+            }
+            if (convexos_cruzam(c, 4, zona, ZONA_PONTOS)) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s toca a zona central (assento %d)", NOME_LADO[lado], visto);
+                achou++;
+            }
+            for (int k = 0; k < QTD(proibido); k++) {
+                if (CheckCollisionRecs(r, proibido[k].area)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s cobre %s (assento %d)", NOME_LADO[lado],
+                             proibido[k].nome, visto);
+                    achou++;
+                }
+            }
+            for (int i = 0; i < OBJETOS_QTD; i++) {
+                Vector2 o[OBJETOS_CONTORNO_MAX];
+                int n = objetos_mesa_contorno(i, giro, o);
+                if (convexos_cruzam(c, 4, o, n)) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s cobre o objeto %s (assento %d)", NOME_LADO[lado],
+                             objetos_mesa_nome(i), visto);
+                    achou++;
+                }
+            }
+            for (int outro = 1; outro < 4; outro++) {
+                int dono = (visto + outro) % 4, bateu = 0;
+                for (unsigned semente = 0; semente < SEMENTES && !bateu; semente++) {
+                    Vector2 cartas[3][4];
+                    int n = cartas_mesa_contornos_leque(dono, 3, semente, giro, cartas);
+                    for (int k = 0; k < n && !bateu; k++) bateu = convexos_cruzam(c, 4, cartas[k], 4);
+                }
+                if (bateu) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s cobre o leque %s (assento %d)", NOME_LADO[lado],
+                             NOME_LADO[outro], visto);
+                    achou++;
+                }
+                if (outro > lado) {
+                    Vector2 d[4];
+                    cantos_do_retangulo(crachas_area(dono, giro, NULL, NULL), d);
+                    if (convexos_cruzam(c, 4, d, 4)) {
+                        TraceLog(LOG_WARNING, "CONFERENCIA: os crachas %s e %s se cobrem (assento %d)",
+                                 NOME_LADO[lado], NOME_LADO[outro], visto);
+                        achou++;
+                    }
+                }
+            }
+        }
     }
     return achou;
 }
@@ -792,6 +872,7 @@ int conferir_posicoes(void) {
     achou += conferir_mao();
     achou += conferir_recolhimento();
     achou += conferir_distribuicao();
+    achou += conferir_crachas();
     achou += conferir_quarenta();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;

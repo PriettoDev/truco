@@ -17,6 +17,7 @@ const char *jogo_padrao_do_campo(int campo) {
 static void mudar_tela(Jogo *j, TelaJogo tela) {
     j->tela = tela;
     j->tempo = 0.0f;
+    j->perguntandoSair = 0;
 }
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida) {
@@ -81,6 +82,7 @@ void jogo_atualizar(Jogo *j, float dt) {
         if (j->tempo >= ANIMA_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
         break;
     case JOGO_PARTIDA:
+        if (j->perguntandoSair) break;   /* pausa: o painel do ESC esta aberto */
         partida_atualizar(j->partida, dt);
         /* 12 pontos: a partida para (FIM_PARTIDA, sem recolher) e a tela de
            fim entra por cima da mesa. */
@@ -100,4 +102,14 @@ void jogo_jogar_de_novo(Jogo *j) {
 
 void jogo_voltar_ao_menu(Jogo *j) {
     if (j->tela == JOGO_PARTIDA || j->tela == JOGO_ABERTURA) mudar_tela(j, JOGO_MENU);
+}
+
+void jogo_perguntar_saida(Jogo *j) {
+    if (j->tela == JOGO_PARTIDA) j->perguntandoSair = 1;
+}
+
+void jogo_responder_saida(Jogo *j, int sim) {
+    if (!j->perguntandoSair) return;
+    j->perguntandoSair = 0;
+    if (sim) jogo_voltar_ao_menu(j);
 }

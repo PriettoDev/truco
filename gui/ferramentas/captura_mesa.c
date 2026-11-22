@@ -40,7 +40,11 @@ static void desenhar_como(int visto) {
     destaque_da_vira(&m);
     cartas_mesa_desenhar(&m, giro);
     objetos_mesa_desenhar(giro);
-    hud_desenhar(&hud, visto);
+    {
+        const char *nomes[4] = { partida_nome(0), partida_nome(1), partida_nome(2), partida_nome(3) };
+        crachas_desenhar(giro, nomes);
+    }
+    hud_desenhar(&hud);
 }
 
 /* O mesmo quadro do laco do jogo (atualizar_tela + desenhar_quadro), sem
@@ -169,6 +173,13 @@ int main(void) {
         }
         TakeScreenshot(CAPTURA_PREFIXO "_31_menu_editando.png");
     }
+    {   /* nomes de 14 letras nos dois times e nos quatro jogadores: o pior
+           caso do placar, dos crachas e das telas */
+        const char times[2][NOME_TAMANHO] = { "Os Invencíveis", "Patos do Brejo" };
+        const char jogadores[4][NOME_TAMANHO] = { "Maximiliano Jr", "Bernadete Lima", "Cristóvão Paes",
+                                                  "Washington Sol" };
+        partida_definir_nomes(times, jogadores);
+    }
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
 
@@ -233,6 +244,10 @@ int main(void) {
        pode estar de novo no 0, e "o proximo de quem ve" daria a mesma vista. */
     outroVisto = 1;
     capturar("4_assento_ao_lado", LONGE);
+    outroVisto = 2;
+    capturar("13_assento2_quatro_jogadas", LONGE);
+    outroVisto = 3;
+    capturar("13_assento3_quatro_jogadas", LONGE);
     outroVisto = -1;
 
     /* Fim da rodada: a vencedora em destaque e as quatro voltando ao monte
@@ -263,6 +278,10 @@ int main(void) {
     }
     passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
     capturar("25_fim_da_mao", LONGE);
+    jogo.tela = JOGO_PARTIDA;   /* o roteiro dirige a partida direto: so para o painel aparecer */
+    jogo_perguntar_saida(&jogo);
+    capturar("32_esc_voltar_ao_menu", LONGE);
+    jogo_responder_saida(&jogo, 0);
     partida_confirmar(&partida);
     {   /* recolher em sequencia, a vira por ultimo e as tres batidas do
            embaralhar (os tempos dependem de quantas cartas voltam) */

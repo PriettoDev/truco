@@ -4,9 +4,15 @@
 
 #define UI_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes, como no HUD */
 
+void ui_painel_ex(Rectangle r, float alfa) {
+    Color fundo = TEMA_COR_PAINEL;
+    fundo.a = (unsigned char)(fundo.a * alfa);   /* o fundo ja e meio transparente: multiplica */
+    DrawRectangleRounded(r, 0.08f, 12, fundo);
+    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 3.0f, Fade(TEMA_COR_MOLDURA, alfa));
+}
+
 void ui_painel(Rectangle r) {
-    DrawRectangleRounded(r, 0.08f, 12, TEMA_COR_PAINEL);
-    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 3.0f, TEMA_COR_MOLDURA);
+    ui_painel_ex(r, 1.0f);
 }
 
 static void centro(Font f, const char *texto, float cx, float y, float tamanho, Color cor) {
@@ -20,6 +26,20 @@ void ui_titulo(const char *texto, float cx, float y, float tamanho, Color cor) {
 
 void ui_texto(const char *texto, float cx, float y, float tamanho, Color cor) {
     centro(recurso_fonte(FONTE_TEXTO), texto, cx, y, tamanho, cor);
+}
+
+static void centro_que_cabe(Font f, const char *texto, float cx, float y, float tamanho, float largura, Color cor) {
+    Vector2 m = MeasureTextEx(f, texto, tamanho, 1.0f);
+    if (m.x > largura && m.x > 0.0f) tamanho *= largura / m.x;
+    centro(f, texto, cx, y, tamanho, cor);
+}
+
+void ui_titulo_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor) {
+    centro_que_cabe(recurso_fonte(FONTE_TITULO), texto, cx, y, tamanho, largura, cor);
+}
+
+void ui_texto_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor) {
+    centro_que_cabe(recurso_fonte(FONTE_TEXTO), texto, cx, y, tamanho, largura, cor);
 }
 
 int ui_sobre(Rectangle r, Vector2 mouse) {

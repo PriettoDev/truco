@@ -16,9 +16,6 @@
    mesmo lugar lembra quem pediu e o que. */
 #define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
 
-/* Resultado da rodada ja convertido para quem esta vendo. */
-typedef enum { RODADA_NOS, RODADA_ELES, RODADA_EMPATE } ResultadoVisto;
-
 /* Recado da troca de jogador ("VEZ DE <nome>", retrato e o resumo do
    ultimo acontecimento), num painel por cima da mesa, que quem chama ja
    borrou e escureceu (as cartas da mao nunca aparecem: privacidade). tempo
@@ -26,22 +23,25 @@ typedef enum { RODADA_NOS, RODADA_ELES, RODADA_EMPATE } ResultadoVisto;
    TELAS_TEMPO_ENTRADA e o convite para clicar acende no fim da trava (quando
    a camera termina de girar). resumo pode ser NULL. */
 #define TELAS_TEMPO_ENTRADA 0.3f
-void telas_cobertura(int assento, const char *nome, const char *resumo, float tempo, float trava);
+void telas_cobertura(int assento, const char *nome, const char *resumo, Color corResumo, float tempo, float trava);
 
-/* "Rodada: Nos/Eles/Empate" durante a apuracao. tempo = segundos desde
+/* "Rodada: <nome do time>" na cor do time, ou "Empate", durante a
+   apuracao. resultado: dupla interna 0/1 ou EMPATE. tempo = segundos desde
    que a apuracao comecou (a plaquinha aparece aos poucos). */
-void telas_resultado_rodada(ResultadoVisto resultado, float tempo);
+void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo);
 
-/* Fim de mao por cima da mesa escurecida. duplaVencedora = "Fulano e
-   Beltrano", ou NULL se a mao empatou (ninguem pontua). duplaCorreu: NULL,
-   ou a dupla que correu do truco (a mao acabou antes das 3 rodadas). */
-void telas_fim_mao(const char *duplaVencedora, const char *duplaCorreu, int pontos, float tempo, float trava);
+/* Fim de mao por cima da mesa escurecida: o nome do time vencedor em
+   destaque, na cor dele, e embaixo "<jogador> e <jogador> levaram N
+   ponto(s)". dupla: interna 0/1, ou -1 se a mao empatou (ninguem pontua).
+   correram: NULL, ou "<jogador> e <jogador>" da dupla que correu do truco. */
+void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const char *correram, int pontos,
+                   float tempo, float trava);
 
 /* --- truco. nomeValor vem de partida_nome_do_valor ("TRUCO", "SEIS"...). */
 
 /* "TRUCO!" grande por cima da mesa, com o nome de quem pediu. tempo =
    segundos de anuncio (a palavra entra crescendo). */
-void telas_anuncio_pedido(const char *nomePediu, const char *nomeValor, float tempo);
+void telas_anuncio_pedido(const char *nomePediu, Color corPediu, const char *nomeValor, float tempo);
 
 /* Passa o computador para quem responde: "<quem pediu> pediu TRUCO!" e
    "VEZ DE <quem responde>", com o personagem dele, como a cobertura. */
@@ -54,7 +54,7 @@ void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
 /* Fim de partida: os dois vencedores de frente, o nome da dupla e o placar
    final. assentoA/assentoB sao os assentos da dupla vencedora. */
 void telas_fim_partida(int assentoA, const char *nomeA, int assentoB, const char *nomeB,
-                       const char *duplaVencedora,
+                       const char *timeVencedor, Color corTime,
                        int pontosVencedora, int pontosPerdedora, float tempo, float trava);
 
 #endif

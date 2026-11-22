@@ -31,6 +31,9 @@
 #include "recolhimento.h"
 #include "jogo.h"
 #include "tela_menu.h"
+#include "tema.h"
+#include "ui.h"
+#include "crachas.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -63,9 +66,17 @@ static float vira_de_costas_no_painel(void) {
 static HudDados dados_do_hud(void) {
     HudDados d = { 0 };
     char nome[16];
+    EstadoPartida e = partida.estado;
     int proximo = 0;
     int travaPassou = partida.tempoNoEstado >= partida_trava(&partida);
 
+    /* Placar fixo por time (azul a esquerda), com os nomes digitados; o
+       jogador da vez em destaque (quem joga, quem responde ou quem pediu). */
+    d.times[0] = partida_nome_do_time(0);
+    d.times[1] = partida_nome_do_time(1);
+    for (int s = 0; s < 4; s++) d.jogadores[s] = partida_nome(s);
+    d.daVez = (e == PARTIDA_DISTRIBUINDO || e == PARTIDA_RECOLHENDO || e == PARTIDA_APURANDO || e == PARTIDA_FIM_MAO ||
+               e == PARTIDA_FIM_PARTIDA || e == PARTIDA_INICIO_MAO) ? -1 : partida_assento_visto(&partida);
     d.pontos[0] = partida_pontos(&partida, 0);
     d.pontos[1] = partida_pontos(&partida, 1);
     d.valorMao = partida.mao.aposta.valor;
@@ -169,11 +180,8 @@ static float intensidade_do_realce(void) {
     return 0.8f + 0.2f * cosf((t - 0.2f) * 2.0f * PI * 1.5f);
 }
 
-/* Resultado da rodada visto por quem esta na camera: a mesma dupla e "Nos"
-   para um e "Eles" para o outro, como no placar. */
-static ResultadoVisto resultado_visto(int visto) {
-    if (partida.resultadoRodada == EMPATE) return RODADA_EMPATE;
-    return (partida.resultadoRodada == visto % 2) ? RODADA_NOS : RODADA_ELES;
+static Color cor_do_time(int dupla) {
+    return dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
 }
 
 /* "Seu Bigode e Tonhao": dupla interna d = assentos d e d+2. */
@@ -186,7 +194,7 @@ static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
      pulada): estouro (cresce com folga e volta, halo dourado que se
      espalha e some), 0,9 s;
    - inicio de cada vez: uma pulsada curta, 0,4 s.
-   Nos dois casos o relogio e o tempo real (tempoVira, somado no laco). */
+   Em ambos os casos o relogio e o tempo real (tempoVira, somado no laco). */
 #define VIRA_TEMPO_ESTOURO 0.9f
 #define VIRA_TEMPO_PULSO   0.4f
 #define VIRA_BRILHO_BASE   0.35f   /* brilho discreto de sempre */
@@ -253,6 +261,7 @@ static float giroCamera;               /* angulo da camera na tela, em graus */
 static float giroDe, giroPara, giroTempo, giroDuracao;
 static int giroVisto = -1;             /* assento para onde a camera vai (ou esta) */
 static char resumo[128];               /* o ultimo acontecimento, para o "VEZ DE" */
+static Color corResumo;                /* na cor do time, quando cita uma dupla */
 static unsigned eventoVisto;
 
 static int em_cobertura(void) {
@@ -269,7 +278,8 @@ static void nome_da_carta(Carta c, char *saida, int tamanho) {
    guarda (a fila de eventos chega com os trofeus). Montada ao abrir a
    cobertura, para nao mudar no meio dela. */
 static void montar_resumo(void) {
-    char carta[32], dupla[96];
+    char carta[32];
+    corResumo = TEMA_COR_TEXTO;
     if (partida.contadorEventos != eventoVisto && partida.ultimoEvento.tipo == EVENTO_ACEITOU) {
         snprintf(resumo, sizeof resumo, "%s aceitou: a mão vale %d", partida_nome(partida.ultimoEvento.assento),
                  partida.ultimoEvento.valor);
@@ -282,8 +292,9 @@ static void montar_resumo(void) {
         if (r == EMPATE) {
             snprintf(resumo, sizeof resumo, "A rodada empatou");
         } else {
-            nomes_da_dupla(r, dupla, (int)sizeof dupla);
-            snprintf(resumo, sizeof resumo, "%s levaram a rodada", dupla);
+            /* o time na cor dele, como no placar e na plaquinha */
+            snprintf(resumo, sizeof resumo, "%s levou a rodada", partida_nome_do_time(r));
+            corResumo = cor_do_time(r);
         }
     } else {
         nome_da_carta(partida.mesa.vira, carta, (int)sizeof carta);
@@ -454,7 +465,6 @@ static void desenhar_mao(void) {
 }
 
 static void desenhar_mesa(void) {
-    int visto = partida_assento_visto(&partida);
     HudDados hud = dados_do_hud();
     int voando = (partida.estado == PARTIDA_CARTA_VOANDO);
     float intensidade = intensidade_do_realce();
@@ -503,12 +513,18 @@ static void desenhar_mesa(void) {
     }
 
     objetos_mesa_desenhar(giroCamera);   /* (c) */
+    {   /* os crachas (nome perto de cada leque), da tela mas presos ao lugar
+           do leque: acompanham o giro; a conferencia garante que nao cobrem
+           cartas, objetos nem o centro */
+        const char *nomes[4] = { partida_nome(0), partida_nome(1), partida_nome(2), partida_nome(3) };
+        crachas_desenhar(giroCamera, nomes);
+    }
 
     /* (d) A mao de quem joga, levantando, no alto ou baixando. */
     desenhar_mao();
 
     if (voando) cartas_mesa_voo_desenhar(partida.tempoNoEstado / PARTIDA_TEMPO_VOO, giroCamera);   /* (e) por cima da mao */
-    hud_desenhar(&hud, visto);           /* (f) */
+    hud_desenhar(&hud);           /* (f) */
 }
 
 /* A cena: a mesa inteira (pode ser desenhada duas vezes no quadro, nitida
@@ -520,6 +536,33 @@ static void desenhar_cena(void) {
     else desenhar_mesa();
 }
 
+/* Painel do ESC: "Voltar ao menu?". A partida fica parada por baixo e a
+   cena quase toda coberta: o painel nao mostra nenhuma carta. */
+#define SAIDA_PAINEL ((Rectangle){ 610, 330, 700, 400 })
+#define SAIDA_SIM    ((Rectangle){ 690, 590, 250, 92 })
+#define SAIDA_NAO    ((Rectangle){ 980, 590, 250, 92 })
+static UiBotao botaoSim, botaoNao;
+
+static void atualizar_painel_saida(Vector2 mouse, float dt) {
+    int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    if (ui_botao_atualizar(&botaoSim, SAIDA_SIM, 1, mouse, clique, dt)) jogo_responder_saida(&jogo, 1);
+    else if (ui_botao_atualizar(&botaoNao, SAIDA_NAO, 1, mouse, clique, dt)) jogo_responder_saida(&jogo, 0);
+    SetMouseCursor(ui_sobre(SAIDA_SIM, mouse) || ui_sobre(SAIDA_NAO, mouse) ? MOUSE_CURSOR_POINTING_HAND
+                                                                            : MOUSE_CURSOR_DEFAULT);
+}
+
+static void desenhar_painel_saida(void) {
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO);   /* opaco: nenhuma carta aparece */
+    ui_painel(SAIDA_PAINEL);
+    ui_titulo("Voltar ao menu?", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + 60.0f, 80.0f, TEMA_COR_MOLDURA);
+    ui_texto("A partida em andamento será perdida.", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + 170.0f, 38.0f,
+             TEMA_COR_TEXTO);
+    ui_botao_desenhar(&botaoSim, SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
+    ui_botao_desenhar(&botaoNao, SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
+    ui_texto("ESC também fecha", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + SAIDA_PAINEL.height - 46.0f, 26.0f,
+             Fade(TEMA_COR_TEXTO, 0.6f));
+}
+
 /* O que fica por cima da cena (nitido, fora do borrao). */
 static void desenhar_telas(void) {
     int visto = partida_assento_visto(&partida);
@@ -528,15 +571,18 @@ static void desenhar_telas(void) {
 
     switch (partida.estado) {
     case PARTIDA_COBERTURA:
-        telas_cobertura(visto, partida_nome(visto), resumo, tempo_da_troca(),
+        telas_cobertura(visto, partida_nome(visto), resumo, corResumo, tempo_da_troca(),
                         partida_trava(&partida) - partida.atrasoGiro);
         break;
     case PARTIDA_APURANDO:
-        telas_resultado_rodada(resultado_visto(visto), partida.tempoNoEstado);
+        telas_resultado_rodada(partida.resultadoRodada,
+                               partida.resultadoRodada == EMPATE ? "" : partida_nome_do_time(partida.resultadoRodada),
+                               partida.tempoNoEstado);
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
-        telas_anuncio_pedido(partida_nome(partida.assentoPediu), valor, partida.tempoNoEstado);
+        telas_anuncio_pedido(partida_nome(partida.assentoPediu), cor_do_time(partida.assentoPediu % 2), valor,
+                             partida.tempoNoEstado);
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
@@ -547,21 +593,22 @@ static void desenhar_telas(void) {
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
         telas_pedido_pendente(partida_nome(partida.assentoPediu), valor);
         break;
-    case PARTIDA_FIM_MAO:
-        if (partida.duplaVencedoraMao == 0 || partida.duplaVencedoraMao == 1) {
-            char correu[96];
-            nomes_da_dupla(partida.duplaVencedoraMao, nomes, (int)sizeof nomes);
+    case PARTIDA_FIM_MAO: {
+        int d = partida.duplaVencedoraMao;
+        char correu[96];
+        if (d == 0 || d == 1) {
+            nomes_da_dupla(d, nomes, (int)sizeof nomes);
             if (partida.assentoCorreu >= 0) nomes_da_dupla(partida.assentoCorreu % 2, correu, (int)sizeof correu);
-            telas_fim_mao(nomes, partida.assentoCorreu >= 0 ? correu : NULL, partida.pontosDaMao,
-                          partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+            telas_fim_mao(d, partida_nome_do_time(d), nomes, partida.assentoCorreu >= 0 ? correu : NULL,
+                          partida.pontosDaMao, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
         } else {
-            telas_fim_mao(NULL, NULL, 0, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+            telas_fim_mao(-1, NULL, NULL, NULL, 0, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
         }
         break;
+    }
     case PARTIDA_FIM_PARTIDA: {
         int d = partida.duplaVencedoraPartida;
-        nomes_da_dupla(d, nomes, (int)sizeof nomes);
-        telas_fim_partida(d, partida_nome(d), d + 2, partida_nome(d + 2), nomes,
+        telas_fim_partida(d, partida_nome(d), d + 2, partida_nome(d + 2), partida_nome_do_time(d), cor_do_time(d),
                           partida_pontos(&partida, d), partida_pontos(&partida, 1 - d),
                           partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
         break;
@@ -569,7 +616,9 @@ static void desenhar_telas(void) {
     default:
         break;
     }
+    if (jogo.perguntandoSair) desenhar_painel_saida();
 }
+
 
 /* Tudo o que anda pelo tempo na tela, depois da partida andar. estadoAntes
    e o estado de antes da entrada do quadro. */
@@ -686,7 +735,14 @@ int main(int argc, char **argv) {
         case JOGO_PARTIDA:
         case JOGO_FIM:
             if (jogo.tela == JOGO_PARTIDA) {
-                tratar_entrada(dt);
+                /* ESC abre (e fecha) o "Voltar ao menu?"; aberto, a partida
+                   para e so os botoes dele respondem */
+                if (IsKeyPressed(KEY_ESCAPE)) {
+                    if (jogo.perguntandoSair) jogo_responder_saida(&jogo, 0);
+                    else jogo_perguntar_saida(&jogo);
+                }
+                if (jogo.perguntandoSair) atualizar_painel_saida(mouse, dt);
+                else tratar_entrada(dt);
             } else {
                 /* fim de partida: o clique (depois da trava) volta ao menu,
                    com os nomes digitados */
@@ -694,7 +750,8 @@ int main(int argc, char **argv) {
                 if (clique && partida.tempoNoEstado >= PARTIDA_TEMPO_TRAVA) jogo_jogar_de_novo(&jogo);
             }
             jogo_atualizar(&jogo, dt);
-            atualizar_tela(estadoAntes, dt, mouse);
+            if (jogo.tela == JOGO_MENU) break;   /* "Sim" no ESC: o menu desenha no proximo quadro */
+            atualizar_tela(estadoAntes, jogo.perguntandoSair ? 0.0f : dt, mouse);
             desenhar_quadro();
             break;
         default:
