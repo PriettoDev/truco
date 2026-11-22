@@ -270,7 +270,8 @@ static float sorteio(unsigned semente, int camada, int canal) {
 
 /* Camadas do monte, de baixo para cima: uma pilha "de desenho animado",
    quase alinhada. Cada camada sobe MONTE_ESPESSURA e anda um degrau
-   pequeno e regular (MONTE_DEGRAU, na diagonal de quem abre), o que mostra
+   pequeno e regular (MONTE_DEGRAU, para o lado de quem abre: na direcao
+   das jogadas do lado sobra espaco, na da jogada de quem abre nao), o que mostra
    a espessura de qualquer lado da mesa; em cima disso, um desvio sorteado
    de no maximo MONTE_DESVIO_CM e MONTE_DESVIO_GRAUS. Uma unica camada (do
    meio, nunca a de cima, que fica sob a vira) sai um pouco do bloco, ate
@@ -281,7 +282,7 @@ static void quads_do_monte(int abre, unsigned semente, Quad monte[MONTE_CAMADAS_
     int solta = 1 + (int)((sorteio(semente, 99, 0) + 1.0f) * 0.5f * (MONTE_CAMADAS - 3) + 0.5f);
     for (int i = 0; i < MONTE_CAMADAS_MAX; i++) {
         Vector2 c = { SLOT_MONTE.x - MONTE_DEGRAU * i + desvio * sorteio(semente, i, 0),
-                      SLOT_MONTE.y + MONTE_DEGRAU * i + desvio * sorteio(semente, i, 1) };
+                      SLOT_MONTE.y + desvio * sorteio(semente, i, 1) };
         float graus = MONTE_DESVIO_GRAUS * sorteio(semente, i, 2);
         if (i == solta) {
             float dir = sorteio(semente, i, 3) * PI;
@@ -301,8 +302,10 @@ static Quad quad_da_vira(int abre, int camadas, float escala) {
     Vector2 lugar;
     if (camadas < 1) camadas = 1;
     if (camadas > MONTE_CAMADAS_MAX) camadas = MONTE_CAMADAS_MAX;
-    lugar = VIRA_DESLOCAMENTO;   /* parada: so a altura acompanha o monte */
-    return quad_deitado(layout_angulo_do_assento(abre), lugar, 0.0f, camadas * MONTE_ESPESSURA,
+    /* CENTRALIZADA no monte (escolha de 21/11/2026): em cima da camada de
+       cima, na mesma direcao, so girada VIRA_GIRO para se destacar */
+    lugar = (Vector2){ SLOT_MONTE.x - MONTE_DEGRAU * (camadas - 1), SLOT_MONTE.y };
+    return quad_deitado(layout_angulo_do_assento(abre), lugar, VIRA_GIRO, camadas * MONTE_ESPESSURA,
                         CARTA_PADRAO * escala);
 }
 
@@ -343,21 +346,137 @@ static void desenhar_rotulo_vira(float giro, int abre, unsigned semente, int cam
 
 static void desenhar_solta(const CartaSolta *s, float giro);
 
+/* Uma camada de uma metade do monte no embaralhar, no local de quem abre.
+   As metades se separam ao longo de um eixo da carta (largura, ou o
+   comprimento se 'peloComprimento'): o que aparece de lado na tela de quem
+   ve, para o corte ler bem de qualquer assento. c = centro ao longo desse
+   eixo, y = altura; inclinada 'incl' graus pelo eixo que passa em (p, 0)
+   (a borda de dentro): as duas metades inclinam uma para a outra, a borda
+   de fora sobe. */
+static Quad quad_inclinado(float angulo, int peloComprimento, float c, float y, float incl, float p) {
+    const float hl = CARTA_MUNDO_LARGURA * 0.5f * CARTA_PADRAO, ha = CARTA_MUNDO_ALTURA * 0.5f * CARTA_PADRAO;
+    const float dx[4] = { -hl, hl, hl, -hl }, dz[4] = { -ha, -ha, ha, ha };
+    float a = incl * DEG2RAD, co = cosf(a), si = sinf(a);
+    Quad q;
+    for (int i = 0; i < 4; i++) {
+        float s = c + (peloComprimento ? dz[i] : dx[i]), outro = peloComprimento ? dx[i] : dz[i];
+        float s2 = p + (s - p) * co - y * si, y2 = (s - p) * si + y * co;
+        Vector3 local = peloComprimento ? (Vector3){ outro, y2, s2 } : (Vector3){ s2, y2, outro };
+        q.c[i] = layout_local_para_mundo(angulo, local);
+    }
+    return q;
+}
+
+static Quad misturar_quads(const Quad *a, const Quad *b, float t) {
+    Quad q;
+    for (int i = 0; i < 4; i++) q.c[i] = Vector3Lerp(a->c[i], b->c[i], t);
+    return q;
+}
+
+/* EMBARALHAR em tres batidas (ANIMA_EMBARALHAR_*), com as camadas do monte
+   inteiro (40 cartas):
+   CORTAR: as de baixo vao para um lado e as de cima, num arco, para o
+   outro: duas metades lado a lado no tampo;
+   CASCATA: as metades inclinam uma para a outra e as camadas caem
+   intercaladas no meio, alternando os lados, uma de cada vez; a pilha do
+   meio cresce ja com o sorteio da mao seguinte;
+   BATER: a pilha da um pulinho e assenta. No fim, o monte e exatamente o
+   de onde a distribuicao parte. */
+static void desenhar_embaralhar(const MesaTela *m, float giro) {
+    float angulo = layout_angulo_do_assento(m->abre), t = m->embaralhar;
+    /* separa pelo eixo da carta que fica de lado na tela de quem ve */
+    int peloComprimento = fabsf(cosf((giro - angulo) * DEG2RAD)) < 0.7f;
+    const float hl = (peloComprimento ? CARTA_MUNDO_ALTURA : CARTA_MUNDO_LARGURA) * 0.5f * CARTA_PADRAO;
+    const float L = hl + ANIMA_EMBARALHAR_FOLGA;
+    int camadas = m->qtdMonte > MONTE_CAMADAS_MAX ? MONTE_CAMADAS_MAX : m->qtdMonte;
+    int metadeA = (camadas + 1) / 2, metadeB = camadas - metadeA;   /* A: as de baixo, a esquerda */
+    Quad antes[MONTE_CAMADAS_MAX], pilha[MONTE_CAMADAS_MAX];
+    if (camadas <= 0) return;
+    quads_do_monte(m->abre, m->semente, antes);
+    quads_do_monte(m->abre, m->sementeNova, pilha);
+
+    if (t < ANIMA_EMBARALHAR_CORTAR) {
+        float v = anima_entra_e_sai(t / ANIMA_EMBARALHAR_CORTAR);
+        for (int i = 0; i < camadas; i++) {
+            int deCima = i >= metadeA;
+            float lado = deCima ? L : -L, y = MONTE_ESPESSURA * (deCima ? i - metadeA : i);
+            Quad fim = quad_inclinado(angulo, peloComprimento, lado, y, 0.0f, 0.0f), q = misturar_quads(&antes[i], &fim, v);
+            /* a metade de cima passa por cima da de baixo */
+            if (deCima)
+                for (int k = 0; k < 4; k++) q.c[k].y += 0.035f * sinf(PI * v);
+            if (i == 0 || i == metadeA) sombra_de_contato(&q, 0.30f, giro);
+            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+        }
+        return;
+    }
+    if (t < ANIMA_EMBARALHAR_CORTAR + ANIMA_EMBARALHAR_CASCATA) {
+        float tc = t - ANIMA_EMBARALHAR_CORTAR;
+        float inclina = ANIMA_EMBARALHAR_INCLINA * anima_suave(tc / 0.12f) *
+                        (1.0f - anima_suave((tc - (ANIMA_EMBARALHAR_CASCATA - 0.12f)) / 0.12f));
+        int quedas = camadas;   /* uma camada cai de cada vez, alternando os lados */
+        float passo = quedas > 1 ? (ANIMA_EMBARALHAR_CASCATA - ANIMA_EMBARALHAR_QUEDA) / (float)(quedas - 1) : 0.0f;
+        int saiuA = 0, saiuB = 0, chegou = 0;
+        for (int j = 0; j < quedas; j++) {
+            float inicio = passo * (float)j;
+            if (tc < inicio) continue;
+            if (j % 2 == 0) saiuA++; else saiuB++;
+            if (tc >= inicio + ANIMA_EMBARALHAR_QUEDA) chegou++;
+        }
+        /* as duas metades, cada uma inclinada pela borda de dentro */
+        for (int lado = 0; lado < 2; lado++) {
+            int resta = lado == 0 ? metadeA - saiuA : metadeB - saiuB;
+            float cx = lado == 0 ? -L : L, px = lado == 0 ? -L + hl : L - hl, incl = lado == 0 ? -inclina : inclina;
+            if (resta > 0) {
+                Quad chao = quad_inclinado(angulo, peloComprimento, cx, 0.0f, 0.0f, 0.0f);
+                sombra_de_contato(&chao, 0.30f, giro);
+            }
+            for (int i = 0; i < resta; i++) {
+                Quad q = quad_inclinado(angulo, peloComprimento, cx, MONTE_ESPESSURA * (float)i, incl, px);
+                desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+            }
+        }
+        /* a pilha do meio */
+        if (chegou > 0) sombra_de_contato(&pilha[0], 0.32f, giro);
+        for (int i = 0; i < chegou && i < camadas; i++) desenhar_quad(CELULA_VERSO, &pilha[i], giro, WHITE);
+        /* as que estao caindo: saem da borda de dentro do topo da metade e
+           pousam no topo da pilha, desinclinando */
+        for (int j = chegou; j < quedas; j++) {
+            float inicio = passo * (float)j, e = (tc - inicio) / ANIMA_EMBARALHAR_QUEDA;
+            int doA = (j % 2 == 0);
+            int resta = doA ? metadeA - (j / 2) - 1 : metadeB - (j / 2) - 1;   /* camadas da metade embaixo dela */
+            float lado = doA ? -1.0f : 1.0f, incl = doA ? -inclina : inclina;
+            Quad de, q;
+            if (e <= 0.0f || e >= 1.0f || j >= camadas) continue;
+            e = anima_suave(e);
+            de = quad_inclinado(angulo, peloComprimento, lado * L, MONTE_ESPESSURA * (float)(resta > 0 ? resta : 0),
+                                incl, lado * (L - hl));
+            q = misturar_quads(&de, &pilha[j], e);
+            for (int k = 0; k < 4; k++) q.c[k].y += 0.02f * sinf(PI * e);
+            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+        }
+        return;
+    }
+    {
+        /* BATER: a pilha sobe um pouquinho e assenta (as de cima pulam um
+           fio mais, como quem bate o maco na mesa) */
+        float tb = t - ANIMA_EMBARALHAR_CORTAR - ANIMA_EMBARALHAR_CASCATA;
+        float pulo = ANIMA_EMBARALHAR_PULO * sinf(PI * anima_prender(tb / 0.22f));
+        sombra_de_contato(&pilha[0], 0.32f, giro);
+        for (int i = 0; i < camadas; i++) {
+            Quad q = pilha[i];
+            for (int k = 0; k < 4; k++) q.c[k].y += pulo * (0.6f + 0.4f * (float)i / (float)camadas);
+            desenhar_quad(CELULA_VERSO, &q, giro, WHITE);
+        }
+    }
+}
+
 static void desenhar_monte(const MesaTela *m, float giro) {
     Quad monte[MONTE_CAMADAS_MAX];
     int camadas = m->qtdMonte > MONTE_CAMADAS_MAX ? MONTE_CAMADAS_MAX : m->qtdMonte;
     int meio = CARTAS_MESA_MEIO_DO_MONTE(camadas);
     if (camadas <= 0) return;
+    if (m->embaralhar >= 0.0f) { desenhar_embaralhar(m, giro); return; }
     quads_do_monte(m->abre, m->semente, monte);
-    /* Embaralhar: a metade de baixo vai para um lado e a de cima para o
-       outro (na direcao da largura de quem abre), e voltam. */
-    if (m->monteAbertura > 0.0f) {
-        Vector3 lado = layout_local_para_mundo(layout_angulo_do_assento(m->abre),
-                                               (Vector3){ ANIMA_EMBARALHAR_ABRE * m->monteAbertura, 0.0f, 0.0f });
-        for (int i = 0; i < camadas; i++)
-            for (int k = 0; k < 4; k++)
-                monte[i].c[k] = i < meio ? Vector3Subtract(monte[i].c[k], lado) : Vector3Add(monte[i].c[k], lado);
-    }
     sombra_de_contato(&monte[0], 0.32f, giro);
     for (int i = 0; i < camadas; i++) {
         /* a vira entrando no meio do monte fica entre as metades */

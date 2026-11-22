@@ -71,6 +71,7 @@
 #include <stdio.h>
 
 #include "partida_gui.h"
+#include "inventario.h"   /* o ritmo do recolhimento depende de quantas cartas voltam */
 
 /* Assento 0 a 3. Os pares (0 e 2) sao a dupla interna 0. */
 static const char *NOMES[NUM_JOGADORES] = { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" };
@@ -112,6 +113,10 @@ static void mudar_estado(PartidaGui *p, EstadoPartida novo) {
             if (p->vistoAnterior != noAlto) p->atrasoGiro = p->maoBaixaFim;
         }
     }
+}
+
+float partida_tempo_recolher(const PartidaGui *p) {
+    return inventario_tempo_recolher(p);
 }
 
 float partida_tempo_mao(int qtd, int levantar) {
@@ -534,7 +539,7 @@ void partida_atualizar(PartidaGui *p, float dt) {
         if (p->tempoNoEstado >= PARTIDA_TEMPO_DISTRIBUICAO) comecar_rodada(p);
         break;
     case PARTIDA_RECOLHENDO:
-        if (p->tempoNoEstado >= PARTIDA_TEMPO_RECOLHER) mudar_estado(p, PARTIDA_INICIO_MAO);
+        if (p->tempoNoEstado >= partida_tempo_recolher(p)) mudar_estado(p, PARTIDA_INICIO_MAO);
         break;
     case PARTIDA_CARTA_VOANDO:
         if (p->tempoNoEstado >= PARTIDA_TEMPO_VOO) mudar_estado(p, PARTIDA_POUSO);

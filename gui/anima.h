@@ -76,18 +76,26 @@
 #define ANIMA_FIM_RODADA (ANIMA_FIM_RODADA_DESTAQUE + 3 * ANIMA_FIM_RODADA_INTERVALO + ANIMA_FIM_RODADA_VOO)
 
 /* Fim da mao (estado RECOLHENDO, recolhimento.c): as cartas voltam ao
-   monte, uma depois da outra, a vira entra no meio dele e ele e
-   embaralhado. 1,2 s no total. */
-#define ANIMA_RECOLHER            1.20f
-#define ANIMA_RECOLHER_VOO        0.30f   /* voo de cada carta ate o monte */
-#define ANIMA_RECOLHER_INTERVALO  0.07f   /* entre uma carta e a seguinte (no maximo) */
-#define ANIMA_RECOLHER_ULTIMA     0.42f   /* a ultima sai ate aqui (encurta o intervalo) */
-#define ANIMA_RECOLHER_ARCO       0.06f   /* altura do arco (mundo) */
-#define ANIMA_RECOLHER_VIRA_INICIO 0.74f  /* a vira levanta, vira de costas e entra no monte */
-#define ANIMA_RECOLHER_VIRA       0.26f
-#define ANIMA_EMBARALHAR_INICIO   1.00f   /* duas metades se separam e se juntam */
-#define ANIMA_EMBARALHAR          0.20f
-#define ANIMA_EMBARALHAR_ABRE     0.09f   /* quanto cada metade vai para o lado (mundo) */
+   monte em sequencia visivel (primeiro as da ultima rodada, depois as dos
+   leques a partir de quem abriu), a vira levanta, vira de costas e entra
+   no monte, e ele e embaralhado. A duracao depende de quantas voltam
+   (inventario_tempo_recolher): de ~1,9 s a ~2,9 s, pulavel. */
+#define ANIMA_RECOLHER_INTERVALO  0.08f   /* entre uma carta e a seguinte */
+#define ANIMA_RECOLHER_VOO        0.35f   /* voo de cada carta ate o monte */
+#define ANIMA_RECOLHER_ARCO       0.06f   /* altura do arco (mundo), +- ANIMA_RECOLHER_ARCO_VARIA */
+#define ANIMA_RECOLHER_ARCO_VARIA 0.25f
+#define ANIMA_RECOLHER_DESVIO     0.03f   /* o caminho abre para um lado, sorteado (mundo) */
+#define ANIMA_RECOLHER_VIRA       0.40f   /* a vira: levanta, vira de costas e entra */
+/* Embaralhar em tres batidas, curto e chamativo: */
+#define ANIMA_EMBARALHAR_CORTAR   0.25f   /* o monte se divide em duas metades lado a lado */
+#define ANIMA_EMBARALHAR_CASCATA  0.70f   /* inclinam e as cartas caem intercaladas no meio */
+#define ANIMA_EMBARALHAR_BATER    0.35f   /* a pilha se ajeita com um pulinho e assenta */
+#define ANIMA_EMBARALHAR (ANIMA_EMBARALHAR_CORTAR + ANIMA_EMBARALHAR_CASCATA + ANIMA_EMBARALHAR_BATER)
+#define ANIMA_EMBARALHAR_FOLGA    0.016f  /* vao entre a metade e o meio (mundo) */
+#define ANIMA_EMBARALHAR_INCLINA  14.0f   /* graus que as metades inclinam uma para a outra */
+#define ANIMA_EMBARALHAR_QUEDAS   13      /* cartas caindo na cascata, alternando os lados */
+#define ANIMA_EMBARALHAR_QUEDA    0.15f   /* cada uma */
+#define ANIMA_EMBARALHAR_PULO     0.012f  /* altura do pulinho (mundo) */
 
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */

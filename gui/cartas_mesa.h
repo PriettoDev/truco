@@ -56,9 +56,12 @@ typedef struct {
     int qtdSoltas;
     /* Recolhimento: uma solta (a vira) entrando no MEIO do monte e
        desenhada entre as metades (soltaNoMonte = indice + 1; 0 = nenhuma),
-       e o monte aberto em duas metades para o lado (0 a 1). */
+       e o embaralhar (segundos desde o comeco; < 0 = parado): cortar,
+       cascata e bater. sementeNova: o sorteio do monte da mao seguinte, de
+       onde a distribuicao parte (a pilha assenta nele). */
     int soltaNoMonte;
-    float monteAbertura;
+    float embaralhar;
+    unsigned sementeNova;
     Carta vira;
     int temVira;           /* 0 antes da distribuicao */
     int qtdMonte;          /* camadas de verso no monte (0 = sem monte; ate MONTE_CAMADAS_MAX) */

@@ -4,7 +4,7 @@
 
 void cena_montar_mesa(const PartidaGui *p, const Inventario *inv, MesaTela *m, CartaJogadaTela jogadas[TOTAL_CARTAS],
                       CartaSolta soltas[CENA_MAX_SOLTAS]) {
-    unsigned semente = (unsigned)p->mesa.numeroDaRodada;   /* numero da MAO (nome enganoso) */
+    unsigned semente = inventario_semente(p);   /* numero da MAO (nome enganoso), a da mesa */
     *m = (MesaTela){ 0 };
     m->abre = p->mao.jogador_abre;
     m->semente = semente;
@@ -51,7 +51,8 @@ void cena_montar_mesa(const PartidaGui *p, const Inventario *inv, MesaTela *m, C
             }
         }
     }
-    if (p->estado == PARTIDA_RECOLHENDO) m->monteAbertura = recolhimento_abertura(p->tempoNoEstado);
+    m->embaralhar = (p->estado == PARTIDA_RECOLHENDO) ? recolhimento_embaralhar(p) : -1.0f;
+    m->sementeNova = (unsigned)p->mesa.numeroDaRodada;   /* a mao seguinte (ja avancada no fim da mao) */
 }
 
 int cena_cartas_desenhadas(const PartidaGui *p, const MesaTela *m) {

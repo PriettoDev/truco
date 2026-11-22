@@ -367,7 +367,7 @@ static void desenhar_mao(void) {
     int dono, qtd;
     FaseMao fase = fase_da_mao(&dono);
     const Jogador *j = partida.mesa.jogadores;
-    unsigned semente = (unsigned)partida.mesa.numeroDaRodada;
+    unsigned semente = inventario_semente(&partida);   /* a mao da mesa (no fim da mao, a que acabou) */
     int mostrar;
     float t = partida.tempoNoEstado;
 

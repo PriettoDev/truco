@@ -1,10 +1,19 @@
 #include "recolhimento.h"
 #include "anima.h"
 #include "layout_mesa.h"
+#include "raymath.h"   /* Vector3Normalize */
 
 #include "inventario.h"
 
 #define CARTAS_NO_BARALHO 40
+
+/* Sorteio fixo de -1 a 1 pela mao e pela carta (o mesmo caminho se a mao
+   se repete; cartas diferentes, caminhos diferentes). */
+static float sorteio(unsigned semente, int carta, int canal) {
+    unsigned h = semente * 2654435761u + (unsigned)(carta + 700) * 40503u + (unsigned)canal * 2246822519u;
+    h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
+    return (float)(h % 2001u) / 1000.0f - 1.0f;
+}
 
 /* De onde a carta k sai: as jogadas da mesa (na ordem em que foram
    jogadas), depois os leques a partir de quem abriu, sempre a de cima. */
@@ -44,26 +53,32 @@ static CartaSolta pose_de_origem(const PartidaGui *p, unsigned semente, Origem o
 void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, CartaSolta *s) {
     Origem lista[16];
     CartaSolta de;
-    Vector3 para;
-    float gPara, anda;
+    Vector3 para, lado;
+    float gPara, anda, arco, desvio;
     origens(p, lista);
     de = pose_de_origem(p, semente, lista[k]);
-    /* chega no topo do monte do tamanho que ele tera com ela: o monte tem
-       tudo menos as que voltam e a vira */
+    /* chega no topo do monte do tamanho que ele tera com ela (o monte tem
+       tudo menos as que voltam e a vira), por baixo da vira */
     cartas_mesa_pose_monte(p->mao.jogador_abre, semente,
                            cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO - 1 - origens(p, lista) + k + 1), &para,
                            &gPara);
     u = anima_prender(u);
     if (u <= 0.0f) { *s = de; return; }
     anda = anima_freia(u);
+    /* Variacao sorteada pela mao: a altura do arco e para que lado o
+       caminho abre (no plano do tampo, de lado em relacao ao caminho). */
+    arco = ANIMA_RECOLHER_ARCO * (1.0f + ANIMA_RECOLHER_ARCO_VARIA * sorteio(semente, k, 0));
+    desvio = ANIMA_RECOLHER_DESVIO * sorteio(semente, k, 1) * sinf(PI * u);
+    lado = Vector3Normalize((Vector3){ -(para.z - de.centro.z), 0.0f, para.x - de.centro.x });
     *s = de;
-    s->centro = (Vector3){ anima_mistura(de.centro.x, para.x, anda),
-                           anima_mistura(de.centro.y, para.y, anda) + ANIMA_RECOLHER_ARCO * sinf(PI * u),
-                           anima_mistura(de.centro.z, para.z, anda) };
+    s->centro = (Vector3){ anima_mistura(de.centro.x, para.x, anda) + lado.x * desvio,
+                           anima_mistura(de.centro.y, para.y, anda) + arco * sinf(PI * u),
+                           anima_mistura(de.centro.z, para.z, anda) + lado.z * desvio };
     s->graus = anima_mistura_angulo(de.graus, gPara, anda);
     /* as jogadas viram de costas no ar */
     s->virada = de.virada * (1.0f - anima_suave(anima_trecho(u, 0.1f, 0.6f)));
     s->escala = CARTA_PADRAO;
+    s->porBaixoDaVira = 1;
     if (u >= 1.0f) {
         s->centro = para;
         s->graus = gPara;
@@ -77,7 +92,7 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
     Vector3 de, para;
     float gDe, gPara, anda, vira;
     cartas_mesa_pose_jogada(c->assento, cartas_mesa_pouso_padrao(c->carta, c->assento), &de, &gDe);
-    cartas_mesa_pose_monte(p->mao.jogador_abre, (unsigned)p->mesa.numeroDaRodada,
+    cartas_mesa_pose_monte(p->mao.jogador_abre, inventario_semente(p),
                            cartas_mesa_camadas_do_monte(monteAntes + k + 1), &para, &gPara);
     u = anima_prender(u);
     anda = anima_entra_e_sai(u);
@@ -98,11 +113,12 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
 
 int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *v) {
     int abre = p->mao.jogador_abre, camadas = cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO);
-    unsigned semente = (unsigned)p->mesa.numeroDaRodada;
+    unsigned semente = inventario_semente(p);
     Vector3 de, para;
     float gDe, gPara, anda = anima_entra_e_sai(u);
-    /* Sai de cima do monte (todas as outras ja voltaram) e entra na camada
-       do meio: fica entre as duas metades. Levanta em arco e vira de costas. */
+    /* Por ultimo: sai de cima do monte (todas as outras ja voltaram),
+       levanta em arco, vira de costas e entra na camada do meio (desenhada
+       entre as duas metades). */
     cartas_mesa_pose_vira(abre, cartas_mesa_camadas_do_monte(CARTAS_NO_BARALHO - 1), &de, &gDe);
     cartas_mesa_pose_monte(abre, semente, CARTAS_MESA_MEIO_DO_MONTE(camadas) + 1, &para, &gPara);
     *v = (CartaSolta){ 0 };
@@ -116,8 +132,7 @@ int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *v) {
     return u > 0.6f;   /* ja rente ao monte: entre as metades */
 }
 
-/* Embaralhar: as metades vao para os lados e voltam. */
-float recolhimento_abertura(float t) {
-    if (t < ANIMA_EMBARALHAR_INICIO) return 0.0f;
-    return sinf(PI * anima_prender((t - ANIMA_EMBARALHAR_INICIO) / ANIMA_EMBARALHAR));
+float recolhimento_embaralhar(const PartidaGui *p) {
+    float t = p->tempoNoEstado - inventario_recolher_embaralhar_inicio(p);
+    return t < 0.0f ? -1.0f : t;
 }

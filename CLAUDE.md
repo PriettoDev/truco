@@ -69,9 +69,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   orientadas para quem jogou (90°): ele lê de pé, o parceiro de cabeça para
   baixo, os adversários de lado e simétricos; pouso sorteado de -7° a +7°.
   Monte e vira deitados no centro, na mesma direção, orientados para quem
-  ABRE a mão (cada um os vê de um ângulo); a vira em cima, deslocada para o
-  monte aparecer por baixo. Monte "de desenho animado": camadas quase
-  alinhadas com um degrau pequeno e regular (MONTE_DEGRAU) que mostra a
+  ABRE a mão (cada um os vê de um ângulo); a vira em cima, CENTRALIZADA no
+  monte, na mesma direção, girada 5° (VIRA_GIRO) para se destacar, sempre
+  sobre a camada de cima (o monte cresce durante a mão). Monte "de desenho
+  animado": camadas quase alinhadas com um degrau pequeno e regular
+  para o lado (MONTE_DEGRAU, longe da jogada de quem abre) que mostra a
   espessura, desvio sorteado de no máximo 0,3 cm e 1,5° por camada e uma
   só carta levemente fora do bloco (até 3°), sorteado uma vez por mão; a
   altura acompanha as cartas que restam (uma camada a cada 3 cartas: 9
@@ -108,17 +110,23 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   estão presas ao tampo, giram com ele. As da última rodada da mão voltam
   no recolhimento. O teste também confere que nenhuma carta muda de lugar
   sem passar pelo movimento (salvo leque e mão, e os pulos do jogador).
-- Fim da mão (estado PARTIDA_RECOLHENDO, 1,2 s, gui/recolhimento.c),
-  depois do clique no fim da mão (não no fim da partida): cada carta é um
-  objeto só que sai exatamente da pose em que está e chega exatamente no
-  topo do monte, uma depois da outra (no máximo a cada 0,07 s, voo de
-  0,30 s em arco, saindo rápido e freando): primeiro as jogadas (viram de
-  costas no ar), depois as dos leques, a partir de quem abriu, sempre a de
-  cima (de costas). O monte cresce. A vira levanta, vira de costas e entra
-  no MEIO do monte (desenhada entre as metades); o monte embaralha (as
-  metades vão para os lados e voltam) e fica do tamanho do baralho
-  inteiro, de onde a distribuição seguinte parte. Clique ou ESPAÇO pula.
-  A conferência mede 0 px na saída de cada carta.
+- Fim da mão (estado PARTIDA_RECOLHENDO, gui/recolhimento.c), depois do
+  clique no fim da mão (não no fim da partida), em sequência visível: cada
+  carta é um objeto só que sai exatamente da pose em que está e chega no
+  topo do monte, por baixo da vira, uma a cada 0,08 s (voo de 0,35 s em
+  arco, saindo rápido e freando, altura e lado do caminho sorteados pela
+  mão): primeiro as da última rodada (viram de costas no ar), depois as dos
+  leques, a partir de quem abriu, sempre a de cima. Por último a vira
+  levanta, vira de costas e entra no MEIO do monte (0,40 s); o monte tem
+  40. EMBARALHAR (1,3 s): CORTAR (0,25 s, as metades lado a lado, pelo eixo
+  da carta que fica de lado na tela de quem vê), CASCATA (0,70 s, as
+  metades inclinam uma para a outra e 13 camadas caem intercaladas no
+  meio, alternando os lados) e BATER (0,35 s, pulinho e assenta, já no
+  monte de onde a distribuição parte). A duração depende de quantas cartas
+  voltam (partida_tempo_recolher, ~1,9 a ~2,9 s). Clique ou ESPAÇO pula.
+  A conferência mede 0 px na saída de cada carta. Tempos ANIMA_RECOLHER_*
+  e ANIMA_EMBARALHAR_*. A semente da mesa no fim da mão é a da mão que
+  acabou (inventario_semente): os leques não pulam.
 - Voo da carta jogada (cartas_mesa_voo_*): UM objeto só, da mão até a
   mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
   carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da

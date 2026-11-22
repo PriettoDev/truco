@@ -76,9 +76,8 @@
 #define LEQUE_BRACO        0.075f   /* do pivo ao centro de cada carta */
 
 /* Monte e vira: deitados no centro, presos ao tampo e orientados para quem
-   ABRE a mao (cada um os ve de um angulo). Os dois na mesma direcao; a vira
-   em cima, deslocada para a direita e para perto de quem abre, para o
-   monte aparecer por baixo. O monte e uma pilha quase alinhada, com um
+   ABRE a mao (cada um os ve de um angulo). A vira em cima, CENTRALIZADA no
+   monte, na mesma direcao, girada VIRA_GIRO para se destacar. O monte e uma pilha quase alinhada, com um
    degrau pequeno e regular por camada (mostra a espessura), desvio
    sorteado pequeno e uma so carta levemente fora do bloco, sorteados uma
    vez por mao (fixos durante a mao, nao tremem). A altura acompanha
@@ -89,12 +88,12 @@
 #define MONTE_CAMADAS_MAX  13       /* o baralho inteiro (40), antes de dar as cartas */
 #define MONTE_MAIS_ALTO    35       /* cartas no monte com a vira em cima: 27 + duas rodadas */
 #define MONTE_ESPESSURA    0.003f   /* altura de cada camada no mundo */
-#define MONTE_DEGRAU       0.0012f  /* degrau regular de uma camada para a outra (mundo, por eixo) */
+#define MONTE_DEGRAU       0.0017f  /* degrau regular de uma camada para a outra (mundo, para o lado) */
 #define MONTE_DESVIO_CM    0.3f     /* desvio sorteado de cada camada: no maximo 0,3 cm... */
 #define MONTE_DESVIO_GRAUS 1.5f     /* ...e 1,5 grau */
 #define MONTE_SOLTA_CM     0.5f     /* a unica carta fora do bloco */
 #define MONTE_SOLTA_GRAUS  3.0f
-#define VIRA_DESLOCAMENTO  ((Vector2){ 0.030f, 0.012f })   /* em relacao ao monte, local de quem abre */
+#define VIRA_GIRO          5.0f     /* graus: a vira, centralizada no monte, gira um pouco para se destacar */
 
 /* Objetos soltos na mesa (objetos_mesa.c), presos ao tampo perto das 4
    diagonais, entre a zona central (0,45) e os leques: angulo no tampo

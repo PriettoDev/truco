@@ -71,9 +71,17 @@ float inventario_saida_distribuicao(unsigned semente, int k);
 float inventario_saida_fim_rodada(int k);
 int inventario_fim_rodada_chegaram(const PartidaGui *p);
 
-/* Fim da mao: quantas cartas voltam ao monte (sem a vira) e quando a
-   k-esima sai. */
+/* Fim da mao: quantas cartas voltam ao monte (sem a vira), quando a
+   k-esima sai, quando a vira sai, quando o embaralhar comeca e quanto o
+   estado RECOLHENDO dura. */
 int inventario_quantas_recolher(const PartidaGui *p);
-float inventario_saida_recolher(int k, int n);
+float inventario_saida_recolher(int k);
+float inventario_recolher_vira_inicio(const PartidaGui *p);
+float inventario_recolher_embaralhar_inicio(const PartidaGui *p);
+float inventario_tempo_recolher(const PartidaGui *p);
+
+/* Numero que sorteia a mesa da mao (desalinho dos leques, monte, pouso):
+   o numero da mao, que no fim da mao ainda e o da que acabou. */
+unsigned inventario_semente(const PartidaGui *p);
 
 #endif

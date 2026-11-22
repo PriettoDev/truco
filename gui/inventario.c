@@ -42,12 +42,32 @@ int inventario_quantas_recolher(const PartidaGui *p) {
     return n;
 }
 
-/* Uma a cada ANIMA_RECOLHER_INTERVALO, encurtando se forem muitas, para a
-   ultima sair ate ANIMA_RECOLHER_ULTIMA. */
-float inventario_saida_recolher(int k, int n) {
-    float passo = ANIMA_RECOLHER_INTERVALO;
-    if (n > 1 && passo * (n - 1) > ANIMA_RECOLHER_ULTIMA) passo = ANIMA_RECOLHER_ULTIMA / (n - 1);
-    return passo * k;
+/* Uma a cada ANIMA_RECOLHER_INTERVALO, sempre (sequencia visivel: a
+   duracao do estado acompanha quantas voltam). */
+float inventario_saida_recolher(int k) {
+    return ANIMA_RECOLHER_INTERVALO * (float)k;
+}
+
+/* A vira sai quando a ultima carta chegou; o embaralhar, quando a vira
+   entrou. */
+float inventario_recolher_vira_inicio(const PartidaGui *p) {
+    int n = inventario_quantas_recolher(p);
+    return n > 0 ? inventario_saida_recolher(n - 1) + ANIMA_RECOLHER_VOO : 0.0f;
+}
+
+float inventario_recolher_embaralhar_inicio(const PartidaGui *p) {
+    return inventario_recolher_vira_inicio(p) + ANIMA_RECOLHER_VIRA;
+}
+
+float inventario_tempo_recolher(const PartidaGui *p) {
+    return inventario_recolher_embaralhar_inicio(p) + ANIMA_EMBARALHAR;
+}
+
+unsigned inventario_semente(const PartidaGui *p) {
+    /* encerrar_mao ja avancou o numero (main.c 470): no fim da mao a mesa
+       ainda e a da mao que acabou */
+    int depois = p->estado == PARTIDA_FIM_MAO || p->estado == PARTIDA_RECOLHENDO || p->estado == PARTIDA_FIM_PARTIDA;
+    return (unsigned)(p->mesa.numeroDaRodada - (depois ? 1 : 0));
 }
 
 /* --------------------------------------------------------------- mao */
@@ -148,7 +168,7 @@ static void maos(const PartidaGui *p, Inventario *inv) {
 
 static void distribuindo(const PartidaGui *p, Inventario *inv) {
     float t = p->tempoNoEstado;
-    unsigned semente = (unsigned)p->mesa.numeroDaRodada;
+    unsigned semente = inventario_semente(p);
     int abre = p->mao.jogador_abre;
     baralho_no_monte(p, inv);
     /* A k-esima vai para o assento (abre + k) % 4, na posicao k / 4. */
@@ -167,24 +187,24 @@ static void distribuindo(const PartidaGui *p, Inventario *inv) {
 
 static void recolhendo(const PartidaGui *p, Inventario *inv) {
     float t = p->tempoNoEstado;
-    int n = inventario_quantas_recolher(p), k = 0, abre = p->mao.jogador_abre;
+    int k = 0, abre = p->mao.jogador_abre;
     baralho_no_monte(p, inv);
     rodadas_no_monte(p, inv);
     /* primeiro as jogadas da mesa, depois os leques a partir de quem abriu,
        sempre a de cima */
     for (int i = 0; i < p->qtdNaMesa; i++, k++) {
-        float u = (t - inventario_saida_recolher(k, n)) / ANIMA_RECOLHER_VOO;
+        float u = (t - inventario_saida_recolher(k)) / ANIMA_RECOLHER_VOO;
         por_no_caminho(inv, p->naMesa[i].carta, u, LUGAR_MESA, LUGAR_MONTE, p->naMesa[i].assento, i,
                        TRAJETO_RECOLHER, k);
     }
     for (int j = 0; j < 4; j++) {
         int s = (abre + j) % 4;
         for (int i = p->mesa.jogadores[s].qtdCartas - 1; i >= 0; i--, k++) {
-            float u = (t - inventario_saida_recolher(k, n)) / ANIMA_RECOLHER_VOO;
+            float u = (t - inventario_saida_recolher(k)) / ANIMA_RECOLHER_VOO;
             por_no_caminho(inv, p->mesa.jogadores[s].mao[i], u, LUGAR_LEQUE, LUGAR_MONTE, s, i, TRAJETO_RECOLHER, k);
         }
     }
-    por_no_caminho(inv, p->mesa.vira, (t - ANIMA_RECOLHER_VIRA_INICIO) / ANIMA_RECOLHER_VIRA, LUGAR_VIRA, LUGAR_MONTE,
+    por_no_caminho(inv, p->mesa.vira, (t - inventario_recolher_vira_inicio(p)) / ANIMA_RECOLHER_VIRA, LUGAR_VIRA, LUGAR_MONTE,
                    -1, 0, TRAJETO_VIRA_VOLTA, 0);
 }
 

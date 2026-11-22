@@ -237,12 +237,15 @@ int main(void) {
     passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
     capturar("25_fim_da_mao", LONGE);
     partida_confirmar(&partida);
-    {
-        const float ts[4] = { 0.15f, 0.45f, 0.86f, 1.08f };
-        for (int k = 0; k < 4; k++) {
+    {   /* recolher em sequencia, a vira por ultimo e as tres batidas do
+           embaralhar (os tempos dependem de quantas cartas voltam) */
+        float vira = inventario_recolher_vira_inicio(&partida), emb = inventario_recolher_embaralhar_inicio(&partida);
+        const float ts[11] = { 0.10f, 0.30f, 0.55f, vira + 0.12f, vira + 0.28f, emb + 0.12f, emb + 0.38f,
+                               emb + 0.58f, emb + 0.80f, emb + 1.04f, emb + 1.25f };
+        for (int k = 0; k < 11; k++) {
             char nome[32];
             passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
-            snprintf(nome, sizeof nome, "26_recolher_%d", k);
+            snprintf(nome, sizeof nome, "26_recolher_%02d", k);
             capturar(nome, LONGE);
         }
     }

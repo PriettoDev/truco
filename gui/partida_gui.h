@@ -35,8 +35,8 @@
    pula a animacao e nao conta como confirmacao. */
 #define PARTIDA_TEMPO_DISTRIBUICAO ANIMA_DISTRIBUICAO
 /* Fim da mao: as cartas voltam ao monte e ele e embaralhado (RECOLHENDO,
-   tambem pulavel). Nao acontece no fim da partida. */
-#define PARTIDA_TEMPO_RECOLHER     ANIMA_RECOLHER
+   tambem pulavel). Nao acontece no fim da partida. A duracao depende de
+   quantas cartas voltam: partida_tempo_recolher. */
 
 typedef enum {
     PARTIDA_INICIO_MAO,
@@ -163,6 +163,9 @@ float partida_trava(const PartidaGui *p);
    todas arrastam juntas e depois cada uma vira ANIMA_MAO_ATRASO_VIRA
    depois da anterior; ao baixar, ANIMA_MAO_ATRASO entre elas. */
 float partida_tempo_mao(int qtd, int levantar);
+
+/* Quanto dura o RECOLHENDO desta mao (sequencia visivel, vira e embaralhar). */
+float partida_tempo_recolher(const PartidaGui *p);
 
 /* Onde a camera esta parada agora, ou -1 enquanto ela gira. Uma face de
    mao so pode aparecer com a camera parada no assento do dono (teste). */

@@ -9,17 +9,18 @@
  * de cada uma no caminho (pular = a partida sair do estado). Tempos
  * em anima.h (ANIMA_RECOLHER*, ANIMA_EMBARALHAR*):
  *
- *   as cartas voltam ao monte UMA DEPOIS DA OUTRA, cada uma um objeto so
- *   (sai exatamente da pose em que esta e chega exatamente no topo do
- *   monte): primeiro as jogadas da mesa (viram de costas no ar), depois as
- *   que sobraram nos leques, a partir de quem abriu, sempre a de cima; o
- *   caminho e um arco que sai rapido e chega freando, girando ate a direcao
- *   do monte; o monte cresce;
- *   a vira levanta, vira de costas e entra no MEIO do monte (desenhada
- *   entre as duas metades);
- *   o monte embaralha: as duas metades vao para os lados e voltam, e o
- *   monte fica do tamanho do baralho inteiro (a distribuicao seguinte
- *   comeca dali).
+ *   as cartas voltam ao monte UMA DEPOIS DA OUTRA (uma a cada 0,08 s, voo
+ *   de 0,35 s), cada uma um objeto so (sai exatamente da pose em que esta
+ *   e chega exatamente no topo do monte, por baixo da vira): primeiro as
+ *   da ultima rodada (viram de costas no ar), depois as que sobraram nos
+ *   leques, a partir de quem abriu, sempre a de cima; o caminho e um arco
+ *   que sai rapido e chega freando, com altura e lado sorteados pela mao;
+ *   o monte cresce;
+ *   por ultimo a vira levanta, vira de costas e entra no MEIO do monte
+ *   (desenhada entre as duas metades); o monte tem 40;
+ *   EMBARALHAR (1,3 s): cortar (as metades lado a lado), cascata (inclinam
+ *   uma para a outra e as cartas caem intercaladas no meio) e bater (um
+ *   pulinho e assenta). A distribuicao seguinte comeca dessa pilha.
  * Nenhuma face de carta de mao aparece: as dos leques voltam de costas.
  */
 #include "partida_gui.h"
@@ -39,7 +40,8 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
 /* A vira voltando ao monte na fracao u; devolve 1 quando ela ja esta rente
    ao monte e deve ser desenhada entre as metades. */
 int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *s);
-/* Quanto o monte esta aberto (0 a 1) no instante t do embaralhar. */
-float recolhimento_abertura(float t);
+/* Segundos desde o comeco do embaralhar (-1 antes dele): cortar, cascata
+   e bater (ANIMA_EMBARALHAR_*), desenhados pelo monte (cartas_mesa.c). */
+float recolhimento_embaralhar(const PartidaGui *p);
 
 #endif

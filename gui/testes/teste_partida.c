@@ -504,8 +504,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 esquecer_lugares();
                 totRecolhePulos++;
             } else {
-                esperar(p, PARTIDA_TEMPO_RECOLHER - 0.3f - 0.05f);
-                CONFERE(p->estado == PARTIDA_RECOLHENDO, "recolher acabou antes de %.1f s", PARTIDA_TEMPO_RECOLHER);
+                esperar(p, partida_tempo_recolher(p) - 0.3f - 0.05f);
+                CONFERE(p->estado == PARTIDA_RECOLHENDO, "recolher acabou antes de %.1f s", partida_tempo_recolher(p));
                 esperar(p, 0.06f);
                 totRecolheInteiros++;
             }
