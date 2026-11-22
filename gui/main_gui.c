@@ -670,8 +670,16 @@ static void placar_de_teste(int argc, char **argv) {
                          PONTOS_PARA_VENCER - 1);
                 return;
             }
-            partida.mesa.pontosDupla1 = a;   /* dupla interna 0 */
-            partida.mesa.pontosDupla2 = b;   /* dupla interna 1 */
+            {   /* pelo mesmo caminho de retomar uma partida salva entre maos */
+                EstadoPartidaSalvo e;
+                for (int d = 0; d < 2; d++) snprintf(e.times[d], NOME_TAMANHO, "%s", partida_nome_do_time(d));
+                for (int s = 0; s < NUM_JOGADORES; s++) snprintf(e.jogadores[s], NOME_TAMANHO, "%s", partida_nome(s));
+                e.pontos[0] = a;   /* dupla interna 0 */
+                e.pontos[1] = b;   /* dupla interna 1 */
+                e.numeroDaMao = 1;
+                e.abreProxima = 0;
+                partida_iniciar_de(&partida, &e);
+            }
             TraceLog(LOG_INFO, "PROVISORIO: partida comeca com %d x %d", a, b);
             return;
         }
@@ -759,6 +767,7 @@ int main(int argc, char **argv) {
         }
     }
 
+    partida_encerrar(&partida);   /* libera o historico (main.c 535) */
     borrao_encerrar();
     fundo_mesa_encerrar();
     cartas_mesa_encerrar();

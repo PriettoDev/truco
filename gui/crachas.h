@@ -14,8 +14,8 @@
  */
 #include "raylib.h"
 
-#define CRACHA_LARGURA_MAX 196.0f
-#define CRACHA_ALTURA       38.0f
+#define CRACHA_LARGURA_MAX 236.0f
+#define CRACHA_ALTURA       46.0f
 
 /* Retangulo do cracha do assento com a camera em 'giro' (graus). nome NULL:
    o tamanho maximo (conferencia). alfa (pode ser NULL): 0 para o assento

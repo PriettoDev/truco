@@ -245,6 +245,90 @@ static void conferir_apuracao(PartidaGui *p) {
     }
 }
 
+/* ------------------------------------------------ o historico (VAR) */
+
+/* O que o TESTE viu acontecer, por conta propria, para comparar com o que a
+   partida registrou no historico: cada carta jogada e cada evento de aposta
+   com a mao e a rodada em que aconteceu. */
+typedef struct {
+    int mao, rodada;
+    int evento;          /* -1 = carta jogada; senao TipoEventoAposta */
+    int assento;
+    Carta carta;
+} Lance;
+static Lance lances[4096];
+static int qtdLances, totHistoricos, totLancesConferidos;
+
+static void anotar(int mao, int rodada, int evento, int assento, Carta carta) {
+    if (qtdLances < (int)(sizeof lances / sizeof lances[0]))
+        lances[qtdLances++] = (Lance){ mao, rodada, evento, assento, carta };
+}
+
+static int jogar_anotando(PartidaGui *p, int pos) {
+    int mao = p->mesa.numeroDaRodada, rodada = p->mao.rodada_atual + 1, assento = p->assentoDaVez;
+    if (!partida_jogar_carta(p, pos)) return 0;
+    anotar(mao, rodada, -1, assento, p->naMesa[p->qtdNaMesa - 1].carta);
+    return 1;
+}
+
+static int tipo_do_valor(int pedido) {
+    return pedido == 3 ? VAR_PEDIU_TRUCO : pedido == 6 ? VAR_PEDIU_SEIS : VAR_PEDIU_DOZE;
+}
+
+static int pedir_anotando(PartidaGui *p) {
+    int mao = p->mesa.numeroDaRodada, rodada = p->mao.rodada_atual + 1, assento = p->assentoDaVez;
+    Carta nada = { 0, 0 };
+    if (!partida_pedir_truco(p)) return 0;
+    anotar(mao, rodada, tipo_do_valor(p->mao.aposta.pedido), assento, nada);
+    return 1;
+}
+
+static int responder_anotando(PartidaGui *p, RespostaTruco r) {
+    int mao = p->mesa.numeroDaRodada, rodada = p->mao.rodada_atual + 1, assento = p->assentoResponde;
+    Carta nada = { 0, 0 };
+    if (!partida_responder(p, r)) return 0;
+    anotar(mao, rodada, r == RESPOSTA_ACEITAR ? VAR_ACEITOU : r == RESPOSTA_CORRER ? VAR_CORREU
+                                                                     : tipo_do_valor(p->mao.aposta.pedido),
+           assento, nada);
+    return 1;
+}
+
+/* O historico tem exatamente as rodadas, jogadas e eventos que o teste viu,
+   na mesma ordem, e a partida foi finalizada nele. */
+static void conferir_historico(const PartidaGui *p, int numero) {
+    int usados = 0, rodadas = 0;
+    CONFERE(p->historico != NULL && p->historico->partidaEncerrada, "partida %d: historico nao finalizado", numero);
+    if (p->historico == NULL) return;
+    for (const tp_no *no = obterPrimeiraRodadaVar(p->historico); no != NULL; no = avancarVar(no)) {
+        const RegistroRodada *r = &no->info;
+        int j = 0, e = 0;
+        rodadas++;
+        for (int i = 0; i < qtdLances; i++) {
+            const Lance *l = &lances[i];
+            if (l->mao != r->numeroMao || l->rodada != r->numeroRodada) continue;
+            usados++;
+            if (l->evento < 0) {
+                CONFERE(j < r->qtdJogadas && r->indicesJogadores[j] == l->assento && mesma(r->cartas[j], l->carta),
+                        "partida %d, mao %d rodada %d: jogada %d diferente no historico", numero, l->mao, l->rodada, j);
+                j++;
+            } else {
+                CONFERE(e < r->qtdEventos && (int)r->eventos[e].tipo == l->evento &&
+                            r->eventos[e].indiceJogador == l->assento &&
+                            r->eventos[e].dupla == l->assento % 2 + 1,
+                        "partida %d, mao %d rodada %d: evento %d diferente no historico", numero, l->mao, l->rodada, e);
+                e++;
+            }
+        }
+        CONFERE(j == r->qtdJogadas && e == r->qtdEventos, "partida %d, mao %d rodada %d: historico com %d jogadas e "
+                "%d eventos, o teste viu %d e %d", numero, r->numeroMao, r->numeroRodada, r->qtdJogadas, r->qtdEventos,
+                j, e);
+    }
+    CONFERE(usados == qtdLances, "partida %d: %d lances fora do historico", numero, qtdLances - usados);
+    CONFERE(rodadas == p->historico->tamanho, "partida %d: tamanho do historico errado", numero);
+    totHistoricos++;
+    totLancesConferidos += usados;
+}
+
 /* Uma partida inteira com cartas ao acaso. Devolve 1 se terminou. */
 static int jogar_partida(PartidaGui *p, int numero) {
     Carta dadas[13];       /* 12 distribuidas + vira */
@@ -254,6 +338,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
 
     partida_iniciar(p);
     esquecer_lugares();
+    qtdLances = 0;
     while (p->estado != PARTIDA_FIM_PARTIDA) {
         if (++passos > 100000) { CONFERE(0, "partida %d nao terminou", numero); return 0; }
         conferir_estado(p);
@@ -345,7 +430,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
                     if (rand() % 4 == 0) {
                         CONFERE(partida_pedir_truco(p) == 0, "pedido aceito antes da trava");
                         passar_trava(p);
-                        CONFERE(partida_pedir_truco(p) == 1, "pedido valido recusado");
+                        CONFERE(pedir_anotando(p) == 1, "pedido valido recusado");
                         CONFERE(p->estado == PARTIDA_ANUNCIO_PEDIDO, "pedido nao foi para o anuncio");
                         conferir_evento(p, EVENTO_PEDIU, s, prox, "pedido");
                         CONFERE(p->assentoPediu == s && p->assentoResponde == (s + 1) % 4,
@@ -364,7 +449,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
                     "a vez nao espera a mao subir (trava %.2f)", partida_trava(p));
             passar_trava(p);
             CONFERE(partida_jogar_carta(p, qtd) == 0, "posicao invalida aceita");
-            CONFERE(partida_jogar_carta(p, pos) == 1, "carta valida recusada");
+            CONFERE(jogar_anotando(p, pos) == 1, "carta valida recusada");
             CONFERE(j->qtdCartas == qtd - 1, "carta nao saiu da mao");
             CONFERE(mesma(p->naMesa[p->qtdNaMesa - 1].carta, escolhida), "carta na mesa diferente da escolhida");
             jogadas[qtdJogadas++] = escolhida;
@@ -431,7 +516,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             }
             if (acao <= 5) {
                 int qtdResp = p->mesa.jogadores[r].qtdCartas;
-                CONFERE(partida_responder(p, RESPOSTA_ACEITAR) == 1, "aceite recusado");
+                CONFERE(responder_anotando(p, RESPOSTA_ACEITAR) == 1, "aceite recusado");
                 atrasoEsperado = partida_tempo_mao(qtdResp, 0);
                 valorT = pedidoT;
                 pedidoT = 0;
@@ -444,7 +529,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             } else if (acao <= 7) {
                 int d = pediu % 2, antes = partida_pontos(p, d), outra = partida_pontos(p, 1 - d);
                 int esperado = antes + valorT > 12 ? 12 : antes + valorT;
-                CONFERE(partida_responder(p, RESPOSTA_CORRER) == 1, "corrida recusada");
+                CONFERE(responder_anotando(p, RESPOSTA_CORRER) == 1, "corrida recusada");
                 conferir_evento(p, EVENTO_CORREU, r, valorT, "corrida");
                 CONFERE(p->estado == PARTIDA_FIM_MAO, "corrida nao acabou a mao");
                 CONFERE(p->duplaVencedoraMao == d, "corrida deu a mao a dupla %d, esperado %d", p->duplaVencedoraMao, d);
@@ -456,7 +541,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 pedidoT = 0;
                 totCorridas++;
             } else {
-                CONFERE(partida_responder(p, RESPOSTA_AUMENTAR) == 1, "aumento valido recusado");
+                CONFERE(responder_anotando(p, RESPOSTA_AUMENTAR) == 1, "aumento valido recusado");
                 valorT = pedidoT;          /* o aumento confirma o pedido anterior */
                 pedidoT = prox;
                 ultimaDuplaT = r % 2;
@@ -526,6 +611,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
             break;
         }
     }
+    conferir_historico(p, numero);
     {
         int a = partida_pontos(p, 0), b = partida_pontos(p, 1), v = p->duplaVencedoraPartida;
         CONFERE((a == 12) != (b == 12), "placar final %d x %d", a, b);
@@ -702,6 +788,54 @@ static void jogar_pelo_jogo(Jogo *j) {
     totPartidasPeloJogo++;
 }
 
+/* SALVAR E RETOMAR entre maos: joga algumas maos, pega o estado no fim da
+   mao, comeca outra partida a partir dele e confere placar, numero da mao,
+   quem abre e os nomes. Tambem no comeco (o --placar usa o mesmo caminho). */
+static int totRetomadas;
+static void testar_retomar(PartidaGui *p) {
+    static Jogo j;
+    for (int caso = 0; caso < 20; caso++) {
+        EstadoPartidaSalvo e;
+        int maos = 1 + caso % 6, achou = 0;
+        jogo_iniciar(&j, p);
+        snprintf(j.campo[CAMPO_TIME_AZUL], NOME_TAMANHO, "Azul %d", caso);
+        snprintf(j.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Kíko %d", caso);
+        jogo_jogar(&j);
+        jogo_pular_abertura(&j);
+        /* joga ate o fim da mao numero 'maos' (ou ate a partida acabar) */
+        for (int passo = 0; passo < 200000 && j.tela == JOGO_PARTIDA; passo++) {
+            jogo_atualizar(&j, 0.05f);
+            if (p->estado == PARTIDA_FIM_MAO && p->mesa.numeroDaRodada > maos) { achou = 1; break; }
+            if (p->tempoNoEstado < partida_trava(p)) continue;
+            if (p->estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(p, 0);
+            else partida_confirmar(p);
+        }
+        if (!achou && p->estado == PARTIDA_FIM_PARTIDA) achou = 1;
+        CONFERE(achou && partida_estado_salvavel(p, &e), "caso %d: sem estado no fim da mao", caso);
+        if (!achou) continue;
+        {
+            int pontos0 = partida_pontos(p, 0), pontos1 = partida_pontos(p, 1), mao = p->mesa.numeroDaRodada;
+            int abre = partida_quem_abre_a_proxima(p);
+            CONFERE(e.pontos[0] == pontos0 && e.pontos[1] == pontos1 && e.numeroDaMao == mao && e.abreProxima == abre &&
+                        strcmp(e.times[0], j.campo[CAMPO_TIME_AZUL]) == 0 && strcmp(e.jogadores[3], j.campo[CAMPO_ASSENTO_3]) == 0,
+                    "caso %d: o estado salvo nao e o da partida", caso);
+            if (e.pontos[0] >= PONTOS_PARA_VENCER || e.pontos[1] >= PONTOS_PARA_VENCER) continue;   /* acabou: nada a retomar */
+            partida_iniciar_de(p, &e);
+            CONFERE(partida_pontos(p, 0) == pontos0 && partida_pontos(p, 1) == pontos1 &&
+                        p->mesa.numeroDaRodada == mao && partida_quem_abre_a_proxima(p) == abre &&
+                        strcmp(p->mesa.jogadores[3].nome, e.jogadores[3]) == 0 &&
+                        strcmp(partida_nome_do_time(0), e.times[0]) == 0,
+                    "caso %d: retomado com outro placar, mao, quem abre ou nomes", caso);
+            partida_atualizar(p, 0.016f);   /* INICIO_MAO -> distribui */
+            CONFERE(p->mao.jogador_abre == abre && p->estado == PARTIDA_DISTRIBUINDO,
+                    "caso %d: a mao retomada abriu com %d, esperado %d", caso, p->mao.jogador_abre, abre);
+            totRetomadas++;
+        }
+    }
+    printf("Salvar e retomar entre maos: %d retomadas conferidas  %s\n", totRetomadas, totRetomadas > 0 ? "ok" : "FALHOU");
+    CONFERE(totRetomadas > 0, "nenhuma retomada conferida");
+}
+
 static void testar_nomes(void) {
     char n[NOME_TAMANHO] = "";
     for (int i = 0; i < 20; i++) nome_inserir(n, 'a');
@@ -837,6 +971,8 @@ int main(void) {
     conferirInventario = 1;   /* as 40 cartas tambem nas partidas pelo jogo */
     testar_jogo(&p);
     conferirInventario = 0;
+    testar_retomar(&p);
+    partida_encerrar(&p);
 
     printf("\nRESUMO\n");
     printf("  partidas jogadas ate o fim : %d de 200\n", terminaram);
@@ -860,6 +996,8 @@ int main(void) {
     for (int e = 0; e < 32; e++)
         if (errosPorEstado[e]) printf("    estado %2d: %6d quadros errados, ex.: %s\n", e, errosPorEstado[e],
                                       exemploPorEstado[e]);
+    printf("  historico conferido        : %d partidas | %d jogadas e eventos de aposta\n", totHistoricos,
+           totLancesConferidos);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");

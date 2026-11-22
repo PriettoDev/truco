@@ -99,13 +99,15 @@ static void coluna_do_time(const HudDados *d, int dupla, float cx, float largura
     texto_centro(titulo, TextFormat("%d", d->pontos[dupla]), cx, y0 + 40.0f, 64.0f, COR_TEXTO);
     for (int k = 0; k < 2; k++) {
         int assento = dupla + 2 * k;
-        float y = y0 + 110.0f + 30.0f * k;
+        float y = y0 + 110.0f + 38.0f * k;
         const char *nome = d->jogadores[assento] ? d->jogadores[assento] : "";
+        /* legivel no projetor: fonte maior e os que nao sao da vez quase
+           brancos (so o fundo colorido diz quem e da vez) */
         if (assento == d->daVez) {
-            DrawRectangleRounded((Rectangle){ cx - largura * 0.5f, y - 2.0f, largura, 28.0f }, 0.5f, 8, Fade(cor, 0.45f));
-            texto_que_cabe(texto, nome, cx, y, 23.0f, largura - 12.0f, COR_TEXTO);
+            DrawRectangleRounded((Rectangle){ cx - largura * 0.5f, y - 3.0f, largura, 36.0f }, 0.5f, 8, Fade(cor, 0.6f));
+            texto_que_cabe(texto, nome, cx, y, 30.0f, largura - 12.0f, COR_TEXTO);
         } else {
-            texto_que_cabe(texto, nome, cx, y, 23.0f, largura - 12.0f, Fade(COR_TEXTO, 0.6f));
+            texto_que_cabe(texto, nome, cx, y, 30.0f, largura - 12.0f, Fade(COR_TEXTO, 0.88f));
         }
     }
 }
@@ -113,7 +115,7 @@ static void coluna_do_time(const HudDados *d, int dupla, float cx, float largura
 static void desenhar_placar_base(const HudDados *d, Rectangle r) {
     Font titulo = recurso_fonte(FONTE_TITULO);
     Font texto = recurso_fonte(FONTE_TEXTO);
-    const float coluna = 170.0f;   /* cabe um nome de 14 letras a 30 px (ou um pouco menor) */
+    const float coluna = 182.0f;   /* um nome de 14 letras cabe (a fonte encolhe se precisar) */
     float meio = r.x + r.width * 0.5f;
     Rectangle chip = { meio - 54.0f, r.y + 18.0f, 108.0f, 84.0f };
 
@@ -132,7 +134,7 @@ static void desenhar_placar_base(const HudDados *d, Rectangle r) {
     }
 
     for (int i = 0; i < 3; i++)
-        bolinha_rodada((Vector2){ meio + (i - 1) * 32.0f, r.y + 126.0f }, d->resultados[i], d->bolinhasAlfa);
+        bolinha_rodada((Vector2){ meio + (i - 1) * 32.0f, r.y + 132.0f }, d->resultados[i], d->bolinhasAlfa);
 }
 
 /* ------------------------------------------------- cartas mais fortes */
@@ -201,7 +203,7 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
 /* Os dois paineis sao desenhados no tamanho de referencia (onde os numeros
    internos foram acertados) e uma matriz leva para o retangulo do layout:
    trocar o tamanho no hud.h nao obriga a mexer em nenhum numero aqui. */
-#define PLACAR_REF        ((Vector2){ 520.0f, 176.0f })
+#define PLACAR_REF        ((Vector2){ 540.0f, 196.0f })
 #define CARTAS_FORTES_REF ((Vector2){ 436.0f, 222.0f })
 
 static void comecar_escala(Rectangle r, Vector2 ref) {

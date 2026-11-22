@@ -219,8 +219,14 @@ void partida_iniciar(PartidaGui *p) {
     unsigned contador = p->contadorEventos;
     int visto = p->vistoAnterior;   /* a camera continua onde estava: o giro sai dali */
 
+    /* main.c 535: o historico da partida anterior (se houver) e liberado. */
+    if (p->historico) destruirHistorico(p->historico);
     /* Zera por atribuicao de um literal (nao e copia de outra partida). */
     *p = (PartidaGui){ 0 };
+    /* main.c 494-499: um historico novo por partida, ainda nao encerrado. */
+    p->historico = inicializarHistorico();
+    if (p->historico == NULL) falhou(p, "inicializarHistorico");
+    else p->historico->partidaEncerrada = 0;
     p->contadorEventos = contador;
     p->vistoAnterior = visto;
     p->assentoPediu = p->assentoResponde = p->assentoCorreu = -1;
@@ -271,6 +277,10 @@ static void chamar_proximo(PartidaGui *p) {
 
 /* main.c 361: cada rodada consome uma copia nova de mesa.ordem. */
 static void comecar_rodada(PartidaGui *p) {
+    /* main.c 364: o registro da rodada nasce com a mao, o numero da rodada
+       (1 a 3), a vira e o valor da mao naquele momento. */
+    p->registro = criarRegistroRodada(p->mesa.numeroDaRodada, p->mao.rodada_atual + 1, p->mesa.vira,
+                                      p->mao.aposta.valor);
     p->fila = p->mesa.ordem;
     p->qtdNaMesa = 0;
     p->qtdRodadaVoltando = 0;
@@ -335,6 +345,28 @@ static void marcar_destaque(PartidaGui *p, const Rodada *r) {
     if (p->destaque[0] < 0) falhou(p, "achar a carta vencedora na mesa");
 }
 
+/* main.c 427: a rodada (apurada ou interrompida por corrida) entra no VAR. */
+static void guardar_rodada(PartidaGui *p) {
+    if (p->historico && !adicionarRodadaHistorico(p->historico, p->registro)) falhou(p, "adicionarRodadaHistorico");
+}
+
+/* main.c 218-230 (registrarEvento): o evento de aposta com a dupla 1/2 do
+   Jogador e os valores antes e depois. */
+static void registrar_aposta(PartidaGui *p, TipoEventoAposta tipo, int assento, int anterior, int pedido) {
+    EventoAposta evento;
+    evento.tipo = tipo;
+    evento.indiceJogador = assento;
+    evento.dupla = p->mesa.jogadores[assento].dupla;
+    evento.valorAnterior = anterior;
+    evento.valorSolicitado = pedido;
+    if (!registrarAposta(&p->registro, evento)) falhou(p, "registrarAposta");
+}
+
+static TipoEventoAposta tipo_do_pedido(int pedido) {
+    /* main.c 319-320 e 276: 3 truco, 6 seis, o resto doze */
+    return pedido == 3 ? VAR_PEDIU_TRUCO : pedido == 6 ? VAR_PEDIU_SEIS : VAR_PEDIU_DOZE;
+}
+
 /* main.c 418: apura a rodada que acabou de completar. */
 static void apurar(PartidaGui *p) {
     int n = p->mao.rodada_atual;
@@ -344,6 +376,11 @@ static void apurar(PartidaGui *p) {
     }
     p->resultadoRodada = p->mao.resultados[n];
     marcar_destaque(p, &p->mao.rodadas[n]);
+    /* main.c 412-415 e 427: o resultado vai para o registro (0 empate,
+       1/2 dupla) e a rodada entra no historico. */
+    p->registro.duplaVencedora = p->mao.resultados[n] == EMPATE ? 0 : p->mao.resultados[n] + 1;
+    p->registro.valorMao = p->mao.aposta.valor;
+    guardar_rodada(p);
     /* A mao continua: as cartas desta rodada voltam ao monte (a vencedora
        primeiro), mesmo depois de naMesa ser limpa para a rodada nova. */
     p->qtdRodadaVoltando = 0;
@@ -374,6 +411,10 @@ static void encerrar_mao(PartidaGui *p) {
     somarPontos(&p->mesa, &p->mao);
     p->mesa.numeroDaRodada++;
     mudar_estado(p, PARTIDA_FIM_MAO);
+    /* >>> SALVAMENTO A PROVA DE FALHA: e AQUI que o modulo do grupo entra.
+       A mao acabou e o placar ja foi somado: partida_estado_salvavel(p, &e)
+       devolve tudo o que e preciso para recomecar (nomes, placar, proxima
+       mao e quem abre); gravar e com o modulo deles. Nada e gravado ainda. */
 }
 
 /* ----------------------------------------------------------------- truco */
@@ -438,8 +479,10 @@ int partida_pedir_truco(PartidaGui *p) {
     int assento = p->assentoDaVez;
 
     if (p->estado != PARTIDA_VEZ_DO_JOGADOR || p->tempoNoEstado < partida_trava(p)) return 0;
+    int anterior = p->mao.aposta.valor;
     /* main.c 318: o modulo recusa pedido fora da regra; nao e falha. */
     if (!mao_pedir(&p->mao, assento % 2)) return 0;
+    registrar_aposta(p, tipo_do_pedido(p->mao.aposta.pedido), assento, anterior, p->mao.aposta.pedido);   /* main.c 319-321 */
     registrar_evento(p, EVENTO_PEDIU, assento, p->mao.aposta.pedido);
     anunciar_pedido(p, assento);
     return 1;
@@ -448,6 +491,7 @@ int partida_pedir_truco(PartidaGui *p) {
 int partida_responder(PartidaGui *p, RespostaTruco resposta) {
     int assento = p->assentoResponde;
     int dupla = assento % 2;
+    int anterior = p->mao.aposta.valor, pedido = p->mao.aposta.pedido;
 
     if (p->estado != PARTIDA_RESPOSTA || p->tempoNoEstado < partida_trava(p)) return 0;
 
@@ -456,6 +500,7 @@ int partida_responder(PartidaGui *p, RespostaTruco resposta) {
         /* main.c 263-268: a mao passa a valer o pedido e a vez volta para
            quem estava jogando, que ainda nao jogou a carta (main.c 386-404). */
         if (!mao_aceitar(&p->mao, dupla)) return 0;
+        registrar_aposta(p, VAR_ACEITOU, assento, anterior, pedido);   /* main.c 264-265 */
         registrar_evento(p, EVENTO_ACEITOU, assento, p->mao.aposta.valor);
         mudar_estado(p, PARTIDA_COBERTURA);
         return 1;
@@ -463,6 +508,9 @@ int partida_responder(PartidaGui *p, RespostaTruco resposta) {
         /* main.c 270-281: o aumento confirma o pedido anterior (aposta.c
            39-40) e agora a outra dupla responde. */
         if (!mao_pedir(&p->mao, dupla)) return 0;
+        /* main.c 275-278: no aumento, o "valor anterior" e o pedido que foi
+           confirmado */
+        registrar_aposta(p, tipo_do_pedido(p->mao.aposta.pedido), assento, pedido, p->mao.aposta.pedido);
         registrar_evento(p, EVENTO_AUMENTOU, assento, p->mao.aposta.pedido);
         anunciar_pedido(p, assento);
         return 1;
@@ -470,8 +518,15 @@ int partida_responder(PartidaGui *p, RespostaTruco resposta) {
         /* main.c 284-290 e 403: a mao acaba na hora; a dupla que pediu leva
            o valor confirmado antes do pedido recusado (aposta.c 67-68). */
         if (!mao_correr(&p->mao, dupla)) return 0;
+        registrar_aposta(p, VAR_CORREU, assento, anterior, pedido);   /* main.c 285-286 */
         registrar_evento(p, EVENTO_CORREU, assento, p->mao.pontos_ganhos);
         p->assentoCorreu = assento;
+        /* main.c 406-409 e 427: a rodada interrompida entra no VAR com a
+           dupla que levou a mao e os pontos dela */
+        p->registro.duplaVencedora = p->mao.dupla_vencedora + 1;
+        p->registro.encerradaPorCorrida = 1;
+        p->registro.valorMao = p->mao.pontos_ganhos;
+        guardar_rodada(p);
         encerrar_mao(p);
         return 1;
     }
@@ -500,6 +555,7 @@ int partida_jogar_carta(PartidaGui *p, int pos) {
         falhou(p, "jogador_jogar_carta");
         return 0;
     }
+    if (!registrarJogada(&p->registro, assento, removida)) falhou(p, "registrarJogada");   /* main.c 350 */
     p->naMesa[p->qtdNaMesa].carta = removida;
     p->naMesa[p->qtdNaMesa].assento = assento;
     p->naMesa[p->qtdNaMesa].posicaoNaMao = pos;
@@ -524,6 +580,7 @@ int partida_confirmar(PartidaGui *p) {
         /* main.c 509-510: a partida acaba quando uma dupla chega a 12. */
         if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
             p->duplaVencedoraPartida = (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER) ? 0 : 1;
+            if (p->historico) finalizarPartidaHistorico(p->historico);   /* main.c 522 */
             mudar_estado(p, PARTIDA_FIM_PARTIDA);
         } else {
             mudar_estado(p, PARTIDA_RECOLHENDO);   /* as cartas voltam ao monte */
@@ -626,4 +683,34 @@ int partida_mao_visivel(const PartidaGui *p) {
     if (p->estado == PARTIDA_RESPOSTA) return p->assentoResponde;
     if (p->maoBaixando >= 0 && p->tempoNoEstado < p->maoBaixaFim) return p->maoBaixando;
     return -1;
+}
+
+/* ------------------------------------------------------- salvar e retomar */
+
+int partida_estado_salvavel(const PartidaGui *p, EstadoPartidaSalvo *e) {
+    if (p->estado != PARTIDA_FIM_MAO && p->estado != PARTIDA_RECOLHENDO && p->estado != PARTIDA_FIM_PARTIDA)
+        return 0;
+    for (int d = 0; d < 2; d++) snprintf(e->times[d], NOME_TAMANHO, "%s", TIMES[d]);
+    for (int s = 0; s < NUM_JOGADORES; s++) snprintf(e->jogadores[s], NOME_TAMANHO, "%s", p->mesa.jogadores[s].nome);
+    e->pontos[0] = p->mesa.pontosDupla1;
+    e->pontos[1] = p->mesa.pontosDupla2;
+    e->numeroDaMao = p->mesa.numeroDaRodada;   /* encerrar_mao ja passou para a proxima */
+    e->abreProxima = partida_quem_abre_a_proxima(p);
+    return 1;
+}
+
+void partida_iniciar_de(PartidaGui *p, const EstadoPartidaSalvo *e) {
+    partida_definir_nomes(e->times, e->jogadores);
+    partida_iniciar(p);
+    p->mesa.pontosDupla1 = e->pontos[0];
+    p->mesa.pontosDupla2 = e->pontos[1];
+    p->mesa.numeroDaRodada = e->numeroDaMao;
+    /* iniciarNovaRodada (mesa.c 93-99) volta a quem abriu a anterior e passa
+       um passo: para a proxima abrir com abreProxima, "quem abriu a
+       anterior" e o assento antes dele na roda. */
+    p->mesa.inicioDaRodada = (e->abreProxima + NUM_JOGADORES - 1) % NUM_JOGADORES;
+}
+
+void partida_encerrar(PartidaGui *p) {
+    if (p->historico) p->historico = destruirHistorico(p->historico);   /* main.c 535 */
 }

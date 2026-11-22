@@ -14,6 +14,7 @@
 #include "mao.h"
 #include "anima.h"   /* os tempos de ritmo ficam la, com os da tela */
 #include "nomes.h"   /* NOME_TAMANHO: os nomes digitados no menu */
+#include "historico.h"   /* o VAR: a partida e registrada como no main.c */
 
 /* Tempos em segundos. O voo e a apuracao sao do estado, e nao so da
    animacao, porque ate eles acabarem nenhum clique pode ser aceito. */
@@ -141,10 +142,42 @@ typedef struct {
     float atrasoGiro;
     int vistoDe;
     int falhas;              /* quantas funcoes de src/ devolveram erro */
+
+    /* HISTORICO (o VAR, src/historico.h), preenchido como o main.c faz:
+       uma lista por partida (criada em partida_iniciar, destruida na
+       proxima ou em partida_encerrar) e o registro da rodada em andamento,
+       que entra na lista quando a rodada acaba (apurada ou corrida). Duplas
+       do historico em 1/2 (CLAUDE.md). */
+    tp_listad *historico;
+    RegistroRodada registro;
 } PartidaGui;
+
+/* Estado de uma partida ENTRE duas maos: tudo o que e preciso para
+   recomecar dali (preparo do salvamento a prova de falha; o modulo de
+   gravar e ler e do grupo). Duplas na numeracao interna 0/1. */
+typedef struct {
+    char times[2][NOME_TAMANHO];
+    char jogadores[NUM_JOGADORES][NOME_TAMANHO];
+    int pontos[2];           /* placar de cada dupla interna */
+    int numeroDaMao;         /* a proxima mao a ser jogada (mesa.numeroDaRodada) */
+    int abreProxima;         /* assento de quem abre a proxima mao */
+} EstadoPartidaSalvo;
 
 /* Comeca uma partida nova do zero (placar 0 x 0). */
 void partida_iniciar(PartidaGui *p);
+
+/* Comeca a partir de um estado salvo entre maos: nomes, placar, numero da
+   mao e quem abre a proxima (o --placar provisorio usa esta). */
+void partida_iniciar_de(PartidaGui *p, const EstadoPartidaSalvo *e);
+
+/* O estado no fim da mao (FIM_MAO, RECOLHENDO ou FIM_PARTIDA), para salvar.
+   Devolve 0 fora do fim de mao (no meio dela o estado nao basta: ver o
+   relatorio do salvamento). */
+int partida_estado_salvavel(const PartidaGui *p, EstadoPartidaSalvo *e);
+
+/* Libera o historico (fim do programa; partida_iniciar ja libera o da
+   partida anterior). */
+void partida_encerrar(PartidaGui *p);
 
 /* Avanca o tempo e as transicoes automaticas. Chamar uma vez por quadro. */
 void partida_atualizar(PartidaGui *p, float dt);

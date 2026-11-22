@@ -11,7 +11,7 @@
 #define CRACHA_ACIMA  8.0f    /* do topo do leque ate o cracha */
 #define CRACHA_MARGEM 12.0f   /* da borda da tela */
 
-#define CRACHA_FONTE 26.0f
+#define CRACHA_FONTE 32.0f   /* legivel no projetor */
 #define CRACHA_FOLGA 14.0f   /* de cada lado do nome */
 
 static float largura_do_nome(const char *nome, float *tamanho) {
