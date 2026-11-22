@@ -23,6 +23,21 @@
 /* ---------------------------------------------------------------- textos */
 
 #define TEMA_COR_TEXTO    ((Color){ 245, 236, 214, 255 })
+/* REGRA DE LEITURA (conferida em leitura.c): nenhum texto abaixo de
+   TEMA_TEXTO_MIN px na tela de 1920x1080, e todo texto com contraste de
+   pelo menos TEMA_CONTRASTE_MIN contra o que esta atras dele. O texto
+   secundario e este creme, opaco: nunca o texto principal desbotado (cinza
+   sobre escuro some no projetor). */
+#define TEMA_COR_TEXTO_2  ((Color){ 226, 210, 178, 255 })
+#ifndef TEMA_TEXTO_MIN   /* -DTEMA_TEXTO_MIN=30 mostra a conferencia acusando */
+#define TEMA_TEXTO_MIN     26.0f
+#endif
+#define TEMA_CONTRASTE_MIN 4.5f
+/* Os times escritos sobre fundo escuro (lousa, paineis): o tom claro de
+   cada cor, que passa no contraste; a cor cheia fica para faixas, aneis e
+   bolinhas. */
+#define TEMA_COR_TEXTO_A  ((Color){ 110, 182, 240, 255 })
+#define TEMA_COR_TEXTO_B  ((Color){ 255, 136, 124, 255 })
 #define TEMA_COR_MOLDURA  ((Color){ 214, 170,  80, 255 })   /* dourado */
 #define TEMA_COR_PAINEL   ((Color){  18,  14,  12, 225 })
 
@@ -50,6 +65,12 @@
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
 #define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
 #define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"
+/* Quadro de bar (placar, guia das cartas e paineis das telas): esticado em
+   9 fatias, os cantos de TEMA_QUADRO_FATIA px nunca deformam. Moldura de
+   madeira na borda, lousa no meio. */
+#define TEMA_IMG_QUADRO       "ui/quadro.png"             /*  384 x 384, fatias de 64 */
+#define TEMA_QUADRO_LADO   384
+#define TEMA_QUADRO_FATIA   64
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
    de elevacao, base na borda de baixo, fundo transparente, 1024 px de
@@ -66,6 +87,11 @@
 /* Cor da dupla de um assento (0 a 3). */
 static inline Color tema_cor_da_dupla(int assento) {
     return (assento % 2 == 0) ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+}
+
+/* O nome do time ou do jogador escrito sobre fundo escuro. */
+static inline Color tema_cor_texto_da_dupla(int dupla) {
+    return (dupla % 2 == 0) ? TEMA_COR_TEXTO_A : TEMA_COR_TEXTO_B;
 }
 
 #endif

@@ -9,6 +9,7 @@
  */
 #include "raylib.h"
 #include "tema.h"
+#include "recursos.h"   /* FonteId */
 
 /* Botao com mola no destaque (cresce 5% e clareia com o mouse em cima),
    desligado em cinza. Guarde um UiBotao por botao, entre um quadro e
@@ -17,16 +18,47 @@ typedef struct {
     float destaque;   /* 0 normal, 1 com o mouse em cima */
 } UiBotao;
 
-#define UI_COR_BOTAO_JOGAR  ((Color){  46, 130,  70, 255 })
+#define UI_COR_BOTAO_JOGAR  ((Color){  36, 112,  58, 255 })   /* escuro o bastante para o creme passar no contraste */
 #define UI_COR_BOTAO_SAIR   ((Color){ 110,  84,  70, 255 })
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
 
 /* O fundo das telas cheias (menu, fim): o boteco no escuro e uma luz no
    meio, como a da mesa. alfa para entrar por cima da mesa. */
 void ui_fundo(float alfa);
+/* QUADRO DE BAR: a moldura unica do jogo (placar, guia das cartas mais
+   fortes e paineis das telas). Imagem opcional ui/quadro.png esticada em 9
+   fatias (os cantos nao deformam); sem ela, um quadro gerado em codigo com
+   as mesmas fatias: madeira na borda e lousa escura no meio. 'borda' e a
+   largura da moldura na tela, em px. */
+void ui_quadro(Rectangle r, float borda, float alfa);
+#define UI_QUADRO_BORDA 22.0f   /* a dos paineis */
+/* Os paineis das telas: o quadro com a borda padrao. */
 void ui_painel(Rectangle r);
 /* O mesmo painel entrando ou saindo (alfa de 0 a 1). */
 void ui_painel_ex(Rectangle r, float alfa);
+
+/* TEXTO: todo texto do jogo passa por aqui (e pelas funcoes abaixo, que
+   chamam esta), para a conferencia de leitura (leitura.c) ver o tamanho e
+   a cor de cada um. pos = canto de cima a esquerda. */
+void ui_escrever(FonteId fonte, const char *texto, Vector2 pos, float tamanho, float espaco, Color cor);
+Vector2 ui_medir(FonteId fonte, const char *texto, float tamanho, float espaco);
+/* Texto de giz no quadro: o traco com um po leve em volta. */
+void ui_giz(FonteId fonte, const char *texto, float cx, float y, float tamanho, Color cor);
+void ui_giz_que_cabe(FonteId fonte, const char *texto, float cx, float y, float tamanho, float largura, Color cor);
+
+/* Conferencia de leitura: enquanto 'vistos' nao e NULL, cada texto
+   desenhado e anotado (ate 'max'). ocultar = 1 anota sem desenhar (para
+   medir o fundo atras do texto). isento = 1 marca o que vem a seguir como
+   desligado de proposito (botao cinza): a regra do contraste nao vale. */
+typedef struct {
+    Rectangle caixa;
+    float tamanho;
+    Color cor;
+    int isento;
+    char texto[40];
+} UiTextoVisto;
+void ui_leitura_anotar(UiTextoVisto *vistos, int max, int *qtd);
+void ui_leitura_ocultar(int ocultar);
 /* Texto centralizado em cx, com o topo em y. */
 void ui_titulo(const char *texto, float cx, float y, float tamanho, Color cor);
 void ui_texto(const char *texto, float cx, float y, float tamanho, Color cor);

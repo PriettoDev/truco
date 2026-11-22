@@ -186,6 +186,8 @@ int cartas_mesa_leque_no_mundo(int assento, int quantidade, unsigned semente, Ve
 void cartas_mesa_contorno_vira(float giro, int abre, int camadas, float escala, Vector2 saida[4]);
 void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, int camadas, Vector2 saida[4]);
 Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente, int camadas);
+/* So o rotulo "VIRA" (a conferencia de leitura desenha ele sozinho). */
+void cartas_mesa_desenhar_rotulo_vira(float giro, int abre, unsigned semente, int camadas);
 
 /* Maior escala da vira fora do estouro do inicio da mao (a pulsada de cada
    vez): a conferencia testa a vira assim, com as jogadas em volta. */

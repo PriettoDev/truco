@@ -5,6 +5,7 @@
 #include "layout_mesa.h"
 #include "raymath.h"   /* Vector2Length, Vector2Normalize... */
 #include "tema.h"
+#include "ui.h"   /* rotulo VIRA pela conferencia de leitura */
 #include "recursos.h"   /* fonte do rotulo VIRA */
 #include "rlgl.h"     /* triangulos texturizados e mistura do alfa no atlas */
 
@@ -309,8 +310,8 @@ static Quad quad_da_vira(int abre, int camadas, float escala) {
                         CARTA_PADRAO * escala);
 }
 
-#define ROTULO_VIRA_L 96.0f
-#define ROTULO_VIRA_A 24.0f
+#define ROTULO_VIRA_L 110.0f
+#define ROTULO_VIRA_A 30.0f
 
 /* Rotulo "VIRA": plaquinha da tela (sempre de frente para quem ve) logo
    abaixo do ponto mais baixo da vira e do monte na tela, seja qual for o
@@ -333,15 +334,14 @@ Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente, i
     return (Rectangle){ meio - ROTULO_VIRA_L * 0.5f, baixo + 4.0f, ROTULO_VIRA_L, ROTULO_VIRA_A };
 }
 
-static void desenhar_rotulo_vira(float giro, int abre, unsigned semente, int camadas) {
+void cartas_mesa_desenhar_rotulo_vira(float giro, int abre, unsigned semente, int camadas) {
     Rectangle r = cartas_mesa_area_rotulo_vira(giro, abre, semente, camadas);
-    Font f = recurso_fonte(FONTE_TITULO);
-    float tam = 20.0f, esp = 3.0f;
-    Vector2 med = MeasureTextEx(f, "VIRA", tam, esp);
+    float tam = 26.0f, esp = 3.0f;   /* o minimo de leitura (tema.h) */
+    Vector2 med = ui_medir(FONTE_TITULO, "VIRA", tam, esp);
     DrawRectangleRounded(r, 0.5f, 8, TEMA_COR_PAINEL);
     DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.0f, TEMA_COR_MOLDURA);
-    DrawTextEx(f, "VIRA", (Vector2){ r.x + (r.width - med.x) * 0.5f, r.y + (r.height - med.y) * 0.5f }, tam, esp,
-               TEMA_COR_MOLDURA);
+    ui_escrever(FONTE_TITULO, "VIRA", (Vector2){ r.x + (r.width - med.x) * 0.5f, r.y + (r.height - med.y) * 0.5f }, tam,
+                esp, TEMA_COR_MOLDURA);
 }
 
 static void desenhar_solta(const CartaSolta *s, float giro);
@@ -1211,7 +1211,7 @@ void cartas_mesa_desenhar(const MesaTela *m, float giro) {
     if (m->qtdSoltas > 0) desenhar_soltas(m, giro, 0);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
-    if (m->temVira) desenhar_rotulo_vira(giro, m->abre, m->semente, m->qtdMonte);
+    if (m->temVira) cartas_mesa_desenhar_rotulo_vira(giro, m->abre, m->semente, m->qtdMonte);
 }
 
 /* ---------------------------------------------------------- continuidade */

@@ -178,6 +178,7 @@ int main(void) {
     fundo_mesa_iniciar();
     borrao_iniciar();
     conferir_posicoes();
+    conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
     /* depois da conferencia (que devolve o sorteio ao relogio): sempre a
        mesma partida, capturas comparaveis */
     srand(7);

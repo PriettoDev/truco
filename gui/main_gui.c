@@ -25,6 +25,7 @@
 #include "conferencia.h"
 #include "partida_gui.h"
 #include "telas_partida.h"
+#include "leitura.h"
 #include "anima.h"
 #include "distribuicao.h"
 #include "cena.h"
@@ -181,8 +182,9 @@ static float intensidade_do_realce(void) {
     return 0.8f + 0.2f * cosf((t - 0.2f) * 2.0f * PI * 1.5f);
 }
 
+/* usada em texto (resumo, anuncio): o tom claro da regra de leitura */
 static Color cor_do_time(int dupla) {
-    return dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+    return tema_cor_texto_da_dupla(dupla);
 }
 
 /* "Seu Bigode e Tonhao": dupla interna d = assentos d e d+2. */
@@ -539,9 +541,8 @@ static void desenhar_cena(void) {
 
 /* Painel do ESC: "Voltar ao menu?". A partida fica parada por baixo e a
    cena quase toda coberta: o painel nao mostra nenhuma carta. */
-#define SAIDA_PAINEL ((Rectangle){ 610, 330, 700, 400 })
-#define SAIDA_SIM    ((Rectangle){ 690, 590, 250, 92 })
-#define SAIDA_NAO    ((Rectangle){ 980, 590, 250, 92 })
+#define SAIDA_SIM TELAS_SAIDA_SIM
+#define SAIDA_NAO TELAS_SAIDA_NAO
 static UiBotao botaoSim, botaoNao;
 
 static void atualizar_painel_saida(Vector2 mouse, float dt) {
@@ -553,15 +554,7 @@ static void atualizar_painel_saida(Vector2 mouse, float dt) {
 }
 
 static void desenhar_painel_saida(void) {
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO);   /* opaco: nenhuma carta aparece */
-    ui_painel(SAIDA_PAINEL);
-    ui_titulo("Voltar ao menu?", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + 60.0f, 80.0f, TEMA_COR_MOLDURA);
-    ui_texto("A partida em andamento será perdida.", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + 170.0f, 38.0f,
-             TEMA_COR_TEXTO);
-    ui_botao_desenhar(&botaoSim, SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
-    ui_botao_desenhar(&botaoNao, SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
-    ui_texto("ESC também fecha", TELA_LARGURA * 0.5f, SAIDA_PAINEL.y + SAIDA_PAINEL.height - 46.0f, 26.0f,
-             Fade(TEMA_COR_TEXTO, 0.6f));
+    telas_painel_saida(&botaoSim, &botaoNao);
 }
 
 /* O que fica por cima da cena (nitido, fora do borrao). */
@@ -704,6 +697,7 @@ int main(int argc, char **argv) {
     fundo_mesa_iniciar();    /* tampo visto de cima (arquivo ou gerado) */
     borrao_iniciar();        /* texturas da cena borrada da troca de jogador */
     conferir_posicoes();
+    conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
 
     while (!WindowShouldClose() && jogo.tela != JOGO_SAIR) {

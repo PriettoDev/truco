@@ -7,6 +7,7 @@
 #include "anima.h"
 #include "cartas_mesa.h"   /* area do leque na tela */
 #include "tela.h"          /* TELA_LARGURA */
+#include "ui.h"            /* o texto passa pela conferencia de leitura */
 
 #define CRACHA_ACIMA  8.0f    /* do topo do leque ate o cracha */
 #define CRACHA_MARGEM 12.0f   /* da borda da tela */
@@ -58,7 +59,7 @@ void crachas_desenhar(float giro, const char *const nomes[4]) {
         fundo.a = (unsigned char)(fundo.a * alfa);
         DrawRectangleRounded(r, 0.5f, 8, fundo);
         DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.5f, Fade(cor, alfa));
-        DrawTextEx(f, nomes[s], (Vector2){ r.x + (r.width - m.x) * 0.5f, r.y + (r.height - m.y) * 0.5f }, tamanho,
-                   1.0f, Fade(cor, alfa));
+        ui_escrever(FONTE_TEXTO, nomes[s], (Vector2){ r.x + (r.width - m.x) * 0.5f, r.y + (r.height - m.y) * 0.5f },
+                    tamanho, 1.0f, Fade(tema_cor_texto_da_dupla(s), alfa));
     }
 }

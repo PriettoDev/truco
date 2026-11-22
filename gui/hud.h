@@ -13,10 +13,11 @@
 #include "carta.h"
 
 /* O alto ao centro e do jogador da frente: placar e cartas mais fortes nos
-   cantos, compactos (proporcao dos paineis de referencia, 400x146 e
-   436x222, que o hud.c escala). */
-#define HUD_PLACAR         ((Rectangle){   20,  16, 540, 196 })
-#define HUD_CARTAS_FORTES  ((Rectangle){ 1590,  16, 310, 158 })
+   cantos, no quadro de bar, desenhados no tamanho da tela (os limites:
+   a garrafa e a petisqueira de um lado, os crachas e leques laterais
+   embaixo; conferir_posicoes confere). */
+#define HUD_PLACAR         ((Rectangle){   12,  12, 584, 254 })
+#define HUD_CARTAS_FORTES  ((Rectangle){ 1466,  12, 442, 254 })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
 

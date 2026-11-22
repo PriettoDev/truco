@@ -67,7 +67,7 @@ static void desenhar_coluna(const Jogo *j, int time) {
     Color cor = time == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
     Rectangle faixa = { c.x, c.y, c.width, MENU_FAIXA };
     ui_painel(c);
-    DrawRectangleRounded(faixa, 0.3f, 10, cor);
+    DrawRectangleRounded(faixa, 0.3f, 10, ColorBrightness(cor, -0.35f));   /* escura: o creme passa no contraste */
     ui_titulo(time == 0 ? "TIME AZUL" : "TIME VERMELHO", c.x + c.width * 0.5f, c.y + 18.0f, 60.0f, TEMA_COR_TEXTO);
     for (int linha = 0; linha < 3; linha++) {
         int campo = time * 3 + linha;
@@ -82,7 +82,7 @@ void menu_desenhar(const Jogo *j) {
         recurso_desenhar(REC_UI_LOGO, (Rectangle){ 585, 20, 750, 250 }, 0, WHITE);
     } else {
         ui_titulo("TRUCO NO BAR DO PATO", TELA_LARGURA * 0.5f, 70.0f, 120.0f, TEMA_COR_MOLDURA);
-        ui_texto("Monte os times e chame a rodada", TELA_LARGURA * 0.5f, 206.0f, 40.0f, Fade(TEMA_COR_TEXTO, 0.8f));
+        ui_texto("Monte os times e chame a rodada", TELA_LARGURA * 0.5f, 206.0f, 40.0f, TEMA_COR_TEXTO_2);
     }
     desenhar_coluna(j, 0);
     desenhar_coluna(j, 1);
@@ -90,5 +90,5 @@ void menu_desenhar(const Jogo *j) {
     ui_botao_desenhar(&botaoJogar, menu_area_jogar(), "JOGAR", UI_COR_BOTAO_JOGAR, 62.0f, 1);
     ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 36.0f, 1);
     ui_texto("Clique num nome para mudar  ·  setas, Home e End andam  ·  TAB troca de campo  ·  ENTER joga", TELA_LARGURA * 0.5f, 1022.0f, 28.0f,
-             Fade(TEMA_COR_TEXTO, 0.6f));
+             TEMA_COR_TEXTO_2);
 }

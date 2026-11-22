@@ -1,0 +1,269 @@
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "leitura.h"
+#include "ui.h"
+#include "tema.h"
+#include "tela.h"
+#include "hud.h"
+#include "crachas.h"
+#include "cartas_mesa.h"
+#include "telas_partida.h"
+#include "tela_menu.h"
+#include "tela_fim.h"
+#include "jogo.h"
+#include "rodada.h"   /* EMPATE */
+
+#define MAX_VISTOS 400
+
+static PartidaGui partida;
+static Jogo jogo;
+static const char *NOMES[4] = { "Maximiliano Jr", "Bernadete Lima", "Cristóvão Paes", "Washington Sol" };
+static const char *TIMES[2] = { "Os Invencíveis", "Patos do Brejo" };
+
+/* -------------------------------------------------------- as telas */
+
+/* O que fica atras dos avisos da partida: o tampo claro sob a luz, o pior
+   caso para texto claro. */
+static void mesa_de_fundo(void) {
+    ClearBackground(TEMA_MADEIRA_CENTRO);
+}
+
+static HudDados hud_base(void) {
+    HudDados d = { 0 };
+    for (int t = 0; t < 2; t++) d.times[t] = TIMES[t];
+    for (int s = 0; s < 4; s++) d.jogadores[s] = NOMES[s];
+    d.daVez = 1;
+    d.pontos[0] = 11;
+    d.pontos[1] = 10;
+    d.valorMao = 3;
+    d.resultados[0] = 0;
+    d.resultados[1] = EMPATE;
+    d.resultados[2] = INDEFINIDO;
+    d.vira = (Carta){ 3, 2 };
+    d.bolinhasAlfa = 1.0f;
+    d.pedirAtivo = 1;
+    snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR SEIS");
+    return d;
+}
+
+static void tela_hud(void) {
+    HudDados d = hud_base();
+    mesa_de_fundo();
+    hud_desenhar(&d);
+    crachas_desenhar(0.0f, NOMES);
+    cartas_mesa_desenhar_rotulo_vira(0.0f, 0, 0u, 9);
+}
+
+static void tela_hud_pedido(void) {
+    HudDados d = hud_base();
+    d.valorPedido = 6;
+    mesa_de_fundo();
+    hud_desenhar(&d);
+    telas_pedido_pendente(NOMES[1], "SEIS");
+}
+
+static void tela_hud_resposta(void) {
+    HudDados d = hud_base();
+    d.resposta = 1;
+    d.respostaAtiva = 1;
+    snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR DOZE");
+    mesa_de_fundo();
+    hud_desenhar(&d);
+}
+
+static void tela_cobertura(void) {
+    mesa_de_fundo();
+    telas_cobertura(1, NOMES[1], "Patos do Brejo levou a rodada", TEMA_COR_TEXTO_B, 5.0f, 0.0f);
+}
+
+static void tela_rodada(void) {
+    mesa_de_fundo();
+    telas_resultado_rodada(1, TIMES[1], 1.0f);
+}
+
+static void tela_rodada_empate(void) {
+    mesa_de_fundo();
+    telas_resultado_rodada(EMPATE, "", 1.0f);
+}
+
+static void tela_fim_mao(void) {
+    mesa_de_fundo();
+    telas_fim_mao(0, TIMES[0], "Maximiliano Jr e Cristóvão Paes", "Bernadete Lima e Washington Sol", 3, 5.0f, 0.0f);
+}
+
+static void tela_fim_mao_empate(void) {
+    mesa_de_fundo();
+    telas_fim_mao(-1, NULL, NULL, NULL, 0, 5.0f, 0.0f);
+}
+
+static void tela_anuncio(void) {
+    mesa_de_fundo();
+    telas_anuncio_pedido(NOMES[3], TEMA_COR_TEXTO_B, "TRUCO", 1.0f);
+}
+
+static void tela_cobertura_resposta(void) {
+    mesa_de_fundo();
+    telas_cobertura_resposta(2, NOMES[2], NOMES[1], "SEIS", 5.0f, 0.0f);
+}
+
+static void tela_saida(void) {
+    UiBotao b = { 0 };
+    telas_painel_saida(&b, &b);
+}
+
+static void tela_menu(void) {
+    menu_desenhar(&jogo);
+}
+
+static void tela_fim(void) {
+    fim_desenhar(&jogo);
+}
+
+/* ---------------------------------------------------- a medida */
+
+/* Luminancia relativa e contraste do WCAG. */
+static float canal(float c) {
+    c /= 255.0f;
+    return c <= 0.03928f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+}
+static float luminancia(float r, float g, float b) {
+    return 0.2126f * canal(r) + 0.7152f * canal(g) + 0.0722f * canal(b);
+}
+
+static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(void), float *menorTam,
+                         float *menorContraste, int *total) {
+    static UiTextoVisto vistos[MAX_VISTOS];
+    int qtd = 0, achou = 0;
+    Image img;
+    Color *px;
+
+    /* o fundo de cada texto: a tela inteira, so que sem os textos */
+    BeginTextureMode(rt);
+    ClearBackground(BLACK);
+    ui_leitura_anotar(vistos, MAX_VISTOS, &qtd);
+    ui_leitura_ocultar(1);
+    desenhar();
+    ui_leitura_ocultar(0);
+    ui_leitura_anotar(NULL, 0, NULL);
+    EndTextureMode();
+    img = LoadImageFromTexture(rt.texture);
+    ImageFlipVertical(&img);   /* a textura de desenho guarda a imagem de cabeca para baixo */
+    px = LoadImageColors(img);
+
+    for (int i = 0; i < qtd; i++) {
+        const UiTextoVisto *v = &vistos[i];
+        float r = 0, g = 0, b = 0, n = 0, a = v->cor.a / 255.0f, lt, lf, contraste;
+        int x0 = (int)fmaxf(v->caixa.x, 0), x1 = (int)fminf(v->caixa.x + v->caixa.width, img.width - 1);
+        int y0 = (int)fmaxf(v->caixa.y, 0), y1 = (int)fminf(v->caixa.y + v->caixa.height, img.height - 1);
+        (*total)++;
+        if (v->tamanho < TEMA_TEXTO_MIN - 0.01f) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: leitura: \"%s\" com %.1f px (minimo %.0f) em %s", v->texto, v->tamanho,
+                     TEMA_TEXTO_MIN, nome);
+            achou++;
+        }
+        if (v->tamanho < *menorTam) *menorTam = v->tamanho;
+        if (v->isento || v->cor.a == 0 || x1 <= x0 || y1 <= y0) continue;
+        /* a tela parada (fim das entradas): texto meio transparente e o
+           "cinza sobre escuro" da regra; o secundario e o creme opaco */
+        if (v->cor.a < 242) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: leitura: \"%s\" desbotado (alfa %.2f) em %s; use TEMA_COR_TEXTO_2", v->texto,
+                     a, nome);
+            achou++;
+        }
+        for (int y = y0; y <= y1; y += 2)
+            for (int x = x0; x <= x1; x += 2) {
+                Color c = px[y * img.width + x];
+                r += c.r; g += c.g; b += c.b; n++;
+            }
+        r /= n; g /= n; b /= n;
+        /* o texto transparente se mistura com o fundo */
+        lt = luminancia(v->cor.r * a + r * (1 - a), v->cor.g * a + g * (1 - a), v->cor.b * a + b * (1 - a));
+        lf = luminancia(r, g, b);
+        contraste = (fmaxf(lt, lf) + 0.05f) / (fminf(lt, lf) + 0.05f);
+        if (contraste < *menorContraste) *menorContraste = contraste;
+        if (contraste < TEMA_CONTRASTE_MIN) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: leitura: \"%s\" com contraste %.1f:1 (minimo %.1f) em %s", v->texto,
+                     contraste, TEMA_CONTRASTE_MIN, nome);
+            achou++;
+        }
+    }
+    UnloadImageColors(px);
+    UnloadImage(img);
+    return achou;
+}
+
+/* Uma partida jogada sozinha ate o fim (a primeira carta sempre), com ou
+   sem truco, para a tela de fim ter o que mostrar. */
+static void jogar_ate_o_fim(int truco) {
+    jogo.tela = JOGO_MENU;
+    jogo_jogar(&jogo);
+    jogo_pular_abertura(&jogo);
+    for (int passo = 0; passo < 400000 && partida.estado != PARTIDA_FIM_PARTIDA; passo++) {
+        partida_atualizar(&partida, 0.05f);
+        if (partida.tempoNoEstado < partida_trava(&partida)) continue;
+        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR) {
+            if (truco && partida_pode_pedir(&partida, NULL) && passo % 3 == 0) partida_pedir_truco(&partida);
+            else partida_jogar_carta(&partida, 0);
+        } else if (partida.estado == PARTIDA_RESPOSTA) {
+            if (passo % 2 || !partida_responder(&partida, RESPOSTA_CORRER)) partida_responder(&partida, RESPOSTA_ACEITAR);
+        } else {
+            partida_confirmar(&partida);
+        }
+    }
+    jogo.tela = JOGO_FIM;
+    jogo.tempo = 5.0f;
+    partida.tempoNoEstado = 5.0f;   /* botoes acesos */
+}
+
+int conferir_leitura(void) {
+    struct { const char *nome; void (*desenhar)(void); } telas[] = {
+        { "placar, guia, crachas e VIRA", tela_hud },
+        { "pedido pendente", tela_hud_pedido },
+        { "resposta ao truco", tela_hud_resposta },
+        { "cobertura da troca", tela_cobertura },
+        { "plaquinha da rodada", tela_rodada },
+        { "plaquinha do empate", tela_rodada_empate },
+        { "fim da mao", tela_fim_mao },
+        { "fim da mao empatada", tela_fim_mao_empate },
+        { "anuncio do truco", tela_anuncio },
+        { "cobertura da resposta", tela_cobertura_resposta },
+        { "painel do ESC", tela_saida },
+        { "menu", tela_menu },
+    };
+    RenderTexture2D rt = LoadRenderTexture(TELA_LARGURA, TELA_ALTURA);
+    float menorTam = 1e9f, menorContraste = 1e9f;
+    int achou = 0, total = 0, qtdTelas = 0;
+    char times[2][NOME_TAMANHO], jogadores[4][NOME_TAMANHO];
+
+    jogo_iniciar(&jogo, &partida);
+    for (int t = 0; t < 2; t++) snprintf(jogo.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s", TIMES[t]);
+    snprintf(jogo.campo[CAMPO_ASSENTO_0], NOME_TAMANHO, "%s", NOMES[0]);
+    snprintf(jogo.campo[CAMPO_ASSENTO_1], NOME_TAMANHO, "%s", NOMES[1]);
+    snprintf(jogo.campo[CAMPO_ASSENTO_2], NOME_TAMANHO, "%s", NOMES[2]);
+    snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "%s", NOMES[3]);
+    jogo_focar(&jogo, CAMPO_ASSENTO_1);
+    for (int i = 0; i < (int)(sizeof telas / sizeof telas[0]); i++, qtdTelas++)
+        achou += conferir_tela(rt, telas[i].nome, telas[i].desenhar, &menorTam, &menorContraste, &total);
+    jogo_focar(&jogo, -1);
+
+    /* a tela de fim, com truco e sem truco (as duas frases) */
+    jogar_ate_o_fim(1);
+    achou += conferir_tela(rt, "fim de partida com truco", tela_fim, &menorTam, &menorContraste, &total);
+    jogar_ate_o_fim(0);
+    achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
+    qtdTelas += 2;
+    partida_encerrar(&partida);
+
+    /* devolve os nomes padrao (a conferencia nao deixa rastro) */
+    for (int t = 0; t < 2; t++) snprintf(times[t], NOME_TAMANHO, "%s", partida_time_padrao(t));
+    for (int s = 0; s < 4; s++) snprintf(jogadores[s], NOME_TAMANHO, "%s", partida_nome_padrao(s));
+    partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
+    UnloadRenderTexture(rt);
+
+    TraceLog(achou ? LOG_WARNING : LOG_INFO,
+             "CONFERENCIA: leitura: %d textos em %d telas; menor letra %.1f px (minimo %.0f), menor contraste %.1f:1 "
+             "(minimo %.1f); %d problemas",
+             total, qtdTelas, menorTam, TEMA_TEXTO_MIN, menorContraste, TEMA_CONTRASTE_MIN, achou);
+    return achou == 0;
+}

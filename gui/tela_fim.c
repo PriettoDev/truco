@@ -31,8 +31,9 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
     return FIM_NADA;
 }
 
+/* texto na cor do time: o tom claro, que passa na regra de leitura */
 static Color cor_do_time(int dupla) {
-    return dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
+    return tema_cor_texto_da_dupla(dupla);
 }
 
 /* As estatisticas da partida, do historico. */
@@ -44,7 +45,7 @@ static void painel_estatisticas(const PartidaGui *p, float a) {
     ui_painel_ex(r, a);
     ui_titulo("ESTATÍSTICAS", cx, r.y + 26.0f, 46.0f, Fade(TEMA_COR_MOLDURA, a));
 
-    ui_texto("Mão mais cara", cx, y, 32.0f, Fade(TEMA_COR_TEXTO, 0.75f * a));
+    ui_texto("Mão mais cara", cx, y, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
     if (e.valor > 0) {
         ui_titulo_que_cabe(TextFormat("Mão %d valeu %d %s", e.numeroMao, e.valor, e.valor == 1 ? "ponto" : "pontos"), cx,
                            y + 38.0f, 46.0f, r.width - 60.0f, Fade(TEMA_COR_TEXTO, a));
@@ -55,7 +56,7 @@ static void painel_estatisticas(const PartidaGui *p, float a) {
     }
 
     y += 156.0f;
-    ui_texto("Correram do truco", cx, y, 32.0f, Fade(TEMA_COR_TEXTO, 0.75f * a));
+    ui_texto("Correram do truco", cx, y, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
     if (e.pedidos == 0) {
         ui_texto("Ninguém pediu truco nesta partida", cx, y + 60.0f, 36.0f, Fade(TEMA_COR_TEXTO, a));
         return;
@@ -68,7 +69,7 @@ static void painel_estatisticas(const PartidaGui *p, float a) {
         const char *taxa = e.respondeu[s] == 0 ? "nenhum pedido"
                                                : TextFormat("correu %d de %d", e.corridas[s], e.respondeu[s]);
         ui_texto_que_cabe(partida_nome(s), col, yy, 32.0f, r.width * 0.44f, Fade(cor_do_time(s % 2), a));
-        ui_texto(taxa, col, yy + 32.0f, 26.0f, Fade(TEMA_COR_TEXTO, 0.88f * a));
+        ui_texto(taxa, col, yy + 32.0f, 28.0f, Fade(TEMA_COR_TEXTO_2, a));
     }
 }
 
@@ -79,7 +80,7 @@ static void painel_mural(float a) {
     float cx = r.x + r.width * 0.5f;
     ui_painel_ex(r, a);
     ui_titulo("MURAL DO BAR", cx, r.y + 26.0f, 46.0f, Fade(TEMA_COR_MOLDURA, a));
-    ui_texto("aguardando a caderneta", cx, r.y + r.height * 0.5f - 20.0f, 36.0f, Fade(TEMA_COR_TEXTO, 0.55f * a));
+    ui_texto("aguardando a caderneta", cx, r.y + r.height * 0.5f - 20.0f, 36.0f, Fade(TEMA_COR_TEXTO_2, a));
 }
 
 void fim_desenhar(const Jogo *j) {
@@ -99,8 +100,8 @@ void fim_desenhar(const Jogo *j) {
                       Fade(TEMA_COR_TEXTO, a));
 
     /* o placar final dos dois times: azul a esquerda, vermelho a direita */
-    ui_texto_que_cabe(partida_nome_do_time(0), cx - 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_DUPLA_A, a));
-    ui_texto_que_cabe(partida_nome_do_time(1), cx + 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_DUPLA_B, a));
+    ui_texto_que_cabe(partida_nome_do_time(0), cx - 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_TEXTO_A, a));
+    ui_texto_que_cabe(partida_nome_do_time(1), cx + 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_TEXTO_B, a));
     ui_titulo(TextFormat("%d  x  %d", partida_pontos(p, 0), partida_pontos(p, 1)), cx, 296.0f, 96.0f,
               Fade(TEMA_COR_TEXTO, a));
 

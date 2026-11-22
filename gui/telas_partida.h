@@ -10,6 +10,7 @@
  * Recebem nomes e numeros prontos para nao depender da struct da partida.
  */
 #include "raylib.h"
+#include "ui.h"   /* UiBotao */
 
 /* Plaquinha "Rodada:" no canto de baixo a esquerda, fora da zona central,
    dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
@@ -50,6 +51,13 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
 
 /* Lembrete durante a resposta, no lugar da plaquinha da rodada. */
 void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
+
+/* Painel do ESC: "Voltar ao menu?", com SIM e NAO (o main_gui guarda o
+   destaque dos botoes). Fundo opaco: nenhuma carta aparece. */
+#define TELAS_SAIDA_PAINEL ((Rectangle){ 610, 310, 700, 470 })
+#define TELAS_SAIDA_SIM    ((Rectangle){ 690, 590, 250, 92 })
+#define TELAS_SAIDA_NAO    ((Rectangle){ 980, 590, 250, 92 })
+void telas_painel_saida(const UiBotao *sim, const UiBotao *nao);
 
 /* O fim de partida e uma tela inteira: tela_fim.c. */
 
