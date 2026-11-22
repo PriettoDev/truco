@@ -99,7 +99,7 @@ void distribuicao_montar(const PartidaGui *p, float t, MesaTela *m, CartaSolta s
                               anima_mistura(de.z, para.z, anda) };
         v.graus = anima_mistura_angulo(gDe, gPara, anda);
         v.virada = 180.0f * anima_entra_e_sai(anima_trecho(u, 0.2f, 0.55f));
-        v.escala = anima_mistura(MONTE_ESCALA, VIRA_ESCALA, anda);
+        v.escala = CARTA_PADRAO;
         v.carta = p->mesa.vira;
         soltas[m->qtdSoltas++] = v;
     }

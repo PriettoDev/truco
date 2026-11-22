@@ -24,7 +24,6 @@
 #define GRADE_L 3
 #define GRADE_A 4
 
-#define CAMADAS_MONTE MONTE_CAMADAS
 
 static RenderTexture2D atlas;
 static int atlasPronto;
@@ -231,7 +230,7 @@ static int quads_do_leque(int assento, int quantidade, unsigned semente, Quad sa
            g graus vai para (-sen g, -cos g). */
         Vector2 centro = { SLOT_LEQUE.x - LEQUE_BRACO * sinf(a) + d * sorteio(semente, quem, 0),
                            pivo - LEQUE_BRACO * cosf(a) + d * sorteio(semente, quem, 1) };
-        saida[i] = quad_deitado(angulo, centro, g, 0.002f * (i + 1), LEQUE_ESCALA);
+        saida[i] = quad_deitado(angulo, centro, g, 0.002f * (i + 1), CARTA_PADRAO);
     }
     return quantidade;
 }
@@ -269,33 +268,39 @@ static float sorteio(unsigned semente, int camada, int canal) {
     return (float)(h % 2001u) / 1000.0f - 1.0f;
 }
 
-/* Camadas do monte, de baixo para cima. Cada uma com um desvio pequeno; duas
-   (escolhidas pela semente, nunca a de cima, que fica sob a vira) saem do
-   bloco com um deslocamento e um angulo maiores. */
+/* Camadas do monte, de baixo para cima: uma pilha "de desenho animado",
+   quase alinhada. Cada camada sobe MONTE_ESPESSURA e anda um degrau
+   pequeno e regular (MONTE_DEGRAU, na diagonal de quem abre), o que mostra
+   a espessura de qualquer lado da mesa; em cima disso, um desvio sorteado
+   de no maximo MONTE_DESVIO_CM e MONTE_DESVIO_GRAUS. Uma unica camada (do
+   meio, nunca a de cima, que fica sob a vira) sai um pouco do bloco, ate
+   MONTE_SOLTA_GRAUS. Sorteado uma vez por mao: nao treme. */
 static void quads_do_monte(int abre, unsigned semente, Quad monte[MONTE_CAMADAS_MAX]) {
     float angulo = layout_angulo_do_assento(abre);
-    int saiA = (int)((sorteio(semente, 99, 0) + 1.0f) * 0.5f * (CAMADAS_MONTE - 1)) % (CAMADAS_MONTE - 1);
-    int saiB = (saiA + 2) % (CAMADAS_MONTE - 1);
-    /* As camadas acima de MONTE_CAMADAS (baralho inteiro, antes de dar as
-       cartas) ficam alinhadas: so as do monte da mao saem do bloco. */
+    const float desvio = MONTE_DESVIO_CM * MUNDO_CM * 0.70710678f;   /* por eixo: a diagonal fica no limite */
+    int solta = 1 + (int)((sorteio(semente, 99, 0) + 1.0f) * 0.5f * (MONTE_CAMADAS - 3) + 0.5f);
     for (int i = 0; i < MONTE_CAMADAS_MAX; i++) {
-        Vector2 c = { SLOT_MONTE.x + 0.004f * sorteio(semente, i, 0), SLOT_MONTE.y + 0.004f * sorteio(semente, i, 1) };
-        float graus = 1.5f * sorteio(semente, i, 2);
-        if (i == saiA || i == saiB) {
+        Vector2 c = { SLOT_MONTE.x - MONTE_DEGRAU * i + desvio * sorteio(semente, i, 0),
+                      SLOT_MONTE.y + MONTE_DEGRAU * i + desvio * sorteio(semente, i, 1) };
+        float graus = MONTE_DESVIO_GRAUS * sorteio(semente, i, 2);
+        if (i == solta) {
             float dir = sorteio(semente, i, 3) * PI;
-            c.x += MONTE_BAGUNCA * cosf(dir);
-            c.y += MONTE_BAGUNCA * sinf(dir);
-            graus = 9.0f * (sorteio(semente, i, 4) < 0.0f ? -1.0f : 1.0f);
+            c.x += MONTE_SOLTA_CM * MUNDO_CM * cosf(dir);
+            c.y += MONTE_SOLTA_CM * MUNDO_CM * sinf(dir);
+            graus = MONTE_SOLTA_GRAUS * (sorteio(semente, i, 4) < 0.0f ? -1.0f : 1.0f);
         }
-        monte[i] = quad_deitado(angulo, c, graus, MONTE_ESPESSURA * i, MONTE_ESCALA);
+        monte[i] = quad_deitado(angulo, c, graus, MONTE_ESPESSURA * i, CARTA_PADRAO);
     }
 }
 
-/* A vira em cima do monte, na mesma direcao, crescendo a partir do proprio
-   centro no estouro e na pulsada. */
+/* A vira em cima do monte, na mesma direcao e do MESMO tamanho das outras
+   cartas da mesa (o destaque e o brilho e a pulsada): 'escala' so cresce
+   a partir do proprio centro no estouro e na pulsada. */
 static Quad quad_da_vira(int abre, float escala) {
-    return quad_deitado(layout_angulo_do_assento(abre), VIRA_DESLOCAMENTO, 0.0f,
-                        MONTE_CAMADAS * MONTE_ESPESSURA, VIRA_ESCALA * escala);
+    Vector2 lugar = { VIRA_DESLOCAMENTO.x - MONTE_DEGRAU * (MONTE_CAMADAS - 1),
+                      VIRA_DESLOCAMENTO.y + MONTE_DEGRAU * (MONTE_CAMADAS - 1) };
+    return quad_deitado(layout_angulo_do_assento(abre), lugar, 0.0f, MONTE_CAMADAS * MONTE_ESPESSURA,
+                        CARTA_PADRAO * escala);
 }
 
 #define ROTULO_VIRA_L 96.0f
@@ -316,7 +321,7 @@ Rectangle cartas_mesa_area_rotulo_vira(float giro, int abre, unsigned semente) {
         Vector2 p = layout_projetar(v.c[k], giro, NULL);
         baixo = fmaxf(baixo, p.y);
         meio += p.x * 0.25f;
-        for (int i = 0; i < CAMADAS_MONTE; i++) baixo = fmaxf(baixo, layout_projetar(monte[i].c[k], giro, NULL).y);
+        for (int i = 0; i < MONTE_CAMADAS; i++) baixo = fmaxf(baixo, layout_projetar(monte[i].c[k], giro, NULL).y);
     }
     return (Rectangle){ meio - ROTULO_VIRA_L * 0.5f, baixo + 4.0f, ROTULO_VIRA_L, ROTULO_VIRA_A };
 }
@@ -385,7 +390,7 @@ void cartas_mesa_contorno_monte(float giro, int abre, unsigned semente, Vector2 
     Rectangle r;
     quads_do_monte(abre, semente, monte);
     /* retangulo de todas as camadas, inclusive as que saem do bloco */
-    r = area_de_quads(monte, CAMADAS_MONTE, giro);
+    r = area_de_quads(monte, MONTE_CAMADAS, giro);
     saida[0] = (Vector2){ r.x, r.y };
     saida[1] = (Vector2){ r.x + r.width, r.y };
     saida[2] = (Vector2){ r.x + r.width, r.y + r.height };
@@ -434,9 +439,9 @@ void cartas_mesa_pose_vira(int abre, Vector3 *centro, float *graus) {
 }
 
 int cartas_mesa_camadas_do_monte(int cartas) {
-    /* 27 cartas = MONTE_CAMADAS (o monte de sempre); o baralho inteiro passa
-       um pouco: a diferenca se ve quando as cartas saem. */
-    int c = (int)((float)cartas * MONTE_CAMADAS / 27.0f + 0.5f);
+    /* A altura acompanha as cartas: uma camada a cada MONTE_CARTAS_POR_CAMADA
+       (27 cartas = MONTE_CAMADAS, o monte da mao; 40 = 13). */
+    int c = (int)((float)cartas / MONTE_CARTAS_POR_CAMADA + 0.5f);
     if (cartas <= 0) return 0;
     return c < 1 ? 1 : (c > MONTE_CAMADAS_MAX ? MONTE_CAMADAS_MAX : c);
 }

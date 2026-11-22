@@ -75,12 +75,12 @@ void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, C
     s->graus = anima_mistura_angulo(de.graus, gPara, anda);
     /* as jogadas viram de costas no ar */
     s->virada = de.virada * (1.0f - anima_suave(anima_trecho(u, 0.1f, 0.6f)));
-    s->escala = anima_mistura(CARTA_PADRAO, MONTE_ESCALA, anda);
+    s->escala = CARTA_PADRAO;
     if (u >= 1.0f) {
         s->centro = para;
         s->graus = gPara;
         s->virada = 0.0f;
-        s->escala = MONTE_ESCALA;
+        s->escala = CARTA_PADRAO;
     }
 }
 
@@ -139,7 +139,7 @@ void recolhimento_montar(const PartidaGui *p, float t, MesaTela *m, CartaJogadaT
                                   anima_mistura(de.z, para.z, anda) };
             v.graus = anima_mistura_angulo(gDe, gPara, anda);
             v.virada = 180.0f * (1.0f - anima_entra_e_sai(anima_trecho(u, 0.0f, 0.55f)));
-            v.escala = anima_mistura(VIRA_ESCALA, MONTE_ESCALA, anda);
+            v.escala = CARTA_PADRAO;
             v.carta = p->mesa.vira;
             soltas[m->qtdSoltas++] = v;
             if (u > 0.6f) m->soltaNoMonte = m->qtdSoltas;   /* ja rente ao monte: entre as metades */

@@ -88,7 +88,7 @@ def jogada(assento, pouso=0.0):
 
 def vira(abre, escala=1.0):
     """Vira deitada sobre o monte, orientada para quem abre a mao."""
-    return deitada(abre * 90.0, 0.030, 0.012, 0.0, 0.024, 1.08 * T * escala)
+    return deitada(abre * 90.0, 0.030, 0.012, 0.0, 0.027, T * escala)
 
 
 def na_tela(q, giro=0.0):

@@ -45,10 +45,10 @@
 #define SLOT_CRACHA        ((Vector2){ 0.32f, 0.86f })
 
 /* TAMANHO PADRAO das cartas da mesa (em relacao a CARTA_MUNDO_*): monte,
-   leques e cartas jogadas usam o mesmo; a vira e so sutilmente maior. A
-   mao de quem joga (2D) continua a maior de todas. */
+   vira, leques e cartas jogadas usam EXATAMENTE o mesmo no mundo (escolha
+   de 21/11/2026); o destaque da vira e so o brilho e a pulsada. A mao de
+   quem joga (2D) continua a maior de todas. */
 #define CARTA_PADRAO        0.81f   /* 138 px de largura no centro da mesa */
-#define VIRA_ESCALA         (1.08f * CARTA_PADRAO)
 
 /* Cartas jogadas em CRUZ em volta do monte, todas a JOGADA_RAIO do centro.
    Ficam DEITADAS no tampo e orientadas para quem jogou (o "de cima" da
@@ -72,23 +72,27 @@
    pela ordem das camadas. Raio do slot (0,78): de 0,72 a 0,86 nenhum leque
    toca a zona, os objetos, o HUD nem a mao nos 4 assentos (abaixo encosta
    na garrafa, acima sai da tela; busca no geometria_mesa.py). */
-#define LEQUE_ESCALA       CARTA_PADRAO
 #define LEQUE_ABERTURA     15.0f    /* graus entre uma carta e a seguinte */
 #define LEQUE_BRACO        0.075f   /* do pivo ao centro de cada carta */
 
 /* Monte e vira: deitados no centro, presos ao tampo e orientados para quem
-   ABRE a mao (cada um dos 4 os ve de um angulo). Os dois na mesma direcao;
-   a vira em cima, deslocada para a direita e para perto de quem abre, para
-   o monte aparecer por baixo. O monte e levemente baguncado: cada camada
-   com um desvio pequeno e algumas cartas saindo do bloco, sorteados uma vez
-   por mao (fixos durante a mao, nao tremem). O destaque da vira vem do
-   brilho dourado e do rotulo, mais do que do tamanho. */
+   ABRE a mao (cada um os ve de um angulo). Os dois na mesma direcao; a vira
+   em cima, deslocada para a direita e para perto de quem abre, para o
+   monte aparecer por baixo. O monte e uma pilha quase alinhada, com um
+   degrau pequeno e regular por camada (mostra a espessura), desvio
+   sorteado pequeno e uma so carta levemente fora do bloco, sorteados uma
+   vez por mao (fixos durante a mao, nao tremem). A altura acompanha
+   quantas cartas restam. */
 #define SLOT_MONTE         ((Vector2){ 0.00f, 0.00f })
-#define MONTE_ESCALA       CARTA_PADRAO
-#define MONTE_CAMADAS      6        /* o monte da mao, com as 27 cartas que sobram */
-#define MONTE_CAMADAS_MAX  9        /* o baralho inteiro (40), antes de dar as cartas */
-#define MONTE_ESPESSURA    0.004f   /* altura de cada camada no mundo */
-#define MONTE_BAGUNCA      0.025f   /* quanto as cartas soltas saem do bloco */
+#define MONTE_CARTAS_POR_CAMADA 3.0f
+#define MONTE_CAMADAS      9        /* o monte da mao, com as 27 cartas que sobram */
+#define MONTE_CAMADAS_MAX  13       /* o baralho inteiro (40), antes de dar as cartas */
+#define MONTE_ESPESSURA    0.003f   /* altura de cada camada no mundo */
+#define MONTE_DEGRAU       0.0012f  /* degrau regular de uma camada para a outra (mundo, por eixo) */
+#define MONTE_DESVIO_CM    0.3f     /* desvio sorteado de cada camada: no maximo 0,3 cm... */
+#define MONTE_DESVIO_GRAUS 1.5f     /* ...e 1,5 grau */
+#define MONTE_SOLTA_CM     0.5f     /* a unica carta fora do bloco */
+#define MONTE_SOLTA_GRAUS  3.0f
 #define VIRA_DESLOCAMENTO  ((Vector2){ 0.030f, 0.012f })   /* em relacao ao monte, local de quem abre */
 
 /* Objetos soltos na mesa (objetos_mesa.c), presos ao tampo perto das 4

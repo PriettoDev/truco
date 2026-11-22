@@ -59,8 +59,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   refazer o fundo e o gabarito.
 - Zona central (raio 0,45): só vira, monte, cartas jogadas, efeitos e
   anúncios. TAMANHO PADRÃO das cartas da mesa (CARTA_PADRAO 0,81, 138 px
-  de largura no centro): jogadas, monte e leques usam o mesmo tamanho no
-  mundo; a vira é 1,08 vez maior; a mão de quem joga (2D) continua a maior.
+  de largura no centro): jogadas, monte, vira e leques têm EXATAMENTE o
+  mesmo tamanho no mundo (escolha de 21/11/2026; o destaque da vira é só o
+  brilho e a pulsada); a mão de quem joga (2D) continua a maior.
   TUDO PRESO AO TAMPO (escolha de 20/11/2026): no giro da câmera as cartas
   giram com a mesa, sem contra-rotação, e não mudam de tamanho (sem
   compensação de profundidade: de longe ficam menores, é a perspectiva
@@ -69,8 +70,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   baixo, os adversários de lado e simétricos; pouso sorteado de -7° a +7°.
   Monte e vira deitados no centro, na mesma direção, orientados para quem
   ABRE a mão (cada um os vê de um ângulo); a vira em cima, deslocada para o
-  monte aparecer por baixo; monte de 6 camadas levemente bagunçado (duas
-  cartas saem do bloco), sorteado uma vez por mão. A vira tem brilho
+  monte aparecer por baixo. Monte "de desenho animado": camadas quase
+  alinhadas com um degrau pequeno e regular (MONTE_DEGRAU) que mostra a
+  espessura, desvio sorteado de no máximo 0,3 cm e 1,5° por camada e uma
+  só carta levemente fora do bloco (até 3°), sorteado uma vez por mão; a
+  altura acompanha as cartas que restam (uma camada a cada 3 cartas: 9
+  com as 27 da mão, 13 com o baralho inteiro). A vira tem brilho
   dourado, rótulo "VIRA" (da tela, sempre de frente) logo abaixo da vira e
   do monte, estoura no início da mão e pulsa (0,4 s) no início de cada vez.
   Leques dos outros DEITADOS no tampo (escolha de 21/11/2026), de costas
@@ -126,31 +131,6 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   costas até a vira pousar. A câmera fica com quem estava; o giro até quem
   abre vem na cobertura. Clique ou ESPAÇO pula (partida_pular_animacao) e
   não conta como confirmação. Tempos em gui/anima.h (ANIMA_DIST_*).
-- Voo da carta jogada (cartas_mesa_voo_*): UM objeto só, da mão até a
-  mesa. Começa em pé, de frente para a câmera, exatamente no retângulo da
-  carta na mão (posta em 3D a 0,55 do olho) e termina EXATAMENTE na pose da
-  carta pousada (a conferência mede no máximo 1 px nos 4 cantos, no começo
-  e no fim; a mão, no começo e no fim de levantar e baixar, também).
-  Posição, inclinação, giro e tamanho mudam juntos, projetados
-  pela câmera a cada quadro: sai rápido e chega freando, arco baixo,
-  começa a deitar em 30% do caminho e acaba de deitar ao tocar a mesa, sem
-  quique. 0,50 s (ANIMA_VOO_CARTA). Todos os tempos de animação ficam em
-  gui/anima.h.
-- Ritmo depois de jogar: o voo vai até o pouso; a carta dá uma batidinha
-  (achata e volta) e um anel de luz se abre no tampo; depois o estado
-  PARTIDA_POUSO deixa a mesa à mostra por 1,0 s (nada clicável, a mão de
-  quem jogou visível e sem destaque) e só então entra a cobertura, em
-  0,3 s (TELAS_TEMPO_ENTRADA), ou a apuração. É ritmo, não regra.
-- Mão nova (estado PARTIDA_DISTRIBUINDO, 2,2 s, gui/distribuicao.c): a
-  partida já deu as cartas; a mesa mostra as 12 saindo de costas do topo do
-  monte, uma a cada 0,10 s em 3 voltas de 4 a partir de quem abre, voando
-  0,35 s em arco até os 4 leques deitados (crescem carta a carta; o monte
-  baixa de 9 para 6 camadas); depois a carta de cima levanta, gira
-  mostrando a face e pousa deslocada no monte (0,5 s), com estouro e
-  brilho. O painel das cartas mais fortes fica de costas até a vira pousar.
-  A câmera fica com quem estava; o giro até quem abre vem na cobertura.
-  Clique ou ESPAÇO pula (partida_pular_animacao) e não conta como
-  confirmação. Curvas de animação em gui/anima.h.
 - Mão de quem joga (gui/main_gui.c desenhar_mao, poses em cartas_mesa):
   cada carta é UM objeto com três poses projetadas pela câmera: MESA
   (deitada de costas no leque de quem vê, com o desalinho; o leque fica
