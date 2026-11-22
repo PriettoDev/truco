@@ -35,13 +35,22 @@ AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
                    : (ui_sobre(menu_area_jogar(), mouse) || ui_sobre(menu_area_sair(), mouse))
                        ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
 
-    /* clique num campo edita ele; fora de tudo, so sai do campo */
-    if (clique && !jogar && !sair) jogo_focar(j, noCampo);
+    /* clique num campo edita ele, com o cursor entre as letras onde caiu;
+       fora de tudo, so sai do campo */
+    if (clique && !jogar && !sair) {
+        if (noCampo >= 0) jogo_clicar(j, noCampo, ui_campo_letra_no_x(menu_area_campo(noCampo), j->campo[noCampo], mouse.x));
+        else jogo_focar(j, -1);
+    }
 
     /* Teclado: as letras chegam como codepoints (a raylib ja junta os
        acentos do sistema); o que a fonte nao tem e recusado em nomes.c. */
     while ((cp = GetCharPressed()) > 0) jogo_digitar(j, cp);
     if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) jogo_apagar(j);
+    if (IsKeyPressed(KEY_DELETE) || IsKeyPressedRepeat(KEY_DELETE)) jogo_apagar_frente(j);
+    if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) jogo_mover_cursor(j, -1);
+    if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT)) jogo_mover_cursor(j, 1);
+    if (IsKeyPressed(KEY_HOME)) jogo_cursor_inicio(j);
+    if (IsKeyPressed(KEY_END)) jogo_cursor_fim(j);
     if (IsKeyPressed(KEY_TAB)) jogo_proximo_campo(j, IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
     if (IsKeyPressed(KEY_ESCAPE)) jogo_focar(j, -1);
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) jogar = 1;
@@ -62,7 +71,7 @@ static void desenhar_coluna(const Jogo *j, int time) {
     ui_titulo(time == 0 ? "TIME AZUL" : "TIME VERMELHO", c.x + c.width * 0.5f, c.y + 18.0f, 60.0f, TEMA_COR_TEXTO);
     for (int linha = 0; linha < 3; linha++) {
         int campo = time * 3 + linha;
-        ui_campo(menu_area_campo(campo), ROTULOS[linha], j->campo[campo], j->foco == campo, j->tempo, cor);
+        ui_campo(menu_area_campo(campo), ROTULOS[linha], j->campo[campo], j->foco == campo, j->cursor, j->tempo, cor);
     }
 }
 
@@ -80,6 +89,6 @@ void menu_desenhar(const Jogo *j) {
     ui_titulo("x", TELA_LARGURA * 0.5f, 520.0f, 90.0f, TEMA_COR_MOLDURA);
     ui_botao_desenhar(&botaoJogar, menu_area_jogar(), "JOGAR", UI_COR_BOTAO_JOGAR, 62.0f, 1);
     ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 36.0f, 1);
-    ui_texto("Clique num nome para mudar  ·  TAB troca de campo  ·  ENTER joga", TELA_LARGURA * 0.5f, 1022.0f, 28.0f,
+    ui_texto("Clique num nome para mudar  ·  setas, Home e End andam  ·  TAB troca de campo  ·  ENTER joga", TELA_LARGURA * 0.5f, 1022.0f, 28.0f,
              Fade(TEMA_COR_TEXTO, 0.6f));
 }

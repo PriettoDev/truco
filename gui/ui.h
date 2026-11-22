@@ -42,8 +42,11 @@ void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color 
 int ui_sobre(Rectangle r, Vector2 mouse);
 
 /* Campo de texto: rotulo pequeno em cima, caixa, texto e o cursor piscando
-   no fim quando esta em foco (tempo = segundos para o pisca). corFoco e a
-   moldura quando em foco (a cor do time no menu). */
-void ui_campo(Rectangle r, const char *rotulo, const char *texto, int foco, float tempo, Color corFoco);
+   na posicao 'cursor' (em bytes, nomes.h) quando esta em foco (tempo =
+   segundos para o pisca). corFoco e a moldura quando em foco (a cor do
+   time no menu). */
+void ui_campo(Rectangle r, const char *rotulo, const char *texto, int foco, int cursor, float tempo, Color corFoco);
+/* Antes de qual letra (0 = antes da primeira) cai um clique em x. */
+int ui_campo_letra_no_x(Rectangle r, const char *texto, float x);
 
 #endif

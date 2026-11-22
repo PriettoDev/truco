@@ -198,6 +198,9 @@ int main(void) {
             jogo_digitar(&jogo, cp);
             c += n;
         }
+        /* o cursor no meio: Home e "Seu " na frente, o cursor fica antes do Z */
+        jogo_cursor_inicio(&jogo);
+        for (const char *c = "Seu "; *c; c++) jogo_digitar(&jogo, *c);
         jogo.tempo = 0.2f;   /* cursor aceso */
         for (int k = 0; k < 2; k++) {
             tela_comecar_desenho();

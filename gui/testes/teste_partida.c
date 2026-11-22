@@ -260,7 +260,7 @@ typedef struct {
 static Lance lances[4096];
 static EstatisticasPartida esperado;
 static int totEstatisticas, totCorridasVistas;
-static int qtdLances, totHistoricos, totLancesConferidos;
+static int qtdLances, totHistoricos, totLancesConferidos, totSemTruco;
 
 static void anotar(int mao, int rodada, int evento, int assento, Carta carta) {
     if (qtdLances < (int)(sizeof lances / sizeof lances[0]))
@@ -282,6 +282,7 @@ static int pedir_anotando(PartidaGui *p) {
     int mao = p->mesa.numeroDaRodada, rodada = p->mao.rodada_atual + 1, assento = p->assentoDaVez;
     Carta nada = { 0, 0 };
     if (!partida_pedir_truco(p)) return 0;
+    esperado.pedidos++;
     anotar(mao, rodada, tipo_do_valor(p->mao.aposta.pedido), assento, nada);
     return 1;
 }
@@ -290,6 +291,8 @@ static int responder_anotando(PartidaGui *p, RespostaTruco r) {
     int mao = p->mesa.numeroDaRodada, rodada = p->mao.rodada_atual + 1, assento = p->assentoResponde;
     Carta nada = { 0, 0 };
     if (!partida_responder(p, r)) return 0;
+    esperado.respondeu[assento]++;
+    if (r == RESPOSTA_AUMENTAR) esperado.pedidos++;   /* o aumento e um pedido novo */
     anotar(mao, rodada, r == RESPOSTA_ACEITAR ? VAR_ACEITOU : r == RESPOSTA_CORRER ? VAR_CORREU
                                                                      : tipo_do_valor(p->mao.aposta.pedido),
            assento, nada);
@@ -634,6 +637,12 @@ static int jogar_partida(PartidaGui *p, int numero) {
         for (int s = 0; s < 4; s++)
             CONFERE(e.corridas[s] == esperado.corridas[s], "partida %d: assento %d correu %d vezes, esperado %d", numero,
                     s, e.corridas[s], esperado.corridas[s]);
+        for (int s = 0; s < 4; s++)
+            CONFERE(e.respondeu[s] == esperado.respondeu[s] && e.corridas[s] <= e.respondeu[s],
+                    "partida %d: assento %d respondeu %d pedidos (correu %d), esperado %d", numero, s, e.respondeu[s],
+                    e.corridas[s], esperado.respondeu[s]);
+        CONFERE(e.pedidos == esperado.pedidos, "partida %d: %d pedidos, esperado %d", numero, e.pedidos, esperado.pedidos);
+        if (e.pedidos == 0) totSemTruco++;
         totEstatisticas++;
         for (int s = 0; s < 4; s++) totCorridasVistas += e.corridas[s];
     }
@@ -861,8 +870,42 @@ static void testar_retomar(PartidaGui *p) {
     CONFERE(totRetomadas > 0, "nenhuma retomada conferida");
 }
 
+/* A taxa "correu X de Y" num historico montado a mao: um pedido, um
+   aumento (que responde ao pedido) e uma corrida (que responde ao aumento);
+   e uma partida sem nenhum pedido. */
+static void testar_taxa_de_corrida(void) {
+    tp_listad *h = inicializarHistorico();
+    Carta vira = { 0, 0 };
+    RegistroRodada r = criarRegistroRodada(1, 1, vira, 1);
+    EstatisticasPartida e;
+    adicionarRodadaHistorico(h, r);
+    estatisticas_calcular(h, &e);
+    CONFERE(e.pedidos == 0 && e.respondeu[0] + e.respondeu[1] + e.respondeu[2] + e.respondeu[3] == 0,
+            "historico sem truco contou %d pedidos", e.pedidos);
+    r = criarRegistroRodada(2, 1, vira, 1);
+    registrarAposta(&r, (EventoAposta){ VAR_PEDIU_TRUCO, 0, 1, 1, 3 });
+    registrarAposta(&r, (EventoAposta){ VAR_PEDIU_SEIS, 1, 2, 3, 6 });
+    registrarAposta(&r, (EventoAposta){ VAR_CORREU, 2, 1, 3, 6 });
+    r.duplaVencedora = 2;
+    r.encerradaPorCorrida = 1;
+    r.valorMao = 3;
+    adicionarRodadaHistorico(h, r);
+    r = criarRegistroRodada(3, 1, vira, 1);   /* outra mao: o 3 aceita o truco do 1 */
+    registrarAposta(&r, (EventoAposta){ VAR_PEDIU_TRUCO, 1, 2, 1, 3 });
+    registrarAposta(&r, (EventoAposta){ VAR_ACEITOU, 2, 1, 1, 3 });
+    adicionarRodadaHistorico(h, r);
+    estatisticas_calcular(h, &e);
+    CONFERE(e.pedidos == 3, "taxa: %d pedidos, esperado 3", e.pedidos);
+    CONFERE(e.respondeu[0] == 0 && e.respondeu[1] == 1 && e.respondeu[2] == 2 && e.respondeu[3] == 0,
+            "taxa: respostas %d %d %d %d, esperado 0 1 2 0", e.respondeu[0], e.respondeu[1], e.respondeu[2],
+            e.respondeu[3]);
+    CONFERE(e.corridas[2] == 1 && e.corridas[0] + e.corridas[1] + e.corridas[3] == 0, "taxa: corridas erradas");
+    destruirHistorico(h);
+}
+
 static void testar_nomes(void) {
     char n[NOME_TAMANHO] = "";
+    int c;
     for (int i = 0; i < 20; i++) nome_inserir(n, 'a');
     CONFERE(nome_letras(n) == NOME_LETRAS_MAX && strlen(n) == NOME_LETRAS_MAX, "nome passou de %d letras: %d",
             NOME_LETRAS_MAX, nome_letras(n));
@@ -880,6 +923,44 @@ static void testar_nomes(void) {
     snprintf(n, sizeof n, "  Dona Bete ");
     nome_arrumar(n, "Kiko");
     CONFERE(strcmp(n, "Dona Bete") == 0, "espacos das pontas ficaram: \"%s\"", n);
+
+    /* cursor no meio da palavra, com acentos dos dois lados */
+    snprintf(n, sizeof n, "Jo");
+    c = nome_byte_da_letra(n, 1);
+    CONFERE(nome_inserir_em(n, &c, 0xE3) && strcmp(n, "Jão") == 0 && c == 3, "inserir no meio: \"%s\" cursor %d", n, c);
+    CONFERE(nome_apagar_antes(n, &c) && strcmp(n, "Jo") == 0 && c == 1, "backspace no meio: \"%s\" cursor %d", n, c);
+    snprintf(n, sizeof n, "Zé Ná");
+    c = nome_byte_da_letra(n, 3);   /* antes do N */
+    CONFERE(c == 4 && nome_letra_do_byte(n, c) == 3, "letra 3 de \"Zé Ná\" no byte %d", c);
+    c = nome_cursor_andar(n, c, -2);
+    CONFERE(c == 1, "duas letras para a esquerda pularam o acento errado (%d)", c);
+    CONFERE(nome_apagar_depois(n, c) && strcmp(n, "Z Ná") == 0, "delete nao tirou o é inteiro: \"%s\"", n);
+    CONFERE(nome_cursor_valido(n, 4) == 3, "cursor no meio do á nao foi consertado (%d)", nome_cursor_valido(n, 4));
+    CONFERE(nome_cursor_andar(n, 0, -5) == 0 && nome_cursor_andar(n, 0, 99) == (int)strlen(n), "cursor passou das pontas");
+    c = (int)strlen(n);
+    CONFERE(nome_apagar_depois(n, c) == 0, "delete no fim apagou algo");
+    c = 0;
+    CONFERE(nome_apagar_antes(n, &c) == 0, "backspace no comeco apagou algo");
+    /* cheio: 14 letras, inserir no meio e recusado e o cursor fica */
+    for (n[0] = '\0'; nome_inserir(n, 0xE7); ) { }
+    c = nome_byte_da_letra(n, 5);
+    CONFERE(nome_inserir_em(n, &c, 'x') == 0 && c == 10 && nome_letras(n) == NOME_LETRAS_MAX, "nome cheio aceitou letra");
+    for (int k = 0; k < 2000; k++) {   /* edicao aleatoria: o texto nunca fica com UTF-8 quebrado */
+        int op = rand() % 4, ok = 1;
+        if (op == 0) nome_inserir_em(n, &c, rand() % 2 ? 'a' + rand() % 26 : 0xC0 + rand() % 64);
+        else if (op == 1) nome_apagar_antes(n, &c);
+        else if (op == 2) nome_apagar_depois(n, c);
+        else c = nome_cursor_andar(n, c, rand() % 5 - 2);
+        for (int b = 0; n[b]; b++) {
+            unsigned char x = (unsigned char)n[b];
+            if (x >= 0xC0) ok = ok && ((unsigned char)n[b + 1] & 0xC0) == 0x80;
+            if ((x & 0xC0) == 0x80) ok = ok && b > 0 && (unsigned char)n[b - 1] >= 0xC0;
+        }
+        CONFERE(ok && nome_letras(n) <= NOME_LETRAS_MAX && c == nome_cursor_valido(n, c),
+                "edicao %d quebrou o UTF-8 ou o cursor (\"%s\", %d)", k, n, c);
+        if (!ok) break;
+    }
+    testar_taxa_de_corrida();
 }
 
 /* O caminho inteiro: menu (editar nomes) -> abertura -> partida ate o fim
@@ -904,7 +985,23 @@ static void testar_jogo(PartidaGui *p) {
             "campo vazio nao voltou ao padrao (\"%s\")", j.campo[CAMPO_ASSENTO_2]);
     jogo_focar(&j, CAMPO_TIME_VERMELHO);
     while (jogo_apagar(&j)) { }
-    for (const char *c = "Os Patos"; *c; c++) jogo_digitar(&j, *c);
+    for (const char *c = "Os Ptos"; *c; c++) jogo_digitar(&j, *c);
+    /* o cursor do menu: clique entre o P e o t, digita o a; Home, Delete,
+       End, setas */
+    jogo_clicar(&j, CAMPO_TIME_VERMELHO, 4);
+    jogo_digitar(&j, 'a');
+    CONFERE(strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0, "clique no meio nao inseriu ali: \"%s\"",
+            j.campo[CAMPO_TIME_VERMELHO]);
+    jogo_cursor_inicio(&j);
+    jogo_apagar_frente(&j);
+    jogo_digitar(&j, 'O');
+    jogo_cursor_fim(&j);
+    jogo_mover_cursor(&j, -1);
+    jogo_apagar(&j);
+    jogo_digitar(&j, 'o');
+    jogo_mover_cursor(&j, 1);
+    CONFERE(strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0 && j.cursor == 8,
+            "Home/Delete/End/setas no menu: \"%s\" cursor %d", j.campo[CAMPO_TIME_VERMELHO], j.cursor);
 
     jogo_jogar(&j);
     CONFERE(j.tela == JOGO_ABERTURA, "JOGAR nao levou a abertura");
@@ -1023,7 +1120,8 @@ int main(void) {
                                       exemploPorEstado[e]);
     printf("  historico conferido        : %d partidas | %d jogadas e eventos de aposta\n", totHistoricos,
            totLancesConferidos);
-    printf("  estatisticas do fim        : %d partidas | %d corridas contadas\n", totEstatisticas, totCorridasVistas);
+    printf("  estatisticas do fim        : %d partidas | %d corridas contadas | %d partidas sem truco\n", totEstatisticas,
+           totCorridasVistas, totSemTruco);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);
     printf("  erros do teste             : %d\n", erros);
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");

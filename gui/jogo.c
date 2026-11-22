@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "jogo.h"
 #include "anima.h"
 
@@ -23,15 +24,25 @@ static void mudar_tela(Jogo *j, TelaJogo tela) {
 void jogo_iniciar(Jogo *j, PartidaGui *partida) {
     j->partida = partida;
     j->foco = -1;
+    j->cursor = 0;
     j->partidas = 0;
     for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(j->campo[c], NOME_TAMANHO, "%s", jogo_padrao_do_campo(c));
     mudar_tela(j, JOGO_MENU);
 }
 
 void jogo_focar(Jogo *j, int campo) {
+    if (campo < 0 || campo >= JOGO_CAMPOS) campo = -1;
+    if (campo == j->foco && campo >= 0) return;   /* ja esta nele: nao mexe no que esta sendo digitado */
     /* quem sai do campo: vazio volta ao padrao */
     if (j->foco >= 0) nome_arrumar(j->campo[j->foco], jogo_padrao_do_campo(j->foco));
-    j->foco = (campo >= 0 && campo < JOGO_CAMPOS) ? campo : -1;
+    j->foco = campo;
+    j->cursor = campo >= 0 ? (int)strlen(j->campo[campo]) : 0;
+}
+
+void jogo_clicar(Jogo *j, int campo, int letra) {
+    if (j->tela != JOGO_MENU) return;
+    jogo_focar(j, campo);
+    if (j->foco >= 0) j->cursor = nome_byte_da_letra(j->campo[j->foco], letra);
 }
 
 void jogo_proximo_campo(Jogo *j, int voltar) {
@@ -40,14 +51,32 @@ void jogo_proximo_campo(Jogo *j, int voltar) {
     jogo_focar(j, c);
 }
 
+static int editando(const Jogo *j) {
+    return j->tela == JOGO_MENU && j->foco >= 0;
+}
+
 int jogo_digitar(Jogo *j, int codepoint) {
-    if (j->tela != JOGO_MENU || j->foco < 0) return 0;
-    return nome_inserir(j->campo[j->foco], codepoint);
+    return editando(j) && nome_inserir_em(j->campo[j->foco], &j->cursor, codepoint);
 }
 
 int jogo_apagar(Jogo *j) {
-    if (j->tela != JOGO_MENU || j->foco < 0) return 0;
-    return nome_apagar(j->campo[j->foco]);
+    return editando(j) && nome_apagar_antes(j->campo[j->foco], &j->cursor);
+}
+
+int jogo_apagar_frente(Jogo *j) {
+    return editando(j) && nome_apagar_depois(j->campo[j->foco], j->cursor);
+}
+
+void jogo_mover_cursor(Jogo *j, int letras) {
+    if (editando(j)) j->cursor = nome_cursor_andar(j->campo[j->foco], j->cursor, letras);
+}
+
+void jogo_cursor_inicio(Jogo *j) {
+    if (editando(j)) j->cursor = 0;
+}
+
+void jogo_cursor_fim(Jogo *j) {
+    if (editando(j)) j->cursor = (int)strlen(j->campo[j->foco]);
 }
 
 void jogo_jogar(Jogo *j) {

@@ -56,15 +56,19 @@ static void painel_estatisticas(const PartidaGui *p, float a) {
 
     y += 156.0f;
     ui_texto("Correram do truco", cx, y, 32.0f, Fade(TEMA_COR_TEXTO, 0.75f * a));
+    if (e.pedidos == 0) {
+        ui_texto("Ninguém pediu truco nesta partida", cx, y + 60.0f, 36.0f, Fade(TEMA_COR_TEXTO, a));
+        return;
+    }
     for (int s = 0; s < 4; s++) {
         /* duas colunas: o time azul a esquerda, o vermelho a direita, como
-           no placar */
+           no placar; a taxa conta so os pedidos que o jogador respondeu */
         float col = r.x + (s % 2 == 0 ? r.width * 0.27f : r.width * 0.73f);
         float yy = y + 42.0f + (s / 2) * 70.0f;
-        const char *vezes = e.corridas[s] == 0 ? "nenhuma vez"
-                            : TextFormat("%d %s", e.corridas[s], e.corridas[s] == 1 ? "vez" : "vezes");
+        const char *taxa = e.respondeu[s] == 0 ? "nenhum pedido"
+                                               : TextFormat("correu %d de %d", e.corridas[s], e.respondeu[s]);
         ui_texto_que_cabe(partida_nome(s), col, yy, 32.0f, r.width * 0.44f, Fade(cor_do_time(s % 2), a));
-        ui_texto(vezes, col, yy + 32.0f, 26.0f, Fade(TEMA_COR_TEXTO, 0.88f * a));
+        ui_texto(taxa, col, yy + 32.0f, 26.0f, Fade(TEMA_COR_TEXTO, 0.88f * a));
     }
 }
 

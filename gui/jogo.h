@@ -36,6 +36,7 @@ typedef struct {
     float tempo;                           /* segundos na tela atual */
     char campo[JOGO_CAMPOS][NOME_TAMANHO];
     int foco;                              /* campo sendo editado, ou -1 */
+    int cursor;                            /* no campo em foco, em bytes (nomes.h) */
     PartidaGui *partida;
     int partidas;                          /* quantas partidas ja comecaram */
     int perguntandoSair;                   /* painel "Voltar ao menu?" aberto (ESC): a partida para */
@@ -46,10 +47,21 @@ void jogo_iniciar(Jogo *j, PartidaGui *partida);
 /* Menu */
 const char *jogo_padrao_do_campo(int campo);
 int jogo_assento_do_campo(int campo);      /* -1 para os nomes de time */
-void jogo_focar(Jogo *j, int campo);       /* -1 = nenhum; o que saiu e arrumado */
+/* -1 = nenhum; o que saiu e arrumado. O cursor vai para o fim do campo
+   novo (clicar no mesmo campo nao arruma nem move: use jogo_clicar). */
+void jogo_focar(Jogo *j, int campo);
 void jogo_proximo_campo(Jogo *j, int voltar);
+/* Clique do mouse no campo, entre as letras: o main_gui.c mede o texto e
+   diz antes de qual letra caiu (0 = antes da primeira). */
+void jogo_clicar(Jogo *j, int campo, int letra);
+/* Edicao na posicao do cursor: digitar, Backspace (antes) e Delete (depois). */
 int jogo_digitar(Jogo *j, int codepoint);
 int jogo_apagar(Jogo *j);
+int jogo_apagar_frente(Jogo *j);
+/* Setas (letras = -1 ou +1), Home e End. */
+void jogo_mover_cursor(Jogo *j, int letras);
+void jogo_cursor_inicio(Jogo *j);
+void jogo_cursor_fim(Jogo *j);
 /* JOGAR: arruma os nomes, entrega a partida e comeca uma nova do zero. */
 void jogo_jogar(Jogo *j);
 void jogo_sair(Jogo *j);

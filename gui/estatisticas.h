@@ -16,6 +16,10 @@ typedef struct {
     int numeroMao;
     int dupla;          /* quem levou, dupla interna 0/1 */
     int corridas[4];    /* por assento: quantas vezes correu do truco */
+    /* por assento: quantos pedidos ele respondeu (aceitou, correu ou
+       aumentou), para a taxa "correu 2 de 3" */
+    int respondeu[4];
+    int pedidos;        /* pedidos na partida (truco, seis e doze, aumentos inclusive) */
 } EstatisticasPartida;
 
 void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e);

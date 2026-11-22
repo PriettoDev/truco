@@ -19,29 +19,81 @@ int nome_letras(const char *nome) {
     return n;
 }
 
-int nome_inserir(char nome[NOME_TAMANHO], int codepoint) {
-    size_t n = strlen(nome);
+static int continuacao(unsigned char b) {
+    return (b & 0xC0) == 0x80;   /* 10xxxxxx: segundo byte de uma letra */
+}
+
+int nome_cursor_valido(const char *nome, int cursor) {
+    int n = (int)strlen(nome);
+    if (cursor < 0) return 0;
+    if (cursor > n) return n;
+    while (cursor > 0 && continuacao((unsigned char)nome[cursor])) cursor--;   /* no meio de um acento: volta */
+    return cursor;
+}
+
+int nome_inserir_em(char nome[NOME_TAMANHO], int *cursor, int codepoint) {
+    unsigned char bytes[2];
+    int n = (int)strlen(nome), tam, c = nome_cursor_valido(nome, *cursor);
     if (!nome_aceita(codepoint) || nome_letras(nome) >= NOME_LETRAS_MAX) return 0;
     if (codepoint < 0x80) {
-        if (n + 1 >= NOME_TAMANHO) return 0;
-        nome[n] = (char)codepoint;
-        nome[n + 1] = '\0';
+        bytes[0] = (unsigned char)codepoint;
+        tam = 1;
     } else {   /* Latin-1 em UTF-8: dois bytes */
-        if (n + 2 >= NOME_TAMANHO) return 0;
-        nome[n] = (char)(0xC0 | (codepoint >> 6));
-        nome[n + 1] = (char)(0x80 | (codepoint & 0x3F));
-        nome[n + 2] = '\0';
+        bytes[0] = (unsigned char)(0xC0 | (codepoint >> 6));
+        bytes[1] = (unsigned char)(0x80 | (codepoint & 0x3F));
+        tam = 2;
     }
+    if (n + tam >= NOME_TAMANHO) return 0;
+    memmove(nome + c + tam, nome + c, (size_t)(n - c + 1));   /* abre espaco, com o '\0' junto */
+    memcpy(nome + c, bytes, (size_t)tam);
+    *cursor = c + tam;
     return 1;
 }
 
-int nome_apagar(char nome[NOME_TAMANHO]) {
-    size_t n = strlen(nome);
-    if (n == 0) return 0;
-    /* volta ate o comeco da ultima letra (pula os bytes 10xxxxxx) */
-    do n--; while (n > 0 && ((unsigned char)nome[n] & 0xC0) == 0x80);
-    nome[n] = '\0';
+int nome_apagar_antes(char nome[NOME_TAMANHO], int *cursor) {
+    int c = nome_cursor_valido(nome, *cursor), ini;
+    if (c == 0) return 0;
+    ini = nome_cursor_andar(nome, c, -1);
+    memmove(nome + ini, nome + c, strlen(nome + c) + 1);
+    *cursor = ini;
     return 1;
+}
+
+int nome_apagar_depois(char nome[NOME_TAMANHO], int cursor) {
+    int c = nome_cursor_valido(nome, cursor), fim = nome_cursor_andar(nome, c, 1);
+    if (fim == c) return 0;
+    memmove(nome + c, nome + fim, strlen(nome + fim) + 1);
+    return 1;
+}
+
+int nome_cursor_andar(const char *nome, int cursor, int letras) {
+    int n = (int)strlen(nome), c = nome_cursor_valido(nome, cursor);
+    for (; letras > 0 && c < n; letras--)
+        do c++; while (c < n && continuacao((unsigned char)nome[c]));
+    for (; letras < 0 && c > 0; letras++)
+        do c--; while (c > 0 && continuacao((unsigned char)nome[c]));
+    return c;
+}
+
+int nome_byte_da_letra(const char *nome, int letra) {
+    return nome_cursor_andar(nome, 0, letra < 0 ? 0 : letra);
+}
+
+int nome_letra_do_byte(const char *nome, int byte) {
+    int c = nome_cursor_valido(nome, byte), letras = 0;
+    for (int i = 0; i < c; i++)
+        if (!continuacao((unsigned char)nome[i])) letras++;
+    return letras;
+}
+
+int nome_inserir(char nome[NOME_TAMANHO], int codepoint) {
+    int c = (int)strlen(nome);
+    return nome_inserir_em(nome, &c, codepoint);
+}
+
+int nome_apagar(char nome[NOME_TAMANHO]) {
+    int c = (int)strlen(nome);
+    return nome_apagar_antes(nome, &c);
 }
 
 void nome_arrumar(char nome[NOME_TAMANHO], const char *padrao) {

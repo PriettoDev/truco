@@ -32,9 +32,20 @@ void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e) {
     e->dupla = -1;
     for (const tp_no *no = ini; no != NULL; no = avancarVar(no)) {
         const RegistroRodada *r = &no->info;
-        for (int k = 0; k < r->qtdEventos; k++)
-            if (r->eventos[k].tipo == VAR_CORREU && r->eventos[k].indiceJogador >= 0 && r->eventos[k].indiceJogador < 4)
-                e->corridas[r->eventos[k].indiceJogador]++;
+        /* Os eventos de aposta da rodada, em ordem. Um pedido fica PENDENTE
+           ate alguem responder: quem aceita, corre ou pede mais (o aumento
+           e um pedido feito com outro pendente) respondeu a ele. O pedido
+           nunca atravessa a rodada: a resposta vem antes da carta. */
+        int pendente = 0;
+        for (int k = 0; k < r->qtdEventos; k++) {
+            const EventoAposta *ev = &r->eventos[k];
+            int s = ev->indiceJogador, valido = s >= 0 && s < 4;
+            int pedido = ev->tipo == VAR_PEDIU_TRUCO || ev->tipo == VAR_PEDIU_SEIS || ev->tipo == VAR_PEDIU_DOZE;
+            if (pendente && valido) e->respondeu[s]++;
+            if (ev->tipo == VAR_CORREU && valido) e->corridas[s]++;
+            if (pedido) e->pedidos++;
+            pendente = pedido;
+        }
         if (r->numeroMao != ultimaMao) {   /* cada mao uma vez */
             int valor, dupla = dupla_da_mao(no, r->numeroMao, &valor);
             ultimaMao = r->numeroMao;
