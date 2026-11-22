@@ -396,7 +396,6 @@ void partida_nome_do_valor(int valor, char *saida, int tamanho) {
     const char *nome = NULL;
     if (valor == 3) nome = "TRUCO";
     if (valor == 6) nome = "SEIS";
-    if (valor == 9) nome = "NOVE";
     if (valor == 12) nome = "DOZE";
     if (nome) snprintf(saida, (size_t)tamanho, "%s", nome);
     else snprintf(saida, (size_t)tamanho, "%d", valor);

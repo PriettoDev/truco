@@ -32,7 +32,7 @@ para pintar (molde do tampo, mesa em perspectiva, objetos a 29°) estão em
 | `retratos/p1_neutro.png` … `p4_neutro.png` | 256 x 256 | transparente | Rosto de cada jogador, recortado em círculo. `pN` é o assento N-1 (p1 = assento 0). Aparece no placar, nos crachás, na tela de preparo e nos troféus. |
 | `ui/logo.png` | 1200 x 400 | transparente | Título na tela inicial. |
 | `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | Só o verso. As faces das cartas são desenhadas pelo jogo. |
-| `ui/grito_truco.png`, `grito_seis.png`, `grito_nove.png`, `grito_doze.png` | 1000 x 360 | transparente | Letreiro do pedido. |
+| `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | Letreiro do pedido. |
 
 ### Objetos (opcionais)
 Copo, petisqueira, garrafa e pratinho de limão são feitos EM CÓDIGO

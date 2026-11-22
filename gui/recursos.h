@@ -25,7 +25,6 @@ typedef enum {
 
     REC_GRITO_TRUCO,
     REC_GRITO_SEIS,
-    REC_GRITO_NOVE,
     REC_GRITO_DOZE,
 
     REC_OBJ_COPO,          /* os 4 objetos da mesa, na ordem de OBJETOS_SLOTS */

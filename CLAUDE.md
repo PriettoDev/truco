@@ -326,7 +326,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
     aceite final, a vez volta para quem estava jogando (main.c 386-404).
     O main.c deixa a dupla escolher quem fala (235-246); aqui a regra é fixa.
   - O botão de pedir pergunta ao módulo (mao_pedir numa cópia da Mao), sem
-    repetir as regras do aposta.c. Rótulos: 3 TRUCO, 6 SEIS, 9 NOVE, 12 DOZE;
+    repetir as regras do aposta.c. Rótulos: 3 TRUCO, 6 SEIS, 12 DOZE (o enunciado não tem nove);
     fora da tabela, "PEDIR <valor>".
   - Telas do truco: anúncio (1,2 s, ninguém vê mão), cobertura da resposta
     e resposta (só quem responde vê a própria mão; só os botões respondem,

@@ -188,7 +188,7 @@ int partida_confirmar(PartidaGui *p);
    Devolve 1 se a carta saiu da mao. */
 int partida_jogar_carta(PartidaGui *p, int pos);
 
-/* Quem esta na vez pede truco (ou seis, nove, doze...). So em
+/* Quem esta na vez pede truco (ou seis, doze...). So em
    VEZ_DO_JOGADOR, antes de jogar a carta e depois da trava. Devolve 1 se
    o modulo aceitou o pedido. */
 int partida_pedir_truco(PartidaGui *p);
@@ -208,7 +208,8 @@ int partida_pode_pedir(const PartidaGui *p, int *proximo);
    cinza mostra que o seis existe, mas nao e a sua vez de pedir. */
 int partida_proximo_valor(const PartidaGui *p);
 
-/* Nome do valor para botoes e anuncios: 3 TRUCO, 6 SEIS, 9 NOVE, 12 DOZE.
+/* Nome do valor para botoes e anuncios: 3 TRUCO, 6 SEIS, 12 DOZE (o
+   enunciado so tem esses tres pedidos; nao ha nove).
    Fora da tabela, o proprio numero ("15"), para a tela nao quebrar se a
    sequencia do aposta.c mudar. saida precisa de pelo menos 12 bytes. */
 void partida_nome_do_valor(int valor, char *saida, int tamanho);

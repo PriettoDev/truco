@@ -668,14 +668,15 @@ static void casos_de_truco(PartidaGui *p) {
 
     ok = 1;
     {
+        /* o enunciado so tem truco, seis e doze: 9 nao tem nome */
         const int valores[] = { 3, 6, 9, 12, 15 };
-        const char *nomes[] = { "TRUCO", "SEIS", "NOVE", "DOZE", "15" };
+        const char *nomes[] = { "TRUCO", "SEIS", "9", "DOZE", "15" };
         for (int i = 0; i < 5; i++) {
             partida_nome_do_valor(valores[i], nome, (int)sizeof nome);
             for (int c = 0; nome[c] || nomes[i][c]; c++) ok = ok && nome[c] == nomes[i][c];
         }
     }
-    caso_truco("rotulos: 3 TRUCO, 6 SEIS, 9 NOVE, 12 DOZE, 15 -> \"15\"", ok);
+    caso_truco("rotulos: 3 TRUCO, 6 SEIS, 12 DOZE, 9 e 15 -> numero", ok);
     CONFERE(p->falhas == 0, "casos de truco: %d falhas", p->falhas);
 }
 

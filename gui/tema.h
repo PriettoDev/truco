@@ -48,7 +48,6 @@
 #define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  200 x 300  */
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
 #define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
-#define TEMA_IMG_GRITO_NOVE   "ui/grito_nove.png"
 #define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
