@@ -241,12 +241,26 @@ int main(void) {
            embaralhar (os tempos dependem de quantas cartas voltam) */
         float vira = inventario_recolher_vira_inicio(&partida), emb = inventario_recolher_embaralhar_inicio(&partida);
         const float ts[11] = { 0.10f, 0.30f, 0.55f, vira + 0.12f, vira + 0.28f, emb + 0.12f, emb + 0.38f,
-                               emb + 0.58f, emb + 0.80f, emb + 1.04f, emb + 1.25f };
+                               emb + 0.58f, emb + 0.80f, emb + 1.04f, emb + 1.40f };
         for (int k = 0; k < 11; k++) {
             char nome[32];
             passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
             snprintf(nome, sizeof nome, "26_recolher_%02d", k);
             capturar(nome, LONGE);
+        }
+    }
+    {   /* a troca de estado: os 3 ultimos quadros do RECOLHENDO e os 3
+           primeiros do DISTRIBUINDO, seguidos, a 60 por segundo */
+        float fim = partida_tempo_recolher(&partida);
+        while (partida.estado == PARTIDA_RECOLHENDO && partida.tempoNoEstado < fim - 6.5f / 60.0f)
+            quadro(1.0f / 60.0f, LONGE);
+        for (int k = 0; k < 10; k++) {   /* a prancha pega os 3 de cada lado da troca */
+            char nome[64];
+            quadro(1.0f / 60.0f, LONGE);   /* um quadro de jogo... */
+            quadro(0.0f, LONGE);           /* ...e o mesmo de novo, para a captura */
+            snprintf(nome, sizeof nome, "%s_28_troca_%d_%s_%.3f.png", CAPTURA_PREFIXO, k,
+                     partida.estado == PARTIDA_RECOLHENDO ? "recolhendo" : "distribuindo", partida.tempoNoEstado);
+            TakeScreenshot(nome);
         }
     }
 

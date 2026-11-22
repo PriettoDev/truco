@@ -471,7 +471,8 @@ static int conferir_quarenta(void) {
     static CartaSolta soltas[CENA_MAX_SOLTAS];
     static ObjetoMesa antes[CONTINUIDADE_MAX], agora[CONTINUIDADE_MAX];
     CartaJogadaTela jogadas[TOTAL_CARTAS];
-    int achou = 0, quadros = 0, maos = 0, nAntes = 0, saltos = 0;
+    int achou = 0, quadros = 0, maos = 0, nAntes = 0, saltos = 0, altas = 0;
+    float maisAlta = 0.0f, maiorTamanho = 0.0f;
     float maiorPx = 0.0f, maiorGraus = 0.0f, giro = layout_angulo_do_assento(0);
     char erro[160], onde[160] = "";
     EstadoPartida estadoAntes = PARTIDA_INICIO_MAO;
@@ -496,6 +497,39 @@ static int conferir_quarenta(void) {
         } else if (cena_cartas_desenhadas(&p, &m) != INVENTARIO_CARTAS) {
             if (achou++ < 3) TraceLog(LOG_WARNING, "CONFERENCIA: a mesa desenha %d cartas (estado %d, t %.2f)",
                                       cena_cartas_desenhadas(&p, &m), (int)p.estado, p.tempoNoEstado);
+        }
+        /* Voltando ao monte (fim da rodada, recolher e a vira): rente ao
+           tampo. O centro nunca acima de ANIMA_VOLTA_ALTURA_MAX_CM e, vista
+           dos 4 assentos, a carta nunca maior que ANIMA_VOLTA_TAMANHO_MAX
+           vezes ela deitada no mesmo ponto. As soltas estao na ordem do
+           inventario (cena.c). */
+        {
+            int k = 0;
+            for (int i = 0; i < inv.qtd; i++) {
+                const CartaNoLugar *c = &inv.cartas[i];
+                CartaSolta deitada;
+                Vector3 cantos[4], chao[4];
+                float y = 0.0f;
+                if (c->lugar != LUGAR_MOVENDO || c->trajeto == TRAJETO_VOO) continue;
+                if (k >= m.qtdSoltas) break;
+                if (c->trajeto != TRAJETO_FIM_RODADA && c->trajeto != TRAJETO_RECOLHER &&
+                    c->trajeto != TRAJETO_VIRA_VOLTA) { k++; continue; }
+                cartas_mesa_cantos_da_solta(&soltas[k], cantos);
+                deitada = soltas[k];
+                deitada.virada = 0.0f;
+                deitada.viradaBaixa = 0;
+                deitada.centro.y = JOGADA_ALTURA;
+                cartas_mesa_cantos_da_solta(&deitada, chao);
+                for (int q = 0; q < 4; q++) y += cantos[q].y * 0.25f;
+                maisAlta = fmaxf(maisAlta, y / MUNDO_CM);
+                for (int s = 0; s < 4; s++) {
+                    float g = layout_angulo_do_assento(s);
+                    Rectangle a = cartas_mesa_caixa_na_tela(cantos, g), b = cartas_mesa_caixa_na_tela(chao, g);
+                    maiorTamanho = fmaxf(maiorTamanho, fmaxf(a.width / b.width, a.height / b.height));
+                }
+                if (y > ANIMA_VOLTA_ALTURA_MAX_CM * MUNDO_CM || maiorTamanho > ANIMA_VOLTA_TAMANHO_MAX) altas++;
+                k++;
+            }
         }
         /* continuidade: cada objeto contra ele mesmo no quadro anterior */
         n = cartas_mesa_objetos(&m, giro, agora, CONTINUIDADE_MAX);
@@ -535,7 +569,10 @@ static int conferir_quarenta(void) {
         estadoAntes = p.estado;
     }
     srand((unsigned)time(NULL));   /* devolve o sorteio de verdade ao jogo */
-    achou += saltos;
+    achou += saltos + altas;
+    TraceLog(altas ? LOG_WARNING : LOG_INFO, "CONFERENCIA: voltando ao monte: centro no maximo a %.1f cm do tampo "
+             "(limite %.0f) e %.2f vez o tamanho deitada (limite %.2f)", maisAlta, ANIMA_VOLTA_ALTURA_MAX_CM,
+             maiorTamanho, ANIMA_VOLTA_TAMANHO_MAX);
     TraceLog(saltos ? LOG_WARNING : LOG_INFO, "CONFERENCIA: continuidade: maior passo %.1f px e %.1f graus por "
              "quadro (%s); %d saltos acima de %.0f px ou %.0f graus", maiorPx, maiorGraus, onde, saltos,
              CONTINUIDADE_PX, CONTINUIDADE_GRAUS);

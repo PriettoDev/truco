@@ -42,7 +42,9 @@ typedef struct {
     int valorMao;         /* aposta.valor confirmado */
     int resultados[3];    /* Mao.resultados: 0, 1, EMPATE ou INDEFINIDO */
     Carta vira;
-    int viraEscondida;    /* 1: vira e manilhas de costas (a vira ainda nao apareceu na mesa) */
+    float viraVersos;     /* vira e manilhas: 0 de face, 1 de costas (a vira esta no monte); no meio,
+                             a virada curta (a carta estreita, troca de lado e alarga) */
+    float bolinhasAlfa;   /* 1: as bolinhas das rodadas acesas; apagam suave no recolher */
     int valorPedido;      /* pedido pendente (0 = nenhum): "VALE 1 -> 3?" */
 
     /* Botoes. Rotulos prontos (vem de partida_nome_do_valor), para o HUD

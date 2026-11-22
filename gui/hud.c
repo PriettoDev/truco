@@ -35,15 +35,16 @@ static void texto_centro(Font fonte, const char *texto, float cx, float y, float
 
 /* Cor da bolinha do ponto de vista de quem joga: verde se a NOSSA dupla
    fez a rodada, vermelho se foi a deles. */
-static void bolinha_rodada(Vector2 c, int resultado, int duplaNos) {
+static void bolinha_rodada(Vector2 c, int resultado, int duplaNos, float alfa) {
     const float raio = 11.0f;
     if (resultado == INDEFINIDO) {
         DrawCircleLinesV(c, raio, Fade(COR_TEXTO, 0.6f));   /* ainda nao jogada */
-    } else if (resultado == EMPATE) {
-        DrawCircleV(c, raio, HUD_COR_EMPATE);
-    } else {
-        DrawCircleV(c, raio, (resultado == duplaNos) ? HUD_COR_NOS : HUD_COR_ELES);
+        return;
     }
+    /* apagando (fim da mao): a cor some e fica o contorno de "nao jogada" */
+    if (alfa < 1.0f) DrawCircleLinesV(c, raio, Fade(COR_TEXTO, 0.6f * (1.0f - alfa)));
+    if (resultado == EMPATE) DrawCircleV(c, raio, Fade(HUD_COR_EMPATE, alfa));
+    else DrawCircleV(c, raio, Fade((resultado == duplaNos) ? HUD_COR_NOS : HUD_COR_ELES, alfa));
 }
 
 /* "VALE 1 -> 3?" enquanto o pedido nao foi respondido. A seta vem da fonte
@@ -105,11 +106,21 @@ static void desenhar_placar_base(const HudDados *d, int assentoVisto, Rectangle 
 
     for (int i = 0; i < 3; i++) {
         bolinha_rodada((Vector2){ meio + (i - 1) * 34.0f, r.y + r.height - 26.0f },
-                       d->resultados[i], duplaNos);
+                       d->resultados[i], duplaNos, d->bolinhasAlfa);
     }
 }
 
 /* ------------------------------------------------- cartas mais fortes */
+
+/* Uma carta do painel virando: 0 de face, 1 de costas. A carta estreita
+   ate virar um risco, troca de lado e alarga de novo (centrada). */
+static void carta_virando(Carta c, Rectangle r, float versos) {
+    float k = versos < 0.5f ? 1.0f - 2.0f * versos : 2.0f * versos - 1.0f;
+    Rectangle e = { r.x + r.width * (1.0f - k) * 0.5f, r.y, r.width * k, r.height };
+    if (e.width < 1.0f) return;
+    if (versos < 0.5f) desenho_carta_face(c, e);
+    else desenho_carta_verso(e);
+}
 
 /* A ordem vem de carta_forca do modulo carta, e nao de uma tabela aqui: se
    a regra de desempate entre naipes mudar, o painel acompanha sozinho. */
@@ -142,10 +153,10 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     painel(r);
     texto_centro(texto, "CARTAS MAIS FORTES", r.x + r.width * 0.5f, r.y + 12.0f, 30.0f, COR_MOLDURA);
 
-    /* Na distribuicao a vira so aparece quando pousa na mesa: ate la o
-       painel fica de costas, para nao estragar a revelacao. */
-    if (d->viraEscondida) desenho_carta_verso((Rectangle){ x, y, largura, altura });
-    else desenho_carta_face(d->vira, (Rectangle){ x, y, largura, altura });
+    /* O painel acompanha a vira da mesa: vira de costas quando ela entra no
+       monte (fim da mao) e de face quando ela pousa na distribuicao, para
+       nao estragar a revelacao. */
+    carta_virando(d->vira, (Rectangle){ x, y, largura, altura }, d->viraVersos);
     texto_centro(texto, "vira", x + largura * 0.5f, y + altura + 8.0f, 22.0f, COR_TEXTO);
 
     /* Separador entre a vira e as manilhas: a vira nao e uma delas. */
@@ -155,8 +166,7 @@ static void desenhar_cartas_fortes_base(const HudDados *d, Rectangle r) {
     manilhas_em_ordem(d->vira, manilhas);
     x += largura + 34.0f;
     for (int i = 0; i < 4; i++) {
-        if (d->viraEscondida) desenho_carta_verso((Rectangle){ x + i * passo, y, largura, altura });
-        else desenho_carta_face(manilhas[i], (Rectangle){ x + i * passo, y, largura, altura });
+        carta_virando(manilhas[i], (Rectangle){ x + i * passo, y, largura, altura }, d->viraVersos);
     }
     /* So caracteres carregados em recursos.c: uma seta viraria "?". */
     texto_centro(texto, "da mais forte à mais fraca", x + (3 * passo + largura) * 0.5f,

@@ -42,6 +42,8 @@ typedef struct {
     float escala;          /* tamanho, como CARTA_PADRAO */
     Carta carta;           /* a face, quando aparece */
     int porBaixoDaVira;    /* entrando no monte por baixo da vira: desenhada antes dela */
+    int viradaBaixa;       /* vira de costas rente ao tampo: a largura estreita e troca de lado,
+                              inclinando so ANIMA_VIRADA_BAIXA (nunca fica em pe) */
 } CartaSolta;
 
 /* Tudo o que a mesa mostra num quadro. */

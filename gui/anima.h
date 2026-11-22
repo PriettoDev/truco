@@ -72,7 +72,18 @@
 #define ANIMA_FIM_RODADA_DESTAQUE  0.90f
 #define ANIMA_FIM_RODADA_INTERVALO 0.12f
 #define ANIMA_FIM_RODADA_VOO       0.35f
-#define ANIMA_FIM_RODADA_ARCO      0.03f   /* o pouco que levanta para virar (mundo) */
+#define ANIMA_FIM_RODADA_ARCO      0.015f  /* o pouco que levanta para virar (mundo) */
+/* Voltando ao monte (fim da rodada e recolher), a carta desliza quase
+   encostada no tampo e vira de costas com uma virada BAIXA: a largura
+   estreita e troca de lado, e a carta inclina no maximo esta fracao de uma
+   virada de verdade (~6 graus: mais que isso, de lado ela passaria de
+   1,15 vez o tamanho deitada). A conferencia
+   garante: o centro nunca acima de ANIMA_VOLTA_ALTURA_MAX_CM e a carta na
+   tela nunca maior que ANIMA_VOLTA_TAMANHO_MAX vezes ela deitada ali. */
+#define ANIMA_VIRADA_BAIXA         0.10f
+#define ANIMA_RECOLHER_VIRA_ARCO   0.015f  /* a vira voltando ao monte (mundo) */
+#define ANIMA_VOLTA_ALTURA_MAX_CM  4.0f
+#define ANIMA_VOLTA_TAMANHO_MAX    1.15f
 #define ANIMA_FIM_RODADA (ANIMA_FIM_RODADA_DESTAQUE + 3 * ANIMA_FIM_RODADA_INTERVALO + ANIMA_FIM_RODADA_VOO)
 
 /* Fim da mao (estado RECOLHENDO, recolhimento.c): as cartas voltam ao
@@ -82,7 +93,7 @@
    (inventario_tempo_recolher): de ~1,9 s a ~2,9 s, pulavel. */
 #define ANIMA_RECOLHER_INTERVALO  0.08f   /* entre uma carta e a seguinte */
 #define ANIMA_RECOLHER_VOO        0.35f   /* voo de cada carta ate o monte */
-#define ANIMA_RECOLHER_ARCO       0.06f   /* altura do arco (mundo), +- ANIMA_RECOLHER_ARCO_VARIA */
+#define ANIMA_RECOLHER_ARCO       0.025f  /* altura do arco (mundo), +- ANIMA_RECOLHER_ARCO_VARIA: rente ao tampo */
 #define ANIMA_RECOLHER_ARCO_VARIA 0.25f
 #define ANIMA_RECOLHER_DESVIO     0.03f   /* o caminho abre para um lado, sorteado (mundo) */
 #define ANIMA_RECOLHER_VIRA       0.40f   /* a vira: levanta, vira de costas e entra */
@@ -98,6 +109,12 @@
 #define ANIMA_EMBARALHAR_QUEDAS   13      /* cartas caindo na cascata, alternando os lados */
 #define ANIMA_EMBARALHAR_QUEDA    0.15f   /* cada uma */
 #define ANIMA_EMBARALHAR_PULO     0.012f  /* altura do pulinho (mundo) */
+
+/* HUD acompanhando a mesa: o painel das cartas mais fortes vira (de costas
+   quando a vira entra no monte, de face quando ela pousa) e as bolinhas
+   das rodadas apagam quando o recolher comeca. */
+#define ANIMA_HUD_VIRAR           0.25f
+#define ANIMA_HUD_APAGAR          0.30f
 
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */

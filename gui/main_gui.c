@@ -41,6 +41,21 @@
    o programa inteiro num lugar so. */
 static PartidaGui partida;
 
+/* O painel das cartas mais fortes acompanha a vira da mesa (0 de face, 1
+   de costas): vira de costas quando ela entra no monte no fim da mao, fica
+   assim na distribuicao e vira de face quando ela pousa. */
+static float vira_de_costas_no_painel(void) {
+    float t = partida.tempoNoEstado;
+    if (partida.estado == PARTIDA_INICIO_MAO) return 1.0f;
+    if (partida.estado == PARTIDA_DISTRIBUINDO) return 1.0f - anima_trecho(t, DIST_VIRA_POUSA, ANIMA_HUD_VIRAR);
+    if (partida.estado == PARTIDA_RECOLHENDO) {
+        /* a vira fica rente ao monte em 60% do caminho dela (recolhimento_vira) */
+        float entra = inventario_recolher_vira_inicio(&partida) + 0.6f * ANIMA_RECOLHER_VIRA;
+        return anima_trecho(t, entra, ANIMA_HUD_VIRAR);
+    }
+    return 0.0f;
+}
+
 static HudDados dados_do_hud(void) {
     HudDados d = { 0 };
     char nome[16];
@@ -53,8 +68,9 @@ static HudDados dados_do_hud(void) {
     for (int i = 0; i < 3; i++) d.resultados[i] = partida.mao.resultados[i];
     d.vira = partida.mesa.vira;
     /* A vira so aparece no painel quando pousa na mesa. */
-    d.viraEscondida = (partida.estado == PARTIDA_DISTRIBUINDO && partida.tempoNoEstado < DIST_VIRA_POUSA) ||
-                      partida.estado == PARTIDA_INICIO_MAO;
+    d.viraVersos = vira_de_costas_no_painel();
+    d.bolinhasAlfa = partida.estado == PARTIDA_RECOLHENDO ? 1.0f - anima_trecho(partida.tempoNoEstado, 0.0f, ANIMA_HUD_APAGAR)
+                                                          : 1.0f;
     d.valorPedido = partida.mao.aposta.pedido;   /* 0 sem pedido pendente */
 
     /* Ativo so quando o modulo aceita o pedido (testado numa copia) e a

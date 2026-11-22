@@ -79,6 +79,7 @@ void recolhimento_carta(const PartidaGui *p, unsigned semente, int k, float u, C
     s->virada = de.virada * (1.0f - anima_suave(anima_trecho(u, 0.1f, 0.6f)));
     s->escala = CARTA_PADRAO;
     s->porBaixoDaVira = 1;
+    s->viradaBaixa = 1;
     if (u >= 1.0f) {
         s->centro = para;
         s->graus = gPara;
@@ -108,6 +109,7 @@ void recolhimento_fim_rodada(const PartidaGui *p, int k, float u, int monteAntes
     s->escala = CARTA_PADRAO;
     s->carta = c->carta;
     s->porBaixoDaVira = 1;
+    s->viradaBaixa = 1;
     if (u >= 1.0f) { s->centro = para; s->graus = gPara; s->virada = 0.0f; }
 }
 
@@ -123,12 +125,13 @@ int recolhimento_vira(const PartidaGui *p, float u, CartaSolta *v) {
     cartas_mesa_pose_monte(abre, semente, CARTAS_MESA_MEIO_DO_MONTE(camadas) + 1, &para, &gPara);
     *v = (CartaSolta){ 0 };
     v->centro = (Vector3){ anima_mistura(de.x, para.x, anda),
-                           anima_mistura(de.y, para.y, anda) + 0.05f * sinf(PI * anima_prender(u / 0.7f)),
+                           anima_mistura(de.y, para.y, anda) + ANIMA_RECOLHER_VIRA_ARCO * sinf(PI * anima_prender(u / 0.7f)),
                            anima_mistura(de.z, para.z, anda) };
     v->graus = anima_mistura_angulo(gDe, gPara, anda);
     v->virada = 180.0f * (1.0f - anima_entra_e_sai(anima_trecho(u, 0.0f, 0.55f)));
     v->escala = CARTA_PADRAO;
     v->carta = p->mesa.vira;
+    v->viradaBaixa = 1;
     return u > 0.6f;   /* ja rente ao monte: entre as metades */
 }
 

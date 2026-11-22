@@ -503,12 +503,12 @@ static void desenhar_embaralhar(const MesaTela *m, float giro) {
         float giroPilha = anima_mistura_angulo(angulo, para, e) - angulo;
         Quad final[MONTE_CAMADAS_MAX];
         quads_do_monte(m->abreNovo, m->sementeNova, final);
-        monte_sombra(e >= 1.0f ? &final[0] : &pilha[0], 0.32f, giro);
         for (int i = 0; i < camadas; i++) {
             Quad q = pilha[i];
             if (e >= 1.0f) q = final[i];
             else
                 for (int k = 0; k < 4; k++) q.c[k] = layout_local_para_mundo(giroPilha, q.c[k]);
+            if (i == 0) monte_sombra(&q, 0.32f, giro);   /* a sombra gira junto */
             monte_quad(CHAVE_MONTE + i, &q, giro);
         }
     }
@@ -621,11 +621,16 @@ int cartas_mesa_camadas_do_monte(int cartas) {
 static Quad quad_solto(const CartaSolta *s, int *face) {
     const float hl = CARTA_MUNDO_LARGURA * 0.5f * s->escala, ha = CARTA_MUNDO_ALTURA * 0.5f * s->escala;
     const float cx[4] = { -hl, hl, hl, -hl }, cz[4] = { -ha, -ha, ha, ha };
-    float v = s->virada * DEG2RAD, sobe = hl * fabsf(sinf(v));   /* a borda de baixo nao entra na mesa */
+    float v = s->virada * DEG2RAD;
+    /* Virada de verdade (em volta do comprimento): no meio a carta fica em
+       pe. Virada BAIXA (voltando ao monte): a largura estreita e troca de
+       lado e a carta so inclina um pouco, rente ao tampo. */
+    float alto = s->viradaBaixa ? ANIMA_VIRADA_BAIXA : 1.0f;
+    float sobe = hl * fabsf(sinf(v)) * alto;   /* a borda de baixo nao entra na mesa */
     Quad q;
     for (int i = 0; i < 4; i++) {
         Vector3 l = layout_local_para_mundo(s->graus, (Vector3){ cx[i] * cosf(v), 0.0f, cz[i] });
-        q.c[i] = (Vector3){ s->centro.x + l.x, s->centro.y + sobe + cx[i] * sinf(v), s->centro.z + l.z };
+        q.c[i] = (Vector3){ s->centro.x + l.x, s->centro.y + sobe + cx[i] * sinf(v) * alto, s->centro.z + l.z };
     }
     *face = s->virada > 90.0f;
     if (*face) {

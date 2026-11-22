@@ -121,6 +121,17 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   inventario_quem_abriu), nunca para mao.jogador_abre, que o módulo muda
   para quem venceu cada rodada. O recolher vai direto para a distribuição
   (sem o quadro preto de INICIO_MAO).
+- VOLTANDO AO MONTE (fim da rodada, recolher e a vira): a carta desliza
+  quase encostada no tampo e vira de costas com uma virada BAIXA (a
+  largura estreita e troca de lado, inclinando só ~6°: CartaSolta
+  .viradaBaixa); a conferência garante o centro a no máximo 4 cm do tampo
+  e a carta na tela nunca maior que 1,15 vez ela deitada no mesmo ponto
+  (ANIMA_VOLTA_*). As outras viradas (distribuição da vira) continuam de
+  verdade.
+- HUD acompanhando a mesa: o painel das cartas mais fortes vira de costas
+  (virada curta de 0,25 s) quando a vira entra no monte no recolher e de
+  face quando ela pousa na distribuição; as bolinhas das rodadas apagam
+  suave (0,30 s) quando o recolher começa (ANIMA_HUD_*).
 - Fim da mão (estado PARTIDA_RECOLHENDO, gui/recolhimento.c), depois do
   clique no fim da mão (não no fim da partida), em sequência visível: cada
   carta é um objeto só que sai exatamente da pose em que está e chega no
