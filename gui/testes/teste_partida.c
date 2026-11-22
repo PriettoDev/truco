@@ -32,6 +32,8 @@
 #include <math.h>   /* fabsf */
 #include "partida_gui.h"
 #include "inventario.h"
+#include "jogo.h"
+#include <string.h>
 
 static int erros = 0;
 #define CONFERE(cond, ...) do { if (!(cond)) { erros++; if (erros <= 20) { printf("ERRO: "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
@@ -680,6 +682,101 @@ static void casos_de_truco(PartidaGui *p) {
     CONFERE(p->falhas == 0, "casos de truco: %d falhas", p->falhas);
 }
 
+/* ------------------------------------------------- telas e nomes (jogo.c) */
+
+static int totPartidasPeloJogo;
+
+/* Joga a partida pelo jogo (como o main_gui: jogo_atualizar anda a partida)
+   ate a tela de fim: sempre a primeira carta, sem truco, conferindo as 40
+   cartas em cada fatia de 0,05 s. */
+static void jogar_pelo_jogo(Jogo *j) {
+    PartidaGui *p = j->partida;
+    esquecer_lugares();
+    for (int passo = 0; passo < 200000 && j->tela == JOGO_PARTIDA; passo++) {
+        jogo_atualizar(j, 0.05f);
+        conferir_inventario(p);
+        if (j->tela != JOGO_PARTIDA || p->tempoNoEstado < partida_trava(p)) continue;
+        if (p->estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(p, 0);
+        else partida_confirmar(p);
+    }
+    totPartidasPeloJogo++;
+}
+
+static void testar_nomes(void) {
+    char n[NOME_TAMANHO] = "";
+    for (int i = 0; i < 20; i++) nome_inserir(n, 'a');
+    CONFERE(nome_letras(n) == NOME_LETRAS_MAX && strlen(n) == NOME_LETRAS_MAX, "nome passou de %d letras: %d",
+            NOME_LETRAS_MAX, nome_letras(n));
+    n[0] = '\0';
+    for (int i = 0; i < 20; i++) nome_inserir(n, 0xE3);   /* ã: 2 bytes cada */
+    CONFERE(nome_letras(n) == NOME_LETRAS_MAX && strlen(n) == 2 * NOME_LETRAS_MAX && strlen(n) < sizeof n,
+            "14 letras acentuadas nao cabem: %d letras, %d bytes", nome_letras(n), (int)strlen(n));
+    snprintf(n, sizeof n, "Zé");
+    CONFERE(nome_inserir(n, 0x1F600) == 0 && nome_inserir(n, 0x2192) == 0 && strcmp(n, "Zé") == 0,
+            "emoji ou seta entrou no nome");
+    CONFERE(nome_apagar(n) == 1 && strcmp(n, "Z") == 0, "apagar nao tirou o acento inteiro: \"%s\"", n);
+    snprintf(n, sizeof n, "   ");
+    nome_arrumar(n, "Kiko");
+    CONFERE(strcmp(n, "Kiko") == 0, "nome so de espacos nao voltou ao padrao: \"%s\"", n);
+    snprintf(n, sizeof n, "  Dona Bete ");
+    nome_arrumar(n, "Kiko");
+    CONFERE(strcmp(n, "Dona Bete") == 0, "espacos das pontas ficaram: \"%s\"", n);
+}
+
+/* O caminho inteiro: menu (editar nomes) -> abertura -> partida ate o fim
+   -> fim -> jogar de novo -> menu com os mesmos nomes -> segunda partida do
+   zero, ate o fim. */
+static void testar_jogo(PartidaGui *p) {
+    static Jogo j;
+    int ok;
+    jogo_iniciar(&j, p);
+    CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_TIME_AZUL], "Time Azul") == 0 &&
+            strcmp(j.campo[CAMPO_ASSENTO_1], "Dona Marlene") == 0, "menu nao comecou com os padroes");
+    /* troca o jogador do assento 0 por "Zé" e esvazia o do assento 2 */
+    jogo_focar(&j, CAMPO_ASSENTO_0);
+    while (jogo_apagar(&j)) { }
+    jogo_digitar(&j, 'Z');
+    jogo_digitar(&j, 0xE9);
+    jogo_proximo_campo(&j, 0);
+    CONFERE(j.foco == CAMPO_ASSENTO_2, "TAB nao foi ao proximo campo (%d)", j.foco);
+    while (jogo_apagar(&j)) { }
+    jogo_proximo_campo(&j, 1);   /* Shift+TAB: volta, e o vazio volta ao padrao */
+    CONFERE(j.foco == CAMPO_ASSENTO_0 && strcmp(j.campo[CAMPO_ASSENTO_2], "Tonhão") == 0,
+            "campo vazio nao voltou ao padrao (\"%s\")", j.campo[CAMPO_ASSENTO_2]);
+    jogo_focar(&j, CAMPO_TIME_VERMELHO);
+    while (jogo_apagar(&j)) { }
+    for (const char *c = "Os Patos"; *c; c++) jogo_digitar(&j, *c);
+
+    jogo_jogar(&j);
+    CONFERE(j.tela == JOGO_ABERTURA, "JOGAR nao levou a abertura");
+    CONFERE(strcmp(p->mesa.jogadores[0].nome, "Zé") == 0 && strcmp(partida_nome(0), "Zé") == 0 &&
+            strcmp(partida_nome_do_time(1), "Os Patos") == 0, "os nomes nao chegaram a partida (\"%s\")",
+            p->mesa.jogadores[0].nome);
+    jogo_atualizar(&j, 0.016f);
+    if (j.tela == JOGO_ABERTURA) jogo_pular_abertura(&j);
+    CONFERE(j.tela == JOGO_PARTIDA, "a abertura nao levou a partida (tela %d)", (int)j.tela);
+    jogar_pelo_jogo(&j);
+    ok = j.tela == JOGO_FIM && p->estado == PARTIDA_FIM_PARTIDA &&
+         partida_pontos(p, p->duplaVencedoraPartida) == PONTOS_PARA_VENCER;
+    CONFERE(ok, "a primeira partida nao chegou ao fim (tela %d, estado %d)", (int)j.tela, (int)p->estado);
+
+    jogo_jogar_de_novo(&j);
+    CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_ASSENTO_0], "Zé") == 0 &&
+            strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0, "jogar de novo perdeu os nomes");
+    jogo_jogar(&j);
+    CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1 && j.partidas == 2,
+            "a segunda partida nao comecou do zero (%d x %d, mao %d)", partida_pontos(p, 0), partida_pontos(p, 1),
+            p->mesa.numeroDaRodada);
+    jogo_pular_abertura(&j);
+    jogar_pelo_jogo(&j);
+    CONFERE(j.tela == JOGO_FIM, "a segunda partida nao chegou ao fim (tela %d)", (int)j.tela);
+    jogo_jogar_de_novo(&j);
+    jogo_sair(&j);
+    CONFERE(j.tela == JOGO_SAIR, "SAIR nao fechou o jogo");
+    printf("Telas: menu -> abertura -> partida -> fim -> menu -> segunda partida -> fim -> sair  %s\n",
+           totPartidasPeloJogo == 2 ? "ok" : "FALHOU");
+}
+
 int main(void) {
     static PartidaGui p;   /* static: nunca copiar, e a struct e grande */
     int falhasTotais = 0, terminaram = 0, vitorias[2] = { 0, 0 };
@@ -714,6 +811,10 @@ int main(void) {
     }
 
     casos_de_truco(&p);
+    testar_nomes();
+    conferirInventario = 1;   /* as 40 cartas tambem nas partidas pelo jogo */
+    testar_jogo(&p);
+    conferirInventario = 0;
 
     printf("\nRESUMO\n");
     printf("  partidas jogadas ate o fim : %d de 200\n", terminaram);

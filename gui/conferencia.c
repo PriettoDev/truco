@@ -13,6 +13,7 @@
 #include "distribuicao.h"
 #include "recolhimento.h"
 #include "cena.h"
+#include "jogo.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
@@ -476,13 +477,27 @@ static int conferir_quarenta(void) {
     float maiorPx = 0.0f, maiorGraus = 0.0f, giro = layout_angulo_do_assento(0);
     char erro[160], onde[160] = "";
     EstadoPartida estadoAntes = PARTIDA_INICIO_MAO;
-    srand(20261121u);   /* a mesma partida toda vez que o jogo abre */
-    partida_iniciar(&p);
-    for (int passo = 0; passo < 400000 && p.estado != PARTIDA_FIM_PARTIDA && maos < 12; passo++) {
+    static Jogo jogo;
+    srand(20261121u);   /* as mesmas partidas toda vez que o jogo abre */
+    /* Pelo caminho das telas, como no jogo: a primeira partida comeca em
+       11 x 11 (acaba na primeira mao), JOGAR DE NOVO, e a segunda vai do
+       zero por 12 maos. As duas sao conferidas. */
+    jogo_iniciar(&jogo, &p);
+    jogo_jogar(&jogo);
+    p.mesa.pontosDupla1 = p.mesa.pontosDupla2 = PONTOS_PARA_VENCER - 1;
+    jogo_pular_abertura(&jogo);
+    for (int passo = 0; passo < 400000 && maos < 13; passo++) {
         MesaTela m;
         int n;
         EstadoPartida antesDoPasso = p.estado;
-        partida_atualizar(&p, 1.0f / 60.0f);
+        if (jogo.tela == JOGO_FIM) {
+            jogo_jogar_de_novo(&jogo);
+            jogo_jogar(&jogo);
+            jogo_pular_abertura(&jogo);
+            nAntes = 0;   /* partida nova: nada a comparar com a anterior */
+            antesDoPasso = p.estado;
+        }
+        jogo_atualizar(&jogo, 1.0f / 60.0f);
         if (p.estado == PARTIDA_DISTRIBUINDO && antesDoPasso != PARTIDA_DISTRIBUINDO) maos++;
         if (p.estado == antesDoPasso && p.tempoNoEstado >= partida_trava(&p)) {
             if (p.estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(&p, 0);
@@ -577,8 +592,8 @@ static int conferir_quarenta(void) {
              "quadro (%s); %d saltos acima de %.0f px ou %.0f graus", maiorPx, maiorGraus, onde, saltos,
              CONTINUIDADE_PX, CONTINUIDADE_GRAUS);
     if (achou == 0)
-        TraceLog(LOG_INFO, "CONFERENCIA: 40 cartas em %d quadros de %d maos (inventario e mesa desenhada)", quadros,
-                 maos);
+        TraceLog(LOG_INFO, "CONFERENCIA: 40 cartas em %d quadros de %d maos, em %d partidas (a segunda depois do "
+                 "JOGAR DE NOVO; inventario e mesa desenhada)", quadros, maos, jogo.partidas);
     return achou;
 }
 

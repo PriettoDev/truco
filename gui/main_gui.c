@@ -29,6 +29,8 @@
 #include "distribuicao.h"
 #include "cena.h"
 #include "recolhimento.h"
+#include "jogo.h"
+#include "tela_menu.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -40,6 +42,8 @@
 /* static: a partida nunca pode ser copiada (ver partida_gui.h) e assim vive
    o programa inteiro num lugar so. */
 static PartidaGui partida;
+/* As telas acima da partida (menu, abertura, partida, fim): jogo.c. */
+static Jogo jogo;
 
 /* O painel das cartas mais fortes acompanha a vira da mesa (0 de face, 1
    de costas): vira de costas quando ela entra no monte no fim da mao, fica
@@ -319,6 +323,19 @@ static void atualizar_troca(int estadoAntes, float dt) {
         }
     }
     if (partida.estado == PARTIDA_COBERTURA && (int)partida.estado != estadoAntes) montar_resumo();
+}
+
+/* Partida nova (JOGAR no menu): o que a tela guarda da anterior volta ao
+   comeco, para nada dela aparecer na nova (camera, vira, resumo, mao). */
+static void reiniciar_tela_da_partida(void) {
+    giroVisto = -1;
+    giroDuracao = 0.0f;
+    animacaoVira = VIRA_PARADA;
+    tempoVira = 0.0f;
+    viraRevelada = 1;
+    resumo[0] = '\0';
+    eventoVisto = partida.contadorEventos;
+    desenho_mao_atualizar(0, (Vector2){ -1000.0f, -1000.0f }, 1.0f);
 }
 
 /* Quanto a cena esta borrada: entra com a cobertura e sai depois do clique
@@ -633,18 +650,56 @@ int main(int argc, char **argv) {
     fundo_mesa_iniciar();    /* tampo visto de cima (arquivo ou gerado) */
     borrao_iniciar();        /* texturas da cena borrada da troca de jogador */
     conferir_posicoes();
-    partida_iniciar(&partida);
-    placar_de_teste(argc, argv);   /* PROVISORIO */
+    jogo_iniciar(&jogo, &partida);   /* comeca no menu */
 
-    while (!WindowShouldClose()) {
+    while (!WindowShouldClose() && jogo.tela != JOGO_SAIR) {
         float dt = GetFrameTime();
+        Vector2 mouse = tela_mouse();
+        int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_SPACE);
         int estadoAntes = partida.estado;
 
         if (IsKeyPressed(KEY_F11)) tela_alternar_tela_cheia();
-        tratar_entrada(dt);
-        partida_atualizar(&partida, dt);
-        atualizar_tela(estadoAntes, dt, tela_mouse());
-        desenhar_quadro();
+        switch (jogo.tela) {
+        case JOGO_MENU: {
+            AcaoMenu acao = menu_atualizar(&jogo, mouse, dt);
+            if (acao == MENU_JOGAR) {
+                jogo_jogar(&jogo);
+                reiniciar_tela_da_partida();
+                if (jogo.partidas == 1) placar_de_teste(argc, argv);   /* PROVISORIO: so a primeira */
+            } else if (acao == MENU_SAIR) {
+                jogo_sair(&jogo);
+            }
+            jogo_atualizar(&jogo, dt);
+            tela_comecar_desenho();
+            menu_desenhar(&jogo);
+            tela_terminar_desenho();
+            break;
+        }
+        case JOGO_ABERTURA:
+            SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+            if (clique) jogo_pular_abertura(&jogo);
+            jogo_atualizar(&jogo, dt);
+            tela_comecar_desenho();
+            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
+            tela_terminar_desenho();
+            break;
+        case JOGO_PARTIDA:
+        case JOGO_FIM:
+            if (jogo.tela == JOGO_PARTIDA) {
+                tratar_entrada(dt);
+            } else {
+                /* fim de partida: o clique (depois da trava) volta ao menu,
+                   com os nomes digitados */
+                SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+                if (clique && partida.tempoNoEstado >= PARTIDA_TEMPO_TRAVA) jogo_jogar_de_novo(&jogo);
+            }
+            jogo_atualizar(&jogo, dt);
+            atualizar_tela(estadoAntes, dt, mouse);
+            desenhar_quadro();
+            break;
+        default:
+            break;
+        }
     }
 
     borrao_encerrar();

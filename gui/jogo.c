@@ -1,0 +1,103 @@
+#include <stdio.h>
+#include "jogo.h"
+#include "anima.h"
+
+static const int ASSENTO_DO_CAMPO[JOGO_CAMPOS] = { -1, 0, 2, -1, 1, 3 };
+
+int jogo_assento_do_campo(int campo) {
+    return (campo >= 0 && campo < JOGO_CAMPOS) ? ASSENTO_DO_CAMPO[campo] : -1;
+}
+
+const char *jogo_padrao_do_campo(int campo) {
+    if (campo == CAMPO_TIME_AZUL) return partida_time_padrao(0);
+    if (campo == CAMPO_TIME_VERMELHO) return partida_time_padrao(1);
+    return partida_nome_padrao(jogo_assento_do_campo(campo));
+}
+
+static void mudar_tela(Jogo *j, TelaJogo tela) {
+    j->tela = tela;
+    j->tempo = 0.0f;
+}
+
+void jogo_iniciar(Jogo *j, PartidaGui *partida) {
+    j->partida = partida;
+    j->foco = -1;
+    j->partidas = 0;
+    for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(j->campo[c], NOME_TAMANHO, "%s", jogo_padrao_do_campo(c));
+    mudar_tela(j, JOGO_MENU);
+}
+
+void jogo_focar(Jogo *j, int campo) {
+    /* quem sai do campo: vazio volta ao padrao */
+    if (j->foco >= 0) nome_arrumar(j->campo[j->foco], jogo_padrao_do_campo(j->foco));
+    j->foco = (campo >= 0 && campo < JOGO_CAMPOS) ? campo : -1;
+}
+
+void jogo_proximo_campo(Jogo *j, int voltar) {
+    int c = j->foco < 0 ? (voltar ? JOGO_CAMPOS - 1 : 0)
+                        : (j->foco + (voltar ? JOGO_CAMPOS - 1 : 1)) % JOGO_CAMPOS;
+    jogo_focar(j, c);
+}
+
+int jogo_digitar(Jogo *j, int codepoint) {
+    if (j->tela != JOGO_MENU || j->foco < 0) return 0;
+    return nome_inserir(j->campo[j->foco], codepoint);
+}
+
+int jogo_apagar(Jogo *j) {
+    if (j->tela != JOGO_MENU || j->foco < 0) return 0;
+    return nome_apagar(j->campo[j->foco]);
+}
+
+void jogo_jogar(Jogo *j) {
+    char times[2][NOME_TAMANHO], jogadores[NUM_JOGADORES][NOME_TAMANHO];
+    if (j->tela != JOGO_MENU) return;
+    jogo_focar(j, -1);
+    for (int c = 0; c < JOGO_CAMPOS; c++) nome_arrumar(j->campo[c], jogo_padrao_do_campo(c));
+    snprintf(times[0], NOME_TAMANHO, "%s", j->campo[CAMPO_TIME_AZUL]);
+    snprintf(times[1], NOME_TAMANHO, "%s", j->campo[CAMPO_TIME_VERMELHO]);
+    for (int c = 0; c < JOGO_CAMPOS; c++)
+        if (jogo_assento_do_campo(c) >= 0) snprintf(jogadores[jogo_assento_do_campo(c)], NOME_TAMANHO, "%s", j->campo[c]);
+    partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
+    /* Do zero: placar, maos e numeros (partida_iniciar). A mesa so anda
+       quando a abertura termina: a distribuicao comeca do primeiro quadro. */
+    partida_iniciar(j->partida);
+    j->partidas++;
+    mudar_tela(j, JOGO_ABERTURA);
+}
+
+void jogo_sair(Jogo *j) {
+    if (j->tela == JOGO_MENU) mudar_tela(j, JOGO_SAIR);
+}
+
+void jogo_pular_abertura(Jogo *j) {
+    if (j->tela == JOGO_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
+}
+
+void jogo_atualizar(Jogo *j, float dt) {
+    j->tempo += dt;
+    switch (j->tela) {
+    case JOGO_ABERTURA:
+        if (j->tempo >= ANIMA_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
+        break;
+    case JOGO_PARTIDA:
+        partida_atualizar(j->partida, dt);
+        /* 12 pontos: a partida para (FIM_PARTIDA, sem recolher) e a tela de
+           fim entra por cima da mesa. */
+        if (j->partida->estado == PARTIDA_FIM_PARTIDA) mudar_tela(j, JOGO_FIM);
+        break;
+    case JOGO_FIM:
+        partida_atualizar(j->partida, dt);   /* so o tempo (trava e animacoes da tela de fim) */
+        break;
+    default:
+        break;
+    }
+}
+
+void jogo_jogar_de_novo(Jogo *j) {
+    if (j->tela == JOGO_FIM) mudar_tela(j, JOGO_MENU);
+}
+
+void jogo_voltar_ao_menu(Jogo *j) {
+    if (j->tela == JOGO_PARTIDA || j->tela == JOGO_ABERTURA) mudar_tela(j, JOGO_MENU);
+}

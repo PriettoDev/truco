@@ -133,7 +133,6 @@ static void jogar(int pos) {
 }
 
 int main(void) {
-    srand(7);   /* sempre a mesma partida: capturas comparaveis */
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
     InitWindow(1920, 1080, "captura");
     tela_iniciar();
@@ -142,6 +141,34 @@ int main(void) {
     fundo_mesa_iniciar();
     borrao_iniciar();
     conferir_posicoes();
+    /* depois da conferencia (que devolve o sorteio ao relogio): sempre a
+       mesma partida, capturas comparaveis */
+    srand(7);
+
+    {   /* o menu: como abre, e editando o nome de um jogador */
+        jogo_iniciar(&jogo, &partida);
+        tela_comecar_desenho();
+        menu_desenhar(&jogo);
+        tela_terminar_desenho();
+        tela_comecar_desenho();
+        menu_desenhar(&jogo);
+        tela_terminar_desenho();
+        TakeScreenshot(CAPTURA_PREFIXO "_30_menu.png");
+        jogo_focar(&jogo, CAMPO_ASSENTO_1);
+        while (jogo_apagar(&jogo)) { }
+        for (const char *c = "Zé"; *c; ) {   /* UTF-8 -> codepoint, como a raylib entrega */
+            int n = 0, cp = GetCodepoint(c, &n);
+            jogo_digitar(&jogo, cp);
+            c += n;
+        }
+        jogo.tempo = 0.2f;   /* cursor aceso */
+        for (int k = 0; k < 2; k++) {
+            tela_comecar_desenho();
+            menu_desenhar(&jogo);
+            tela_terminar_desenho();
+        }
+        TakeScreenshot(CAPTURA_PREFIXO "_31_menu_editando.png");
+    }
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
 

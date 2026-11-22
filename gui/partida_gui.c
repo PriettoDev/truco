@@ -74,7 +74,12 @@
 #include "inventario.h"   /* o ritmo do recolhimento depende de quantas cartas voltam */
 
 /* Assento 0 a 3. Os pares (0 e 2) sao a dupla interna 0. */
-static const char *NOMES[NUM_JOGADORES] = { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" };
+/* Nomes padrao (CLAUDE.md); o menu troca pelos digitados
+   (partida_definir_nomes), que valem a partir da proxima partida. */
+static const char *const NOMES_PADRAO[NUM_JOGADORES] = { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" };
+static const char *const TIMES_PADRAO[2] = { "Time Azul", "Time Vermelho" };
+static char NOMES[NUM_JOGADORES][NOME_TAMANHO] = { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" };
+static char TIMES[2][NOME_TAMANHO] = { "Time Azul", "Time Vermelho" };
 
 /* Toda funcao de src/ que pode falhar passa por aqui: o jogo segue, mas o
    aviso no terminal e o contador mostram que algo saiu da regra. */
@@ -163,6 +168,24 @@ float partida_trava(const PartidaGui *p) {
 const char *partida_nome(int assento) {
     if (assento < 0 || assento >= NUM_JOGADORES) return "?";
     return NOMES[assento];
+}
+
+const char *partida_nome_do_time(int dupla) {
+    if (dupla < 0 || dupla > 1) return "?";
+    return TIMES[dupla];
+}
+
+const char *partida_nome_padrao(int assento) {
+    return (assento >= 0 && assento < NUM_JOGADORES) ? NOMES_PADRAO[assento] : "?";
+}
+
+const char *partida_time_padrao(int dupla) {
+    return (dupla == 0 || dupla == 1) ? TIMES_PADRAO[dupla] : "?";
+}
+
+void partida_definir_nomes(const char times[2][NOME_TAMANHO], const char jogadores[NUM_JOGADORES][NOME_TAMANHO]) {
+    for (int d = 0; d < 2; d++) snprintf(TIMES[d], NOME_TAMANHO, "%s", times[d]);
+    for (int s = 0; s < NUM_JOGADORES; s++) snprintf(NOMES[s], NOME_TAMANHO, "%s", jogadores[s]);
 }
 
 int partida_pontos(const PartidaGui *p, int dupla) {

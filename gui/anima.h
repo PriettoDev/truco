@@ -21,6 +21,9 @@
 #define ANIMA_VOO_ARCO           0.035f  /* altura do arco (mundo) */
 #define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
 
+/* Abertura "time contra time" (jogo.c), pulavel com um clique. */
+#define ANIMA_ABERTURA           0.0f    /* (a tela da abertura vem no proximo commit) */
+
 /* Troca de jogador: o borrao entra e sai (main_gui.c). */
 #define ANIMA_BORRAR             0.30f
 #define ANIMA_DESBORRAR          0.25f

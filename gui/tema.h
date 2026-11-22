@@ -14,10 +14,11 @@
 
 /* ---------------------------------------------------------------- duplas */
 
-/* Dupla A = assentos 0 e 2 (dupla interna 0); dupla B = assentos 1 e 3
-   (dupla interna 1). Placar, retratos e aneis usam estas cores. */
+/* TIME AZUL = assentos 0 e 2 (dupla interna 0); TIME VERMELHO = assentos
+   1 e 3 (dupla interna 1). Menu, abertura, placar, retratos e aneis usam
+   estas cores. */
 #define TEMA_COR_DUPLA_A ((Color){  64, 150, 214, 255 })   /* azul */
-#define TEMA_COR_DUPLA_B ((Color){ 226, 100,  64, 255 })   /* laranja */
+#define TEMA_COR_DUPLA_B ((Color){ 214,  64,  58, 255 })   /* vermelho (time vermelho) */
 
 /* ---------------------------------------------------------------- textos */
 

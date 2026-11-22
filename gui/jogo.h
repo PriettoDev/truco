@@ -1,0 +1,62 @@
+#ifndef JOGO_H
+#define JOGO_H
+
+/*
+ * jogo.h - a maquina de TELAS, acima da partida:
+ *
+ *   MENU -> ABERTURA -> PARTIDA -> FIM -> (jogar de novo) -> MENU
+ *                          \-> (ESC, "Voltar ao menu?" Sim) -> MENU
+ *   MENU -> (SAIR) -> fecha o jogo
+ *
+ * Sem raylib (o teste percorre o caminho inteiro): o main_gui.c le mouse e
+ * teclado, chama as funcoes daqui e desenha a tela atual. A partida mora
+ * fora (nunca copiar um PartidaGui): aqui fica so o ponteiro.
+ *
+ * Menu: seis campos de texto, o nome do time e os dois jogadores de cada
+ * time (azul: assentos 0 e 2; vermelho: 1 e 3), ja preenchidos com os
+ * padroes. Nome vazio volta ao padrao ao sair do campo e ao jogar. Os nomes
+ * digitados ficam para a proxima partida (jogar de novo volta ao menu com
+ * eles).
+ */
+#include "partida_gui.h"
+#include "nomes.h"
+
+typedef enum { JOGO_MENU, JOGO_ABERTURA, JOGO_PARTIDA, JOGO_FIM, JOGO_SAIR } TelaJogo;
+
+/* Campos do menu, na ordem do TAB: o time azul de cima para baixo, depois
+   o vermelho. */
+enum {
+    CAMPO_TIME_AZUL, CAMPO_ASSENTO_0, CAMPO_ASSENTO_2,
+    CAMPO_TIME_VERMELHO, CAMPO_ASSENTO_1, CAMPO_ASSENTO_3,
+    JOGO_CAMPOS
+};
+
+typedef struct {
+    TelaJogo tela;
+    float tempo;                           /* segundos na tela atual */
+    char campo[JOGO_CAMPOS][NOME_TAMANHO];
+    int foco;                              /* campo sendo editado, ou -1 */
+    PartidaGui *partida;
+    int partidas;                          /* quantas partidas ja comecaram */
+} Jogo;
+
+void jogo_iniciar(Jogo *j, PartidaGui *partida);
+
+/* Menu */
+const char *jogo_padrao_do_campo(int campo);
+int jogo_assento_do_campo(int campo);      /* -1 para os nomes de time */
+void jogo_focar(Jogo *j, int campo);       /* -1 = nenhum; o que saiu e arrumado */
+void jogo_proximo_campo(Jogo *j, int voltar);
+int jogo_digitar(Jogo *j, int codepoint);
+int jogo_apagar(Jogo *j);
+/* JOGAR: arruma os nomes, entrega a partida e comeca uma nova do zero. */
+void jogo_jogar(Jogo *j);
+void jogo_sair(Jogo *j);
+
+/* Abertura (time contra time) e o resto */
+void jogo_pular_abertura(Jogo *j);
+void jogo_atualizar(Jogo *j, float dt);   /* anda a abertura e a partida */
+void jogo_jogar_de_novo(Jogo *j);         /* do fim de partida ao menu */
+void jogo_voltar_ao_menu(Jogo *j);        /* ESC no meio da partida, "Sim" */
+
+#endif

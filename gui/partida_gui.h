@@ -13,6 +13,7 @@
 #include "baralho.h"
 #include "mao.h"
 #include "anima.h"   /* os tempos de ritmo ficam la, com os da tela */
+#include "nomes.h"   /* NOME_TAMANHO: os nomes digitados no menu */
 
 /* Tempos em segundos. O voo e a apuracao sao do estado, e nao so da
    animacao, porque ate eles acabarem nenhum clique pode ser aceito. */
@@ -218,6 +219,14 @@ void partida_nome_do_valor(int valor, char *saida, int tamanho);
 int partida_assento_visto(const PartidaGui *p);   /* de quem e a camera */
 int partida_mao_visivel(const PartidaGui *p);     /* assento cuja mao pode aparecer, ou -1 */
 const char *partida_nome(int assento);
+/* Nome do time da dupla interna (0 = azul, assentos 0 e 2; 1 = vermelho,
+   assentos 1 e 3) e os nomes padrao do menu. */
+const char *partida_nome_do_time(int dupla);
+const char *partida_nome_padrao(int assento);
+const char *partida_time_padrao(int dupla);
+/* Os nomes digitados no menu (ja arrumados: nomes.h). Valem a partir do
+   proximo partida_iniciar, que cria os Jogadores com eles. */
+void partida_definir_nomes(const char times[2][NOME_TAMANHO], const char jogadores[NUM_JOGADORES][NOME_TAMANHO]);
 int partida_pontos(const PartidaGui *p, int dupla); /* dupla interna 0/1 */
 
 #endif
