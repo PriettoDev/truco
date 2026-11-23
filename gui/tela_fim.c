@@ -6,111 +6,168 @@
 #include "estatisticas.h"
 #include "anima.h"
 
-#define FIM_ENTRADA      0.40f   /* a tela entra por cima da mesa */
-#define FIM_PAINEL_ESTAT ((Rectangle){ 150, 430, 780, 440 })
-#define FIM_PAINEL_MURAL ((Rectangle){ 990, 430, 780, 440 })
+#define FIM_ENTRADA 0.40f   /* a tela entra por cima da mesa */
 
-static UiBotao botaoRevanche, botaoMenu, botaoSair;
+/* Um quadro so, na largura toda, com duas abas (ESTATISTICAS e MURAL DO
+   BAR). As estatisticas sao frente a frente: o time azul a esquerda, o nome
+   da estatistica no meio, o vermelho a direita, como no placar. */
+#define FIM_QUADRO    ((Rectangle){ 60, 262, 1800, 640 })
+#define FIM_ABA_LARG  340.0f
+#define FIM_ABA_ALT    60.0f
+#define FIM_LINHA_Y0  420.0f   /* a primeira linha do frente a frente */
+#define FIM_LINHA_PASSO 104.0f /* uma linha a cada 104 px: 76 de faixa e 28 de folga */
+#define FIM_LINHA_ALT  76.0f
+#define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
+
+static UiBotao botaoRevanche, botaoMenu, botaoSair, botaoAba[2];
+static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL DO BAR */
+static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
 Rectangle fim_area_revanche(void) { return (Rectangle){ 430, 920, 380, 100 }; }
 Rectangle fim_area_menu(void) { return (Rectangle){ 840, 920, 420, 100 }; }
 Rectangle fim_area_sair(void) { return (Rectangle){ 1290, 920, 200, 100 }; }
+Rectangle fim_area_aba(int i) {
+    Rectangle q = FIM_QUADRO;
+    return (Rectangle){ q.x + 40.0f + i * (FIM_ABA_LARG + 16.0f), q.y + 26.0f, FIM_ABA_LARG, FIM_ABA_ALT };
+}
+
+void fim_mostrar_aba(int i) {
+    aba = (i == 1);
+}
 
 static int ativo(const Jogo *j) {
     return j->tempo >= FIM_ENTRADA && j->partida->tempoNoEstado >= PARTIDA_TEMPO_TRAVA && jogo_aceita_entrada(j);
 }
 
 AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
-    int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT), pode = ativo(j);
+    int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT), pode = ativo(j), sobre = 0;
     int revanche = ui_botao_atualizar(&botaoRevanche, fim_area_revanche(), pode, mouse, clique, dt);
     int menu = ui_botao_atualizar(&botaoMenu, fim_area_menu(), pode, mouse, clique, dt);
     int sair = ui_botao_atualizar(&botaoSair, fim_area_sair(), pode, mouse, clique, dt);
-    SetMouseCursor(pode && (ui_sobre(fim_area_revanche(), mouse) || ui_sobre(fim_area_menu(), mouse) ||
-                            ui_sobre(fim_area_sair(), mouse))
-                       ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
+    if (abaDaPartida != j->partidas) {
+        abaDaPartida = j->partidas;
+        aba = 0;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (ui_botao_atualizar(&botaoAba[i], fim_area_aba(i), pode && aba != i, mouse, clique, dt)) aba = i;
+        sobre |= pode && aba != i && ui_sobre(fim_area_aba(i), mouse);
+    }
+    sobre |= pode && (ui_sobre(fim_area_revanche(), mouse) || ui_sobre(fim_area_menu(), mouse) ||
+                      ui_sobre(fim_area_sair(), mouse));
+    SetMouseCursor(sobre ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
     if (pode && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) revanche = 1;
+    if (pode && IsKeyPressed(KEY_TAB)) aba = !aba;
     if (revanche) return FIM_REVANCHE;
     if (menu) return FIM_MENU;
     if (sair) return FIM_SAIR;
     return FIM_NADA;
 }
 
-/* texto na cor do time: o tom claro, que passa na regra de leitura */
-static Color cor_do_time(int dupla) {
-    return tema_cor_texto_da_dupla(dupla);
+static Color cor_cheia(int dupla) {
+    return dupla == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
 }
 
-/* As estatisticas da partida, do historico. */
-static void painel_estatisticas(const PartidaGui *p, float a) {
-    Rectangle r = FIM_PAINEL_ESTAT;
-    float cx = r.x + r.width * 0.5f, y = r.y + 96.0f;
+/* Uma aba: a escolhida e dourada com texto escuro (parte do quadro); a
+   outra e escura, e clicavel. */
+static void desenhar_aba(int i, const char *rotulo, float a) {
+    Rectangle r = fim_area_aba(i);
+    int escolhida = (aba == i);
+    float d = botaoAba[i].destaque;
+    Color fundo = escolhida ? TEMA_COR_MOLDURA : ColorBrightness((Color){ 52, 44, 36, 255 }, 0.3f * d);
+    Color texto = escolhida ? (Color){ 30, 20, 12, 255 } : TEMA_COR_TEXTO;
+    DrawRectangleRounded(r, 0.3f, 8, Fade(fundo, a));
+    if (!escolhida) DrawRectangleRoundedLinesEx(r, 0.3f, 8, 2.0f, Fade(TEMA_COR_MOLDURA, a));
+    ui_titulo(rotulo, r.x + r.width * 0.5f, r.y + (r.height - 34.0f) * 0.5f, 34.0f, Fade(texto, a));
+}
+
+/* Uma linha frente a frente: o valor de cada time sobre um fundo leve na
+   cor dele, o nome no meio. Valor NULL: um traco (nao se aplica). */
+static void linha(int i, const char *nome, const char *azul, const char *vermelho, float a) {
+    Rectangle q = FIM_QUADRO;
+    float y = FIM_LINHA_Y0 + i * FIM_LINHA_PASSO, meio = q.x + q.width * 0.5f;
+    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
+    Rectangle esq = { q.x + 40.0f, y, lado, FIM_LINHA_ALT };
+    Rectangle dir = { meio + FIM_MEIO_LARG * 0.5f, y, lado, FIM_LINHA_ALT };
+    const char *v[2] = { azul ? azul : "—", vermelho ? vermelho : "—" };
+    Rectangle lados[2] = { esq, dir };
+    for (int d = 0; d < 2; d++) {
+        DrawRectangleRounded(lados[d], 0.25f, 8, Fade(ColorBrightness(cor_cheia(d), -0.45f), 0.85f * a));
+        ui_titulo(v[d], lados[d].x + lados[d].width * 0.5f, y + (FIM_LINHA_ALT - 60.0f) * 0.5f, 60.0f,
+                  Fade(TEMA_COR_TEXTO, a));
+    }
+    ui_texto(nome, meio, y + (FIM_LINHA_ALT - 32.0f) * 0.5f, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
+}
+
+/* "X de Y" (corridas de quantos pedidos o time respondeu); sem pedido
+   respondido, o traco. */
+static const char *taxa(char *buf, int n, int corridas, int respostas) {
+    if (respostas == 0) return NULL;
+    snprintf(buf, (size_t)n, "%d de %d", corridas, respostas);
+    return buf;
+}
+
+static void aba_estatisticas(const PartidaGui *p, float a) {
+    Rectangle q = FIM_QUADRO;
     EstatisticasPartida e;
+    char m[2][8], t[2][8], c[2][16], x[2][8];
+    int semTruco;
+    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
     estatisticas_calcular(p->historico, &e);
-    ui_painel_ex(r, a);
-    ui_titulo("ESTATÍSTICAS", cx, r.y + 26.0f, 46.0f, Fade(TEMA_COR_MOLDURA, a));
-
-    ui_texto("Mão mais cara", cx, y, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
-    if (e.valor > 0) {
-        ui_titulo_que_cabe(TextFormat("Mão %d valeu %d %s", e.numeroMao, e.valor, e.valor == 1 ? "ponto" : "pontos"), cx,
-                           y + 38.0f, 46.0f, r.width - 60.0f, Fade(TEMA_COR_TEXTO, a));
-        ui_texto_que_cabe(TextFormat("levada por %s", partida_nome_do_time(e.dupla)), cx, y + 92.0f, 34.0f,
-                          r.width - 60.0f, Fade(cor_do_time(e.dupla), a));
-    } else {
-        ui_texto("nenhuma mão foi levada", cx, y + 44.0f, 34.0f, Fade(TEMA_COR_TEXTO, a));
+    semTruco = (e.pedidos == 0);
+    for (int d = 0; d < 2; d++) {
+        snprintf(m[d], sizeof m[d], "%d", e.maosGanhas[d]);
+        snprintf(t[d], sizeof t[d], "%d", e.pedidosTime[d]);
+        snprintf(x[d], sizeof x[d], "%d", e.maiorMao[d]);
     }
-
-    y += 156.0f;
-    ui_texto("Correram do truco", cx, y, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
-    if (e.pedidos == 0) {
-        ui_texto("Ninguém pediu truco nesta partida", cx, y + 60.0f, 36.0f, Fade(TEMA_COR_TEXTO, a));
-        return;
-    }
-    for (int s = 0; s < 4; s++) {
-        /* duas colunas: o time azul a esquerda, o vermelho a direita, como
-           no placar; a taxa conta so os pedidos que o jogador respondeu */
-        float col = r.x + (s % 2 == 0 ? r.width * 0.27f : r.width * 0.73f);
-        float yy = y + 42.0f + (s / 2) * 70.0f;
-        const char *taxa = e.respondeu[s] == 0 ? "nenhum pedido"
-                                               : TextFormat("correu %d de %d", e.corridas[s], e.respondeu[s]);
-        ui_texto_que_cabe(partida_nome(s), col, yy, 32.0f, r.width * 0.44f, Fade(cor_do_time(s % 2), a));
-        ui_texto(taxa, col, yy + 32.0f, 28.0f, Fade(TEMA_COR_TEXTO_2, a));
-    }
+    /* os nomes dos times em cima das colunas */
+    ui_texto_que_cabe(partida_nome_do_time(0), q.x + 40.0f + lado * 0.5f, FIM_LINHA_Y0 - 50.0f, 36.0f, lado - 20.0f,
+                      Fade(TEMA_COR_TEXTO_A, a));
+    ui_texto_que_cabe(partida_nome_do_time(1), q.x + q.width - 40.0f - lado * 0.5f, FIM_LINHA_Y0 - 50.0f, 36.0f,
+                      lado - 20.0f, Fade(TEMA_COR_TEXTO_B, a));
+    linha(0, "MÃOS GANHAS", m[0], m[1], a);
+    linha(1, "TRUCOS PEDIDOS", semTruco ? NULL : t[0], semTruco ? NULL : t[1], a);
+    linha(2, "CORRERAM DO TRUCO", semTruco ? NULL : taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
+          semTruco ? NULL : taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a);
+    linha(3, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL, a);
+    if (semTruco)
+        ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, FIM_LINHA_Y0 + 4 * FIM_LINHA_PASSO - 18.0f,
+                 32.0f, Fade(TEMA_COR_TEXTO_2, a));
 }
 
 /* Reservado: a caderneta e o mural sao modulos dos colegas, que ainda nao
    existem. */
-static void painel_mural(float a) {
-    Rectangle r = FIM_PAINEL_MURAL;
-    float cx = r.x + r.width * 0.5f;
-    ui_painel_ex(r, a);
-    ui_titulo("MURAL DO BAR", cx, r.y + 26.0f, 46.0f, Fade(TEMA_COR_MOLDURA, a));
-    ui_texto("aguardando a caderneta", cx, r.y + r.height * 0.5f - 20.0f, 36.0f, Fade(TEMA_COR_TEXTO_2, a));
+static void aba_mural(float a) {
+    Rectangle q = FIM_QUADRO;
+    ui_texto("aguardando a caderneta", q.x + q.width * 0.5f, q.y + q.height * 0.5f, 40.0f, Fade(TEMA_COR_TEXTO_2, a));
 }
 
 void fim_desenhar(const Jogo *j) {
     const PartidaGui *p = j->partida;
     int d = p->duplaVencedoraPartida;
     float a = anima_suave(j->tempo / FIM_ENTRADA), cx = TELA_LARGURA * 0.5f;
-    Color cor = cor_do_time(d);
+    Color cor = tema_cor_texto_da_dupla(d);
     if (d != 0 && d != 1) return;
 
     ui_fundo(a);
-    ui_texto("FIM DE PARTIDA", cx, 40.0f, 40.0f, Fade(TEMA_COR_MOLDURA, a));
-    /* o time vencedor, com os retratos dos dois jogadores dos lados */
-    ui_titulo_que_cabe(partida_nome_do_time(d), cx, 86.0f, 120.0f, 1240.0f, Fade(cor, a));
-    retrato_desenhar_ex(d, partida_nome(d), (Vector2){ 200.0f, 170.0f }, 74.0f, 6.0f, a);
-    retrato_desenhar_ex(d + 2, partida_nome(d + 2), (Vector2){ TELA_LARGURA - 200.0f, 170.0f }, 74.0f, 6.0f, a);
-    ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 222.0f, 46.0f, 1240.0f,
+    /* FAIXA DO TOPO, baixa: o time vencedor com os dois retratos dos lados,
+       os jogadores e o placar final (azul a esquerda, como no placar) */
+    ui_texto("FIM DE PARTIDA", cx, 18.0f, 32.0f, Fade(TEMA_COR_MOLDURA, a));
+    ui_titulo_que_cabe(partida_nome_do_time(d), cx, 52.0f, 84.0f, 900.0f, Fade(cor, a));
+    retrato_desenhar_ex(d, partida_nome(d), (Vector2){ cx - 560.0f, 100.0f }, 50.0f, 5.0f, a);
+    retrato_desenhar_ex(d + 2, partida_nome(d + 2), (Vector2){ cx + 560.0f, 100.0f }, 50.0f, 5.0f, a);
+    ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 142.0f, 36.0f, 1100.0f,
                       Fade(TEMA_COR_TEXTO, a));
-
-    /* o placar final dos dois times: azul a esquerda, vermelho a direita */
-    ui_texto_que_cabe(partida_nome_do_time(0), cx - 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_TEXTO_A, a));
-    ui_texto_que_cabe(partida_nome_do_time(1), cx + 380.0f, 320.0f, 50.0f, 520.0f, Fade(TEMA_COR_TEXTO_B, a));
-    ui_titulo(TextFormat("%d  x  %d", partida_pontos(p, 0), partida_pontos(p, 1)), cx, 296.0f, 96.0f,
+    ui_texto_que_cabe(partida_nome_do_time(0), cx - 330.0f, 202.0f, 36.0f, 420.0f, Fade(TEMA_COR_TEXTO_A, a));
+    ui_texto_que_cabe(partida_nome_do_time(1), cx + 330.0f, 202.0f, 36.0f, 420.0f, Fade(TEMA_COR_TEXTO_B, a));
+    ui_titulo(TextFormat("%d  x  %d", partida_pontos(p, 0), partida_pontos(p, 1)), cx, 186.0f, 64.0f,
               Fade(TEMA_COR_TEXTO, a));
 
-    painel_estatisticas(p, a);
-    painel_mural(a);
+    ui_painel_ex(FIM_QUADRO, a);
+    desenhar_aba(0, "ESTATÍSTICAS", a);
+    desenhar_aba(1, "MURAL DO BAR", a);
+    if (aba == 0) aba_estatisticas(p, a);
+    else aba_mural(a);
+
     ui_botao_desenhar(&botaoRevanche, fim_area_revanche(), "REVANCHE", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
     ui_botao_desenhar(&botaoMenu, fim_area_menu(), "MENU PRINCIPAL", UI_COR_BOTAO_SAIR, 46.0f, ativo(j));
     ui_botao_desenhar(&botaoSair, fim_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 50.0f, ativo(j));

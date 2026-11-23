@@ -8,22 +8,28 @@
 #include "cartas_mesa.h"   /* area do leque na tela */
 #include "tela.h"          /* TELA_LARGURA */
 #include "ui.h"            /* o texto passa pela conferencia de leitura */
+#include "retrato.h"
 
 #define CRACHA_ACIMA  8.0f    /* do topo do leque ate o cracha */
 #define CRACHA_MARGEM 12.0f   /* da borda da tela */
 
 #define CRACHA_FONTE 32.0f   /* legivel no projetor */
 #define CRACHA_FOLGA 14.0f   /* de cada lado do nome */
+/* O retrato pequeno a esquerda do nome: liga o cracha ao retrato do painel
+   ORDEM DA RODADA. */
+#define CRACHA_RETRATO_RAIO 17.0f
+#define CRACHA_RETRATO (2.0f * CRACHA_RETRATO_RAIO + 8.0f)   /* largura que ele ocupa */
 
 static float largura_do_nome(const char *nome, float *tamanho) {
     Font f = recurso_fonte(FONTE_TEXTO);
     float t = CRACHA_FONTE, w = MeasureTextEx(f, nome, t, 1.0f).x;
-    if (w + 2.0f * CRACHA_FOLGA > CRACHA_LARGURA_MAX) {   /* encolhe a fonte, nunca corta o nome */
-        t *= (CRACHA_LARGURA_MAX - 2.0f * CRACHA_FOLGA) / w;
-        w = CRACHA_LARGURA_MAX - 2.0f * CRACHA_FOLGA;
+    float maximo = CRACHA_LARGURA_MAX - 2.0f * CRACHA_FOLGA - CRACHA_RETRATO;
+    if (w > maximo) {   /* encolhe a fonte, nunca corta o nome */
+        t *= maximo / w;
+        w = maximo;
     }
     if (tamanho) *tamanho = t;
-    return w + 2.0f * CRACHA_FOLGA;
+    return w + 2.0f * CRACHA_FOLGA + CRACHA_RETRATO;
 }
 
 Rectangle crachas_area(int assento, float giro, const char *nome, float *alfa) {
@@ -59,7 +65,10 @@ void crachas_desenhar(float giro, const char *const nomes[4]) {
         fundo.a = (unsigned char)(fundo.a * alfa);
         DrawRectangleRounded(r, 0.5f, 8, fundo);
         DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.5f, Fade(cor, alfa));
-        ui_escrever(FONTE_TEXTO, nomes[s], (Vector2){ r.x + (r.width - m.x) * 0.5f, r.y + (r.height - m.y) * 0.5f },
+        retrato_desenhar_ex(s, nomes[s], (Vector2){ r.x + 6.0f + CRACHA_RETRATO_RAIO, r.y + r.height * 0.5f },
+                            CRACHA_RETRATO_RAIO, 0.0f, alfa);
+        ui_escrever(FONTE_TEXTO, nomes[s],
+                    (Vector2){ r.x + CRACHA_RETRATO + (r.width - CRACHA_RETRATO - m.x) * 0.5f, r.y + (r.height - m.y) * 0.5f },
                     tamanho, 1.0f, Fade(tema_cor_texto_da_dupla(s), alfa));
     }
 }

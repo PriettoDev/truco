@@ -303,6 +303,22 @@ int main(void) {
         }
     }
 
+    {   /* um pedido de truco: a plaquinha "<nome> pediu TRUCO!" na resposta */
+        for (int i = 0; i < 600 && partida.estado != PARTIDA_VEZ_DO_JOGADOR; i++) {
+            quadro(1.0f / 60.0f, LONGE);
+            partida_confirmar(&partida);
+        }
+        passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
+        if (partida_pedir_truco(&partida)) {
+            for (int i = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
+                quadro(1.0f / 60.0f, LONGE);
+                if (partida.estado == PARTIDA_COBERTURA_RESPOSTA) partida_confirmar(&partida);
+            }
+            passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
+            capturar("35_pedido_pendente", LONGE);
+            partida_responder(&partida, RESPOSTA_ACEITAR);
+        }
+    }
     /* Recolhimento: joga ate o fim da mao, clica e captura 4 momentos. */
     outroVisto = -1;
     for (int i = 0; i < 5000 && partida.estado != PARTIDA_FIM_MAO; i++) {

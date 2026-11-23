@@ -25,7 +25,6 @@ static int sobreBotao;
 #define TOPO_BORDA 16.0f   /* moldura dos tres paineis */
 #define PLACAR_MEIO 140.0f /* a coluna do VALE */
 #define PLACAR_TRILHA 12   /* marcas da trilha: os pontos para vencer */
-#define COR_JOGOU ((Color){ 178, 168, 148, 255 })   /* quem ja jogou: apagado, mas opaco (regra de leitura) */
 
 static Rectangle por_dentro(Rectangle r) {
     return (Rectangle){ r.x + TOPO_BORDA, r.y + TOPO_BORDA, r.width - 2 * TOPO_BORDA, r.height - 2 * TOPO_BORDA };
@@ -41,16 +40,17 @@ static float respira(float tempo, float fase) {
 
 /* ------------------------------------------------- ordem da rodada */
 
-/* Celula de cada posicao na ordem: 2 x 2, na ordem de leitura. */
-static Rectangle celula_da_ordem(int k) {
+/* Os 4 retratos numa fileira, na ordem em que jogam: o centro de cada um. */
+#define ORDEM_RAIO 38.0f
+static Vector2 lugar_na_ordem(int k) {
     Rectangle in = por_dentro(HUD_ORDEM);
-    float w = (in.width - 10.0f) * 0.5f, h = 54.0f;
-    return (Rectangle){ in.x + (k % 2) * (w + 10.0f), in.y + 34.0f + (k / 2) * (h + 4.0f), w, h };
+    float passo = in.width / 4.0f;
+    return (Vector2){ in.x + passo * (k + 0.5f), in.y + 30.0f + (in.height - 30.0f) * 0.5f };
 }
 
-/* O destaque desliza da celula de antes para a nova em ANIMA_HUD_ORDEM
+/* O destaque desliza do lugar de antes para o novo em ANIMA_HUD_ORDEM
    quando a vez passa (o HUD guarda quem era e quando mudou). */
-static Rectangle destaque_animado(const HudDados *d, float *alfa) {
+static Vector2 destaque_animado(const HudDados *d, float *alfa) {
     static int atual = -1, anterior = -1;
     static float quando;
     int pos = -1, posAnt = -1;
@@ -66,54 +66,44 @@ static Rectangle destaque_animado(const HudDados *d, float *alfa) {
     }
     u = anima_suave((d->tempo - quando) / ANIMA_HUD_ORDEM);
     *alfa = pos < 0 ? 0.0f : (posAnt < 0 ? u : 1.0f);   /* sem destaque antes: acende no lugar */
-    if (pos < 0) return (Rectangle){ 0 };
-    if (posAnt < 0) return celula_da_ordem(pos);
+    if (pos < 0) return (Vector2){ 0 };
+    if (posAnt < 0) return lugar_na_ordem(pos);
     {
-        Rectangle a = celula_da_ordem(posAnt), b = celula_da_ordem(pos);
-        return (Rectangle){ a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, b.width, b.height };
+        Vector2 a = lugar_na_ordem(posAnt), b = lugar_na_ordem(pos);
+        return (Vector2){ a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u };
     }
 }
 
 /* Um visto desenhado (as fontes nao tem o simbolo): quem ja jogou. */
 static void visto(Vector2 c) {
-    DrawCircleV(c, 11.0f, (Color){ 46, 120, 64, 255 });
-    DrawLineEx((Vector2){ c.x - 5, c.y }, (Vector2){ c.x - 1, c.y + 4 }, 3.0f, TEMA_COR_TEXTO);
-    DrawLineEx((Vector2){ c.x - 1, c.y + 4 }, (Vector2){ c.x + 6, c.y - 4 }, 3.0f, TEMA_COR_TEXTO);
+    DrawCircleV(c, 13.0f, (Color){ 46, 120, 64, 255 });
+    DrawCircleLinesV(c, 13.0f, TEMA_COR_TEXTO);
+    DrawLineEx((Vector2){ c.x - 6, c.y }, (Vector2){ c.x - 1, c.y + 5 }, 3.5f, TEMA_COR_TEXTO);
+    DrawLineEx((Vector2){ c.x - 1, c.y + 5 }, (Vector2){ c.x + 7, c.y - 5 }, 3.5f, TEMA_COR_TEXTO);
 }
 
+/* ORDEM DA RODADA: so os retratos (o nome esta no cracha de cada um na
+   mesa, com o mesmo retrato). Quem ja jogou fica apagado com o visto; o
+   destaque (quem joga, ou quem responde num pedido) tem um anel na cor do
+   time e um brilho que respira, e desliza quando a vez passa. */
 static void desenhar_ordem(const HudDados *d) {
     Rectangle r = HUD_ORDEM, in = por_dentro(r);
     float alfaDest;
-    Rectangle dest = destaque_animado(d, &alfaDest);
+    Vector2 dest = destaque_animado(d, &alfaDest);
     ui_quadro(r, TOPO_BORDA, 1.0f);
     ui_giz(FONTE_TITULO, "ORDEM DA RODADA", in.x + in.width * 0.5f, in.y - 2.0f, 28.0f, TEMA_COR_MOLDURA);
     if (alfaDest > 0.0f && d->destaque >= 0) {
-        /* quem joga (ou responde): a faixa do time e um brilho que respira */
         Color cor = cor_cheia(d->destaque % 2);
         float b = respira(d->tempo, 0.0f);
-        Rectangle g = { dest.x - 3.0f - 3.0f * b, dest.y - 3.0f - 3.0f * b, dest.width + 6.0f + 6.0f * b,
-                        dest.height + 6.0f + 6.0f * b };
-        DrawRectangleRounded(g, 0.35f, 8, Fade(ColorBrightness(cor, 0.3f), (0.25f + 0.25f * b) * alfaDest));
-        DrawRectangleRounded(dest, 0.35f, 8, Fade(ColorBrightness(cor, -0.5f), alfaDest));
-        DrawRectangleRoundedLinesEx(dest, 0.35f, 8, 2.5f, Fade(cor, alfaDest));
+        DrawCircleGradient(dest, ORDEM_RAIO + 16.0f + 5.0f * b, Fade(ColorBrightness(cor, 0.5f), (0.45f + 0.3f * b) * alfaDest),
+                           Fade(cor, 0.0f));
+        DrawRing(dest, ORDEM_RAIO + 3.0f, ORDEM_RAIO + 9.0f, 0, 360, 48, Fade(ColorBrightness(cor, 0.35f), alfaDest));
     }
     for (int k = 0; k < d->qtdOrdem; k++) {
-        int s = d->ordem[k], jogou = d->jogou[k], ehDest = (s == d->destaque);
-        Rectangle c = celula_da_ordem(k);
-        Vector2 rc = { c.x + 25.0f, c.y + c.height * 0.5f };
-        float xn = c.x + 48.0f, wn = c.width - 52.0f, cx = xn + wn * 0.5f;
-        const char *nome = d->jogadores[s] ? d->jogadores[s] : "";
-        const char *etiqueta = ehDest && d->responde ? "responde" : (s == d->proximo ? "próximo" : NULL);
-        Color corNome = jogou && !ehDest ? COR_JOGOU : tema_cor_texto_da_dupla(s % 2);
-        if (ehDest) corNome = TEMA_COR_TEXTO;
-        retrato_desenhar_ex(s, nome, rc, 20.0f, 3.0f, jogou && !ehDest ? 0.45f : 1.0f);
-        if (jogou && !ehDest) visto((Vector2){ rc.x + 15.0f, rc.y + 14.0f });
-        if (etiqueta) {
-            ui_texto_que_cabe(nome, cx, c.y - 1.0f, 28.0f, wn, corNome);
-            ui_texto(etiqueta, cx, c.y + 27.0f, 26.0f, ehDest ? TEMA_COR_MOLDURA : TEMA_COR_TEXTO_2);
-        } else {
-            ui_texto_que_cabe(nome, cx, c.y + 12.0f, 28.0f, wn, corNome);
-        }
+        int s = d->ordem[k], ehDest = (s == d->destaque), apagado = d->jogou[k] && !ehDest;
+        Vector2 c = lugar_na_ordem(k);
+        retrato_desenhar_ex(s, d->jogadores[s] ? d->jogadores[s] : "", c, ORDEM_RAIO, 3.0f, apagado ? 0.40f : 1.0f);
+        if (apagado) visto((Vector2){ c.x + ORDEM_RAIO * 0.72f, c.y + ORDEM_RAIO * 0.72f });
     }
 }
 

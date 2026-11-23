@@ -422,6 +422,7 @@ static int conferir_crachas(void) {
         { HUD_BOTAO_CORRER, "o botao CORRER" },
         { desenho_area_mao(3), "a mao do jogador" },
         { TELAS_RESULTADO_RODADA, "a plaquinha da rodada" },
+        { TELAS_PEDIDO_PENDENTE, "a plaquinha do pedido" },
     };
     int achou = 0;
     for (int visto = 0; visto < 4; visto++) {
@@ -864,7 +865,8 @@ int conferir_posicoes(void) {
         { HUD_BOTAO_ACEITAR, "botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "botao CORRER" },
-        { TELAS_RESULTADO_RODADA, "plaquinha da rodada / pedido" },
+        { TELAS_RESULTADO_RODADA, "plaquinha da rodada" },
+        { TELAS_PEDIDO_PENDENTE, "plaquinha do pedido" },
     };
     Vector2 contorno[ZONA_PONTOS];
     const Area mao[] = { { desenho_area_mao(3), "mao do jogador" } };

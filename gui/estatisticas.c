@@ -44,16 +44,26 @@ void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e) {
             if (pendente && valido) e->respondeu[s]++;
             if (ev->tipo == VAR_CORREU && valido) e->corridas[s]++;
             if (pedido) e->pedidos++;
+            if (pedido && valido) e->pedidosTime[s % 2]++;
             pendente = pedido;
         }
         if (r->numeroMao != ultimaMao) {   /* cada mao uma vez */
             int valor, dupla = dupla_da_mao(no, r->numeroMao, &valor);
             ultimaMao = r->numeroMao;
+            if (dupla == 0 || dupla == 1) {
+                e->maosGanhas[dupla]++;
+                if (valor > e->maiorMao[dupla]) e->maiorMao[dupla] = valor;
+            }
             if (dupla >= 0 && valor > e->valor) {
                 e->valor = valor;
                 e->numeroMao = r->numeroMao;
                 e->dupla = dupla;
             }
         }
+    }
+    /* o time e a soma dos seus dois jogadores (assentos s e s + 2) */
+    for (int s = 0; s < 4; s++) {
+        e->corridasTime[s % 2] += e->corridas[s];
+        e->respondeuTime[s % 2] += e->respondeu[s];
     }
 }

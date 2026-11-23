@@ -25,7 +25,7 @@
    cracha do jogador da frente (y 193). */
 #define HUD_TOPO_Y        12
 #define HUD_TOPO_ALTURA  176
-#define HUD_ORDEM          ((Rectangle){   12, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })
+#define HUD_ORDEM          ((Rectangle){   12, HUD_TOPO_Y, 420, HUD_TOPO_ALTURA })
 #define HUD_PLACAR         ((Rectangle){  570, HUD_TOPO_Y, 780, HUD_TOPO_ALTURA })
 #define HUD_CARTAS_FORTES  ((Rectangle){ 1448, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
@@ -54,15 +54,12 @@ typedef struct {
     int daVez;                /* assento de quem joga agora (-1 = nenhum) */
     float tempo;              /* relogio para o brilho que respira e o VALE que pulsa */
     /* ORDEM DA RODADA: os assentos na ordem em que jogam (da fila da mesa),
-       quem ja jogou (por posicao na ordem), o destaque (quem esta na vez ou,
-       num pedido, quem responde; -1 = ninguem), se o destaque e uma
-       resposta e o proximo a jogar (-1 = nenhum). */
+       quem ja jogou (por posicao na ordem) e o destaque (quem esta na vez
+       ou, num pedido, quem responde; -1 = ninguem). */
     int qtdOrdem;
     int ordem[4];
     int jogou[4];
     int destaque;
-    int responde;
-    int proximo;
     int pontos[2];        /* pontos de cada dupla interna */
     int valorMao;         /* aposta.valor confirmado */
     int resultados[3];    /* Mao.resultados: 0, 1, EMPATE ou INDEFINIDO */

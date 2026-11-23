@@ -141,9 +141,8 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
 
 /* ----------------------------------------------------------------- truco */
 
-static const Color COR_TRUCO = { 236, 92, 44, 255 };   /* laranja do botao de pedir */
-/* o laranja escrito sobre fundo escuro: mais claro, para passar na regra de
-   leitura */
+/* o laranja do botao de pedir, escrito sobre fundo escuro: mais claro, para
+   passar na regra de leitura */
 static const Color COR_TRUCO_TEXTO = { 255, 136, 84, 255 };
 
 #define TEMPO_ENTRAR 0.25f   /* a palavra do anuncio entra crescendo */
@@ -190,13 +189,14 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
 
 void telas_pedido_pendente(const char *nomePediu, const char *nomeValor) {
     const FonteId titulo = FONTE_TITULO;
-    Rectangle r = TELAS_RESULTADO_RODADA;
+    /* So o quadro, sem contorno por fora, e folga para o texto nos quatro
+       lados (a moldura tem 22 px). */
+    Rectangle r = TELAS_PEDIDO_PENDENTE;
     float cx = r.x + r.width * 0.5f;
 
     ui_painel(r);
-    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 4.0f, COR_TRUCO);
-    ui_texto_que_cabe(TextFormat("%s pediu", nomePediu), cx, r.y + 14.0f, 32.0f, r.width - 30.0f, COR_TEXTO);
-    texto_em(titulo, TextFormat("%s!", nomeValor), cx, r.y + 52.0f, 74.0f, COR_TRUCO_TEXTO);
+    ui_texto_que_cabe(TextFormat("%s pediu", nomePediu), cx, r.y + 48.0f, 34.0f, r.width - 2.0f * 60.0f, COR_TEXTO);
+    texto_em(titulo, TextFormat("%s!", nomeValor), cx, r.y + 96.0f, 80.0f, COR_TRUCO_TEXTO);
 }
 
 /* ------------------------------------------------------------- ESC */

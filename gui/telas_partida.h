@@ -16,6 +16,9 @@
    dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
    mesmo lugar lembra quem pediu e o que. */
 #define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
+/* A plaquinha do pedido pendente ("<nome> pediu DOZE!"), no mesmo canto,
+   maior: folga em volta do texto. */
+#define TELAS_PEDIDO_PENDENTE  ((Rectangle){ 30, 806, 470, 230 })
 
 /* Recado da troca de jogador ("VEZ DE <nome>", retrato e o resumo do
    ultimo acontecimento), num painel por cima da mesa, que quem chama ja

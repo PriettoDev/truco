@@ -20,6 +20,13 @@ typedef struct {
        aumentou), para a taxa "correu 2 de 3" */
     int respondeu[4];
     int pedidos;        /* pedidos na partida (truco, seis e doze, aumentos inclusive) */
+
+    /* Frente a frente na tela de fim, por time (dupla interna 0/1). */
+    int maosGanhas[2];     /* maos levadas (a empatada nao conta para ninguem) */
+    int pedidosTime[2];    /* pedidos feitos pelos dois jogadores do time */
+    int corridasTime[2];   /* corridas do time ...                          */
+    int respondeuTime[2];  /* ... de quantos pedidos que o time respondeu   */
+    int maiorMao[2];       /* o maior valor de uma mao levada (0 = nenhuma) */
 } EstatisticasPartida;
 
 void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e);

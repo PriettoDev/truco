@@ -85,16 +85,14 @@ static HudDados dados_do_hud(void) {
        do pouso); num pedido, quem responde. Fora da rodada (distribuir,
        apurar, fim), ninguem. */
     d.qtdOrdem = partida_ordem_da_rodada(&partida, d.ordem);
-    d.destaque = d.proximo = -1;
+    d.destaque = -1;
     for (int k = 0; k < d.qtdOrdem; k++) d.jogou[k] = partida_ja_jogou(&partida, d.ordem[k]);
     if (e == PARTIDA_ANUNCIO_PEDIDO || e == PARTIDA_COBERTURA_RESPOSTA || e == PARTIDA_RESPOSTA) {
         d.destaque = partida.assentoResponde;
-        d.responde = 1;
     } else if (e == PARTIDA_COBERTURA || e == PARTIDA_VEZ_DO_JOGADOR || e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO) {
         int k = 0;
         while (k < d.qtdOrdem && d.jogou[k]) k++;
         if (k < d.qtdOrdem) d.destaque = d.ordem[k];
-        if (k + 1 < d.qtdOrdem) d.proximo = d.ordem[k + 1];
     }
     d.pontos[0] = partida_pontos(&partida, 0);
     d.pontos[1] = partida_pontos(&partida, 1);

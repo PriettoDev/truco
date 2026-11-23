@@ -24,5 +24,8 @@ void fim_desenhar(const Jogo *j);
 Rectangle fim_area_revanche(void);
 Rectangle fim_area_menu(void);
 Rectangle fim_area_sair(void);
+/* As abas ESTATISTICAS (0) e MURAL DO BAR (1); TAB tambem troca. */
+Rectangle fim_area_aba(int i);
+void fim_mostrar_aba(int i);   /* para a conferencia e as capturas */
 
 #endif

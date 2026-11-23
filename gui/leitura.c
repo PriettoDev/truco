@@ -39,7 +39,6 @@ static HudDados hud_base(void) {
     for (int k = 0; k < 4; k++) d.ordem[k] = (3 + k) % 4;   /* 3, 0, 1, 2: o 3 e o 0 ja jogaram */
     d.jogou[0] = d.jogou[1] = 1;
     d.destaque = 1;
-    d.proximo = 2;
     d.pontos[0] = 11;
     d.pontos[1] = 10;
     d.valorMao = 3;
@@ -71,8 +70,6 @@ static void tela_hud_pedido(void) {
 
 static void tela_hud_resposta(void) {
     HudDados d = hud_base();
-    d.responde = 1;
-    d.proximo = -1;
     d.resposta = 1;
     d.respostaAtiva = 1;
     snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR DOZE");
@@ -125,7 +122,14 @@ static void tela_menu(void) {
 }
 
 static void tela_fim(void) {
+    fim_mostrar_aba(0);
     fim_desenhar(&jogo);
+}
+
+static void tela_fim_mural(void) {
+    fim_mostrar_aba(1);
+    fim_desenhar(&jogo);
+    fim_mostrar_aba(0);
 }
 
 /* ---------------------------------------------------- a medida */
@@ -262,7 +266,8 @@ int conferir_leitura(void) {
     achou += conferir_tela(rt, "fim de partida com truco", tela_fim, &menorTam, &menorContraste, &total);
     jogar_ate_o_fim(0);
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
-    qtdTelas += 2;
+    achou += conferir_tela(rt, "fim de partida, aba do mural", tela_fim_mural, &menorTam, &menorContraste, &total);
+    qtdTelas += 3;
     partida_encerrar(&partida);
 
     /* devolve os nomes padrao (a conferencia nao deixa rastro) */

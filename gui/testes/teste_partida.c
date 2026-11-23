@@ -283,6 +283,7 @@ static int pedir_anotando(PartidaGui *p) {
     Carta nada = { 0, 0 };
     if (!partida_pedir_truco(p)) return 0;
     esperado.pedidos++;
+    esperado.pedidosTime[assento % 2]++;
     anotar(mao, rodada, tipo_do_valor(p->mao.aposta.pedido), assento, nada);
     return 1;
 }
@@ -292,7 +293,10 @@ static int responder_anotando(PartidaGui *p, RespostaTruco r) {
     Carta nada = { 0, 0 };
     if (!partida_responder(p, r)) return 0;
     esperado.respondeu[assento]++;
-    if (r == RESPOSTA_AUMENTAR) esperado.pedidos++;   /* o aumento e um pedido novo */
+    if (r == RESPOSTA_AUMENTAR) {   /* o aumento e um pedido novo */
+        esperado.pedidos++;
+        esperado.pedidosTime[assento % 2]++;
+    }
     anotar(mao, rodada, r == RESPOSTA_ACEITAR ? VAR_ACEITOU : r == RESPOSTA_CORRER ? VAR_CORREU
                                                                      : tipo_do_valor(p->mao.aposta.pedido),
            assento, nada);
@@ -577,6 +581,11 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 esperado.dupla = p->duplaVencedoraMao;
             }
             if (p->assentoCorreu >= 0) esperado.corridas[p->assentoCorreu]++;
+            if (p->duplaVencedoraMao == 0 || p->duplaVencedoraMao == 1) {
+                int d = p->duplaVencedoraMao;
+                esperado.maosGanhas[d]++;
+                if (p->pontosDaMao > esperado.maiorMao[d]) esperado.maiorMao[d] = p->pontosDaMao;
+            }
             /* jogadas + as que sobraram na mao = distribuidas */
             int total = qtdJogadas;
             Carta todas[12];
@@ -651,6 +660,16 @@ static int jogar_partida(PartidaGui *p, int numero) {
                     e.corridas[s], esperado.respondeu[s]);
         CONFERE(e.pedidos == esperado.pedidos, "partida %d: %d pedidos, esperado %d", numero, e.pedidos, esperado.pedidos);
         if (e.pedidos == 0) totSemTruco++;
+        for (int d = 0; d < 2; d++) {   /* o frente a frente da tela de fim, por time */
+            int corridas = esperado.corridas[d] + esperado.corridas[d + 2];
+            int respostas = esperado.respondeu[d] + esperado.respondeu[d + 2];
+            CONFERE(e.maosGanhas[d] == esperado.maosGanhas[d] && e.pedidosTime[d] == esperado.pedidosTime[d] &&
+                        e.corridasTime[d] == corridas && e.respondeuTime[d] == respostas &&
+                        e.maiorMao[d] == esperado.maiorMao[d],
+                    "partida %d, time %d: maos %d/%d pedidos %d/%d correu %d de %d (%d de %d) maior %d/%d", numero, d,
+                    e.maosGanhas[d], esperado.maosGanhas[d], e.pedidosTime[d], esperado.pedidosTime[d],
+                    e.corridasTime[d], e.respondeuTime[d], corridas, respostas, e.maiorMao[d], esperado.maiorMao[d]);
+        }
         totEstatisticas++;
         for (int s = 0; s < 4; s++) totCorridasVistas += e.corridas[s];
     }
@@ -935,6 +954,11 @@ static void testar_taxa_de_corrida(void) {
             "taxa: respostas %d %d %d %d, esperado 0 1 2 0", e.respondeu[0], e.respondeu[1], e.respondeu[2],
             e.respondeu[3]);
     CONFERE(e.corridas[2] == 1 && e.corridas[0] + e.corridas[1] + e.corridas[3] == 0, "taxa: corridas erradas");
+    CONFERE(e.pedidosTime[0] == 1 && e.pedidosTime[1] == 2 && e.respondeuTime[0] == 2 && e.respondeuTime[1] == 1 &&
+                e.corridasTime[0] == 1 && e.corridasTime[1] == 0 && e.maosGanhas[1] == 1 && e.maiorMao[1] == 3,
+            "frente a frente: pedidos %d x %d, correu %d de %d x %d de %d, maos %d x %d, maior %d x %d", e.pedidosTime[0],
+            e.pedidosTime[1], e.corridasTime[0], e.respondeuTime[0], e.corridasTime[1], e.respondeuTime[1],
+            e.maosGanhas[0], e.maosGanhas[1], e.maiorMao[0], e.maiorMao[1]);
     destruirHistorico(h);
 }
 
