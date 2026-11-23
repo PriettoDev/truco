@@ -21,6 +21,7 @@ typedef struct {
 #define UI_COR_BOTAO_JOGAR  ((Color){  36, 112,  58, 255 })   /* escuro o bastante para o creme passar no contraste */
 #define UI_COR_BOTAO_SAIR   ((Color){ 110,  84,  70, 255 })
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
+#define UI_BOTAO_MOLDURA    9.0f   /* a madeira em volta dos botoes e dos campos */
 
 /* O fundo das telas cheias (menu, fim): o boteco no escuro e uma luz no
    meio, como a da mesa. alfa para entrar por cima da mesa. */

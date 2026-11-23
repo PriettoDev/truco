@@ -30,6 +30,8 @@ typedef enum {
     REC_UI_QUADRO,         /* quadro de bar em 9 fatias (ui.c) */
     REC_UI_TIME_AZUL,      /* arte dos times, na ordem das duplas internas */
     REC_UI_TIME_VERMELHO,
+    REC_MENU_FUNDO,        /* o bar atras do menu, com folga para o movimento */
+    REC_UI_PATO,           /* o mascote do menu */
 
     REC_OBJ_COPO,          /* os 4 objetos da mesa, na ordem de OBJETOS_SLOTS */
     REC_OBJ_PETISQUEIRA,

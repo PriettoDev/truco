@@ -122,6 +122,12 @@
 #define ANIMA_HUD_RESPIRA         2.6f    /* periodo do brilho que respira (destaque e arte dos times) */
 #define ANIMA_HUD_PULSO           0.8f    /* periodo do VALE pulsando no pedido */
 
+/* Menu: o fundo anda devagar dentro da folga (periodos diferentes em x e y,
+   para o caminho nao se repetir logo) e o neon falha de vez em quando. */
+#define MENU_FUNDO_PERIODO_X     47.0f
+#define MENU_FUNDO_PERIODO_Y     61.0f
+#define MENU_NEON_PERIODO         6.5f
+
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */
 #define ANIMA_DIST_ARCO_VARIA     0.20f

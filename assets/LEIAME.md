@@ -37,8 +37,10 @@ para pintar (molde do tampo, mesa em perspectiva, objetos a 29°) estão em
 | `objetos/petisqueira.png` | 1463 x 1024 | transparente | OPCIONAL. Tigela de amendoim (14 x 5 cm). |
 | `objetos/garrafa.png` | 278 x 1024 | transparente | OPCIONAL. Garrafa de 600 ml, rótulo liso (7,5 x 29 cm). |
 | `objetos/prato_limao.png` | 1782 x 1024 | transparente | OPCIONAL. Pratinho com gomos de limão (12 x 2 cm). |
-| `retratos/p1_neutro.png` … `p4_neutro.png` | 256 x 256 | transparente | Rosto de cada jogador, recortado em círculo. `pN` é o assento N-1 (p1 = assento 0). Aparece no placar, nos crachás, na tela de preparo e nos troféus. |
-| `ui/logo.png` | 1200 x 400 | transparente | Título na tela inicial. |
+| `retratos/p1.png` … `p4.png` | 256 x 256 | transparente | Rosto de cada jogador, recortado em círculo, FIXO POR ASSENTO (o nome digitado muda, o rosto não). `pN` é o assento N-1 (p1 = assento 0, time azul; p2 = assento 1, vermelho; p3 = assento 2, azul; p4 = assento 3, vermelho). Aparece ao lado do campo de cada jogador no menu, na ordem da rodada, nos crachás da mesa, nas telas de troca e no fim. Sem número nem nome na arte (o jogo escreve o nome). |
+| `menu/fundo.png` | 2112 x 1188 (10% maior que a tela) | opaco | O BAR atrás do menu: parede, prateleiras, balcão. O jogo o centraliza e o faz andar devagar até 80% da folga (no máximo 77 px para os lados e 43 px para cima e para baixo): a borda nunca aparece. Por cima, em código: a luz da lâmpada oscilando, poeira no ar, um neon (copo de chope) que pisca de vez em quando e um véu escuro embaixo. Escuro, sem texto e SEM CIGARRO. As colunas dos times cobrem de x 230 a 1690 e de y 296 a 862. |
+| `ui/pato.png` | 512 x 512 | transparente | O MASCOTE, no canto de baixo à esquerda do menu (aparece com 210 x 210, balançando de leve). |
+| `ui/logo.png` | 1200 x 400 | transparente | Título no alto do menu (aparece com 750 x 250, centralizado em x 960, y 18 a 268). Sem ele, o jogo escreve "TRUCO NO BAR DO PATO". |
 | `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | Só o verso. As faces das cartas são desenhadas pelo jogo. |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | Letreiro do pedido. |
 | `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | Arte de cada time (escudo, mascote) nas pontas do placar, no topo ao centro. Aparece com cerca de 94 x 94 px, com um brilho na cor do time "respirando" atrás (feito pelo jogo). Sem o arquivo, um escudo redondo com uma estrela. |

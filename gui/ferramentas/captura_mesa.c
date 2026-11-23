@@ -185,6 +185,7 @@ int main(void) {
 
     {   /* o menu: como abre, e editando o nome de um jogador */
         jogo_iniciar(&jogo, &partida);
+        jogo.tempo = 3.3f;   /* o neon aceso (fora das falhas) e o cursor visivel */
         tela_comecar_desenho();
         menu_desenhar(&jogo);
         tela_terminar_desenho();
@@ -202,7 +203,7 @@ int main(void) {
         /* o cursor no meio: Home e "Seu " na frente, o cursor fica antes do Z */
         jogo_cursor_inicio(&jogo);
         for (const char *c = "Seu "; *c; c++) jogo_digitar(&jogo, *c);
-        jogo.tempo = 0.2f;   /* cursor aceso */
+        jogo.tempo = 3.3f;   /* cursor aceso e neon fora das falhas */
         for (int k = 0; k < 2; k++) {
             tela_comecar_desenho();
             menu_desenhar(&jogo);

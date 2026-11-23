@@ -213,9 +213,16 @@ void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color 
     /* desligado: cinza e texto apagado, para ninguem achar que travou */
     Color texto = ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f);
     int isentoAntes = textoIsento;
-    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.35f, 10, Fade(BLACK, 0.4f));
-    DrawRectangleRounded(e, 0.35f, 10, fundo);
-    DrawRectangleRoundedLinesEx(e, 0.35f, 10, 3.0f, Fade(texto, 0.5f + 0.5f * d));
+    /* No quadro de bar, como os paineis: a moldura de madeira e a placa na
+       cor do botao por dentro; com o mouse em cima, a placa clareia e ganha
+       um friso creme. */
+    Rectangle placa = { e.x + UI_BOTAO_MOLDURA, e.y + UI_BOTAO_MOLDURA, e.width - 2 * UI_BOTAO_MOLDURA,
+                        e.height - 2 * UI_BOTAO_MOLDURA };
+    ui_quadro(e, UI_BOTAO_MOLDURA + 2.0f, 1.0f);
+    DrawRectangleRounded(placa, 0.12f, 6, fundo);
+    DrawRectangleGradientV((int)placa.x, (int)placa.y, (int)placa.width, (int)(placa.height * 0.45f),
+                           Fade(WHITE, 0.10f), Fade(WHITE, 0.0f));   /* brilho de cima, para parecer placa */
+    if (d > 0.02f) DrawRectangleRoundedLinesEx(placa, 0.12f, 6, 2.5f, Fade(TEMA_COR_TEXTO, 0.8f * d));
     textoIsento = !ativo;   /* o cinza do desligado e de proposito */
     ui_titulo(rotulo, e.x + e.width * 0.5f, e.y + (e.height - tamanhoTexto * escala) * 0.5f, tamanhoTexto * escala,
               texto);
@@ -243,8 +250,10 @@ void ui_campo(Rectangle r, const char *rotulo, const char *texto, int foco, int 
     const float tam = tamanho_do_campo(r);
     float y = r.y + (r.height - tam) * 0.5f;
     ui_escrever(FONTE_TEXTO, rotulo, (Vector2){ r.x + 4.0f, r.y - 36.0f }, 28.0f, 1.0f, TEMA_COR_TEXTO_2);
-    DrawRectangleRounded(r, 0.25f, 10, foco ? (Color){ 44, 34, 28, 255 } : (Color){ 30, 24, 20, 255 });
-    DrawRectangleRoundedLinesEx(r, 0.25f, 10, foco ? 4.0f : 2.0f, foco ? corFoco : Fade(TEMA_COR_MOLDURA, 0.6f));
+    /* o campo e um quadrinho de lousa: em foco, um friso na cor do time por
+       fora da madeira */
+    if (foco) DrawRectangleRoundedLinesEx((Rectangle){ r.x - 5, r.y - 5, r.width + 10, r.height + 10 }, 0.2f, 8, 4.0f, corFoco);
+    ui_quadro(r, UI_BOTAO_MOLDURA, 1.0f);
     ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + UI_CAMPO_MARGEM, y }, tam, 1.0f, TEMA_COR_TEXTO);
     /* cursor entre as letras, piscando (meio segundo aceso, meio apagado) */
     if (foco && fmodf(tempo, 1.0f) < 0.5f) {

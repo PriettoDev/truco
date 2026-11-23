@@ -56,10 +56,10 @@
 /* Caminhos relativos a assets/. Mesma ordem do enum RecursoId (recursos.h). */
 #define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048 (ate 4096), vista de cima */
 #define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
-#define TEMA_IMG_RETRATO_1    "retratos/p1_neutro.png"    /*  256 x 256  */
-#define TEMA_IMG_RETRATO_2    "retratos/p2_neutro.png"
-#define TEMA_IMG_RETRATO_3    "retratos/p3_neutro.png"
-#define TEMA_IMG_RETRATO_4    "retratos/p4_neutro.png"
+#define TEMA_IMG_RETRATO_1    "retratos/p1.png"           /*  256 x 256, fixo por assento (p1 = assento 0) */
+#define TEMA_IMG_RETRATO_2    "retratos/p2.png"
+#define TEMA_IMG_RETRATO_3    "retratos/p3.png"
+#define TEMA_IMG_RETRATO_4    "retratos/p4.png"
 #define TEMA_IMG_LOGO         "ui/logo.png"               /* 1200 x 400  */
 #define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  200 x 300  */
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
@@ -74,6 +74,12 @@
 /* Arte de cada time nas pontas do placar (escudo, mascote): quadrada, fundo
    transparente. */
 #define TEMA_IMG_TIME_AZUL     "ui/time_azul.png"         /*  256 x 256  */
+/* Menu: o fundo do bar com 10% de folga (2112 x 1188, centralizado) para
+   andar devagar sem a borda aparecer, e o mascote. */
+#define TEMA_IMG_MENU_FUNDO    "menu/fundo.png"           /* 2112 x 1188 */
+#define TEMA_MENU_FUNDO_L      2112
+#define TEMA_MENU_FUNDO_A      1188
+#define TEMA_IMG_PATO          "ui/pato.png"              /*  512 x 512  */
 #define TEMA_IMG_TIME_VERMELHO "ui/time_vermelho.png"     /*  256 x 256  */
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
