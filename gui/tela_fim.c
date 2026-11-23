@@ -5,8 +5,11 @@
 #include "retrato.h"
 #include "estatisticas.h"
 #include "anima.h"
+#include "bar.h"
+#include "rlgl.h"
+#include <math.h>
 
-#define FIM_ENTRADA 0.40f   /* a tela entra por cima da mesa */
+#define FIM_ENTRADA ANIMA_FIM_ENTRADA   /* a tela entra por cima da mesa */
 
 /* Um quadro so, na largura toda, com duas abas (ESTATISTICAS e MURAL DO
    BAR). As estatisticas sao frente a frente: o time azul a esquerda, o nome
@@ -82,8 +85,10 @@ static void desenhar_aba(int i, const char *rotulo, float a) {
 
 /* Uma linha frente a frente: o valor de cada time sobre um fundo leve na
    cor dele, o nome no meio. Valor NULL: um traco (nao se aplica). */
+/* Uma linha entrando: desliza do lado de fora e acende (u de 0 a 1). */
 static void linha(float y, const char *nome, const char *azul, const char *vermelho, float a) {
     Rectangle q = FIM_QUADRO;
+    if (a <= 0.0f) return;
     float meio = q.x + q.width * 0.5f;
     float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
     Rectangle esq = { q.x + 40.0f, y, lado, FIM_LINHA_ALT };
@@ -126,16 +131,31 @@ static void cabecalho(const PartidaGui *p, float a) {
     }
 }
 
-static void aba_estatisticas(const PartidaGui *p, float a) {
+/* O tempo de cada linha: aparece na sua vez e os numeros contam de zero. */
+static float aparece(float t, int i) {
+    return anima_suave((t - ANIMA_FIM_LINHA0 - i * ANIMA_FIM_LINHA_PASSO) / ANIMA_FIM_LINHA_DUR);
+}
+static int conta(int valor, float t, int i) {
+    float u = anima_suave((t - ANIMA_FIM_LINHA0 - i * ANIMA_FIM_LINHA_PASSO) / ANIMA_FIM_CONTA);
+    return (int)lroundf(valor * u);
+}
+
+static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
     Rectangle q = FIM_QUADRO;
     EstatisticasPartida e;
     char m[2][8], t[2][8], c[2][16], x[2][8];
     float topo = q.y + 140.0f, fundo = q.y + q.height - 30.0f;
+    int semTruco;
     estatisticas_calcular(p->historico, &e);
+    semTruco = (e.pedidos == 0);
+    /* a linha 3 (maior mao) e a segunda quando nao houve truco */
     for (int d = 0; d < 2; d++) {
-        snprintf(m[d], sizeof m[d], "%d", e.maosGanhas[d]);
-        snprintf(t[d], sizeof t[d], "%d", e.pedidosTime[d]);
-        snprintf(x[d], sizeof x[d], "%d", e.maiorMao[d]);
+        int iMaior = semTruco ? 1 : 3;
+        snprintf(m[d], sizeof m[d], "%d", conta(e.maosGanhas[d], tempo, 0));
+        snprintf(t[d], sizeof t[d], "%d", conta(e.pedidosTime[d], tempo, 1));
+        snprintf(x[d], sizeof x[d], "%d", conta(e.maiorMao[d], tempo, iMaior));
+        e.corridasTime[d] = conta(e.corridasTime[d], tempo, 2);
+        e.respondeuTime[d] = e.respondeuTime[d] > 0 ? (conta(e.respondeuTime[d], tempo, 2) > 0 ? conta(e.respondeuTime[d], tempo, 2) : 1) : 0;
     }
     cabecalho(p, a);
     if (e.pedidos == 0) {
@@ -143,21 +163,21 @@ static void aba_estatisticas(const PartidaGui *p, float a) {
            sobra no quadro, e a nota embaixo delas. */
         float bloco = FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f + 40.0f;
         float y = topo + (fundo - topo - bloco) * 0.5f;
-        linha(y, "MÃOS GANHAS", m[0], m[1], a);
+        linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
         linha(y + FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
-              a);
+              a * aparece(tempo, 1));
         ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, y + FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f,
-                 32.0f, Fade(TEMA_COR_TEXTO_2, a));
+                 32.0f, Fade(TEMA_COR_TEXTO_2, a * aparece(tempo, 2)));
         return;
     }
     {
         float y = topo + (fundo - topo - (3 * FIM_LINHA_PASSO + FIM_LINHA_ALT)) * 0.5f;
-        linha(y, "MÃOS GANHAS", m[0], m[1], a);
-        linha(y + FIM_LINHA_PASSO, "TRUCOS PEDIDOS", t[0], t[1], a);
+        linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
+        linha(y + FIM_LINHA_PASSO, "TRUCOS PEDIDOS", t[0], t[1], a * aparece(tempo, 1));
         linha(y + 2 * FIM_LINHA_PASSO, "CORRERAM DO TRUCO", taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
-              taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a);
+              taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a * aparece(tempo, 2));
         linha(y + 3 * FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL,
-              e.maiorMao[1] > 0 ? x[1] : NULL, a);
+              e.maiorMao[1] > 0 ? x[1] : NULL, a * aparece(tempo, 3));
     }
 }
 
@@ -171,25 +191,42 @@ static void aba_mural(float a) {
 void fim_desenhar(const Jogo *j) {
     const PartidaGui *p = j->partida;
     int d = p->duplaVencedoraPartida;
-    float a = anima_suave(j->tempo / FIM_ENTRADA), cx = TELA_LARGURA * 0.5f;
+    float t = j->tempo, a = anima_suave(t / FIM_ENTRADA), cx = TELA_LARGURA * 0.5f;
+    float titulo = anima_suave((t - ANIMA_FIM_TITULO) / ANIMA_FIM_TITULO_DUR);
+    float avatares = anima_suave((t - ANIMA_FIM_AVATARES) / ANIMA_FIM_AVATARES_DUR);
+    float quadro = anima_suave((t - ANIMA_FIM_QUADRO) / ANIMA_FIM_QUADRO_DUR);
     Color cor = tema_cor_texto_da_dupla(d);
+    Rectangle q = FIM_QUADRO;
     if (d != 0 && d != 1) return;
 
-    ui_fundo(a);
-    /* FAIXA DO TOPO, baixa: o time vencedor com os dois retratos dos lados e
-       os jogadores. O placar final fica no alto das colunas do quadro. */
+    /* o bar (o mesmo do menu) cobre a mesa */
+    bar_desenhar(t, a, 0);
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.35f * a));
+    /* os avatares do time vencedor sobem de tras do quadro, sob um holofote */
+    for (int k = 0; k < 2; k++) {
+        float ax = k == 0 ? cx - 600.0f : cx + 600.0f;
+        /* cabem inteiros entre o alto da tela e o quadro (pes atras dele) */
+        Rectangle r = { ax - 65.0f, q.y + 12.0f - 195.0f + (1.0f - avatares) * 210.0f, 130.0f, 195.0f };
+        DrawCircleGradient((Vector2){ ax, q.y - 70.0f }, 170.0f, Fade(ColorBrightness(cor_cheia(d), 0.4f), 0.45f * avatares),
+                           Fade(cor_cheia(d), 0.0f));
+        avatar_desenhar(d + 2 * k, r, avatares);
+    }
+    /* FAIXA DO TOPO: o time vencedor cai no lugar e os jogadores. O placar
+       final fica no alto das colunas do quadro. */
     ui_texto("FIM DE PARTIDA", cx, 18.0f, 32.0f, Fade(TEMA_COR_MOLDURA, a));
-    ui_titulo_que_cabe(partida_nome_do_time(d), cx, 52.0f, 84.0f, 900.0f, Fade(cor, a));
-    retrato_desenhar_ex(d, partida_nome(d), (Vector2){ cx - 560.0f, 100.0f }, 50.0f, 5.0f, a);
-    retrato_desenhar_ex(d + 2, partida_nome(d + 2), (Vector2){ cx + 560.0f, 100.0f }, 50.0f, 5.0f, a);
-    ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 142.0f, 36.0f, 1100.0f,
-                      Fade(TEMA_COR_TEXTO, a));
+    ui_titulo_que_cabe(partida_nome_do_time(d), cx, 52.0f - 40.0f * (1.0f - titulo), 84.0f, 900.0f, Fade(cor, titulo));
+    ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 142.0f, 36.0f, 900.0f,
+                      Fade(TEMA_COR_TEXTO, titulo));
 
-    ui_painel_ex(FIM_QUADRO, a);
-    desenhar_aba(0, "ESTATÍSTICAS", a);
-    desenhar_aba(1, "MURAL DO BAR", a);
-    if (aba == 0) aba_estatisticas(p, a);
-    else aba_mural(a);
+    /* o quadro sobe; as linhas chegam uma a uma, contando */
+    rlPushMatrix();
+    rlTranslatef(0.0f, (1.0f - quadro) * 120.0f, 0.0f);
+    ui_painel_ex(q, quadro);
+    desenhar_aba(0, "ESTATÍSTICAS", quadro);
+    desenhar_aba(1, "MURAL DO BAR", quadro);
+    if (aba == 0) aba_estatisticas(p, quadro, t);
+    else aba_mural(quadro);
+    rlPopMatrix();
 
     ui_botao_desenhar(&botaoRevanche, fim_area_revanche(), "REVANCHE", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
     ui_botao_desenhar(&botaoMenu, fim_area_menu(), "MENU PRINCIPAL", UI_COR_BOTAO_SAIR, 46.0f, ativo(j));

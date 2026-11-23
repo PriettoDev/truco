@@ -142,6 +142,20 @@
 #define MENU_FUNDO_PERIODO_Y     61.0f
 #define MENU_NEON_PERIODO         6.5f
 
+/* Fim de partida: a tela entra por cima da mesa e as partes chegam em
+   sequencia (segundos desde o comeco da tela de fim). */
+#define ANIMA_FIM_ENTRADA         0.40f   /* o bar cobre a mesa */
+#define ANIMA_FIM_TITULO          0.40f   /* o time vencedor cai no lugar ... */
+#define ANIMA_FIM_TITULO_DUR      0.30f
+#define ANIMA_FIM_AVATARES        0.50f   /* os avatares do time vencedor sobem de tras do quadro */
+#define ANIMA_FIM_AVATARES_DUR    0.45f
+#define ANIMA_FIM_QUADRO          0.70f   /* o quadro sobe */
+#define ANIMA_FIM_QUADRO_DUR      0.35f
+#define ANIMA_FIM_LINHA0          1.05f   /* a primeira linha das estatisticas ... */
+#define ANIMA_FIM_LINHA_PASSO     0.18f   /* ... e uma a cada passo */
+#define ANIMA_FIM_LINHA_DUR       0.25f
+#define ANIMA_FIM_CONTA           0.60f   /* os numeros contam de zero ate o valor */
+
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */
 #define ANIMA_DIST_ARCO_VARIA     0.20f

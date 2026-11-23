@@ -159,7 +159,20 @@ static void jogar_sozinho(int truco) {
 
 static void capturar_fim(const char *arquivo) {
     jogo.tela = JOGO_FIM;
-    jogo.tempo = 1.0f;
+    {   /* a entrada em sequencia: os avatares subindo e as linhas contando */
+        const float ts[3] = { 0.62f, 1.00f, 1.40f };
+        for (int k = 0; k < 3; k++) {
+            jogo.tempo = ts[k];
+            partida.tempoNoEstado = ts[k];
+            for (int q = 0; q < 2; q++) {
+                tela_comecar_desenho();
+                fim_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(TextFormat("%.*s_entrada_%d.png", (int)strlen(arquivo) - 4, arquivo, k));
+        }
+    }
+    jogo.tempo = 3.0f;
     partida.tempoNoEstado = 1.0f;   /* botoes ja acesos */
     for (int k = 0; k < 2; k++) {
         tela_comecar_desenho();
