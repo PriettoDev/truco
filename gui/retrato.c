@@ -65,3 +65,37 @@ void retrato_desenhar_ex(int assento, const char *nome, Vector2 centro, float ra
 void retrato_desenhar(int assento, const char *nome, Vector2 centro, float raio, float anel) {
     retrato_desenhar_ex(assento, nome, centro, raio, anel, 1.0f);
 }
+
+void avatar_desenhar(int assento, Rectangle r, float alfa) {
+    RecursoId id = (RecursoId)(REC_AVATAR_1 + assento);
+    Color time = tema_cor_da_dupla(assento);
+    float cx = r.x + r.width * 0.5f, w = r.width;
+    if (alfa <= 0.0f) return;
+    if (recurso_existe(id)) {
+        recurso_desenhar(id, r, 0, Fade(WHITE, alfa));
+        return;
+    }
+    /* Silhueta provisoria: tronco com a camisa do time, pescoco, cabeca e
+       cabelo; uma luz de recorte na borda (o holofote vem de cima). */
+    {
+        Color pele = { 196, 150, 112, 255 }, cabelo = { 40, 28, 20, 255 };
+        Color camisa = ColorBrightness(time, -0.15f), sombra = ColorBrightness(time, -0.5f);
+        Rectangle tronco = { cx - w * 0.34f, r.y + r.height * 0.40f, w * 0.68f, r.height * 0.60f };
+        Vector2 cabeca = { cx, r.y + r.height * 0.24f };
+        float rc = w * 0.17f;
+        DrawRectangleRounded((Rectangle){ tronco.x - 3, tronco.y - 3, tronco.width + 6, tronco.height + 6 }, 0.35f, 10,
+                             Fade(ColorBrightness(time, 0.5f), 0.6f * alfa));   /* recorte de luz */
+        DrawRectangleRounded(tronco, 0.35f, 10, Fade(camisa, alfa));
+        DrawRectangleRounded((Rectangle){ tronco.x + tronco.width * 0.62f, tronco.y + 10, tronco.width * 0.30f,
+                                          tronco.height - 20 }, 0.4f, 8, Fade(sombra, 0.6f * alfa));
+        DrawRectangle((int)(cx - w * 0.07f), (int)(cabeca.y + rc * 0.7f), (int)(w * 0.14f), (int)(r.height * 0.1f),
+                      Fade(ColorBrightness(pele, -0.2f), alfa));   /* pescoco */
+        DrawTriangle((Vector2){ cx - w * 0.12f, tronco.y }, (Vector2){ cx, tronco.y + r.height * 0.09f },
+                     (Vector2){ cx + w * 0.12f, tronco.y }, Fade(ColorBrightness(pele, -0.15f), alfa));   /* gola */
+        DrawCircleV(cabeca, rc + 3.0f, Fade(ColorBrightness(time, 0.5f), 0.6f * alfa));
+        DrawCircleV(cabeca, rc, Fade(pele, alfa));
+        DrawCircleSector(cabeca, rc + 1.0f, 180.0f, 360.0f, 24, Fade(cabelo, alfa));   /* cabelo */
+        DrawCircleV((Vector2){ cabeca.x - rc * 0.38f, cabeca.y + rc * 0.15f }, rc * 0.09f, Fade(cabelo, alfa));
+        DrawCircleV((Vector2){ cabeca.x + rc * 0.38f, cabeca.y + rc * 0.15f }, rc * 0.09f, Fade(cabelo, alfa));
+    }
+}

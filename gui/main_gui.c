@@ -26,6 +26,7 @@
 #include "partida_gui.h"
 #include "telas_partida.h"
 #include "leitura.h"
+#include "tela_abertura.h"
 #include "anima.h"
 #include "distribuicao.h"
 #include "cena.h"
@@ -749,7 +750,9 @@ int main(int argc, char **argv) {
             if (clique) jogo_pular_abertura(&jogo);
             jogo_atualizar(&jogo, dt);
             tela_comecar_desenho();
-            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
+            /* a tela de VERSUS; no quadro em que ela acaba, o preto do corte */
+            if (jogo.tela == JOGO_ABERTURA) abertura_desenhar(&jogo);
+            else DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
             tela_terminar_desenho();
             break;
         case JOGO_PARTIDA:
@@ -785,7 +788,7 @@ int main(int argc, char **argv) {
                    caia no JOGAR do menu. */
                 tela_comecar_desenho();
                 if (jogo.tela == JOGO_MENU) menu_desenhar(&jogo);
-                else DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
+                else abertura_desenhar(&jogo);
                 tela_terminar_desenho();
                 break;
             }

@@ -218,6 +218,20 @@ int main(void) {
                                                   "Washington Sol" };
         partida_definir_nomes(times, jogadores);
     }
+    {   /* a tela de VERSUS: entrada, queda do VS, batida, nomes e corte */
+        const float ts[7] = { 0.30f, 0.62f, 1.00f, 1.12f, 1.30f, 2.60f, 3.50f };
+        jogo.tela = JOGO_ABERTURA;
+        for (int k = 0; k < 7; k++) {
+            jogo.tempo = ts[k];
+            for (int q = 0; q < 2; q++) {
+                tela_comecar_desenho();
+                abertura_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(TextFormat("%s_36_abertura_%d_%.2f.png", CAPTURA_PREFIXO, k, ts[k]));
+        }
+        jogo.tela = JOGO_PARTIDA;
+    }
     partida_iniciar(&partida);
     quadro(1.0f / 60.0f, LONGE);
 

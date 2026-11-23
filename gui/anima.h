@@ -22,7 +22,21 @@
 #define ANIMA_POUSO              1.0f    /* mesa a mostra depois que a carta parou */
 
 /* Abertura "time contra time" (jogo.c), pulavel com um clique. */
-#define ANIMA_ABERTURA           0.0f    /* (a tela da abertura vem no proximo commit) */
+#define ANIMA_ABERTURA           3.6f    /* a tela de VERSUS inteira (tela_abertura.c), pulavel */
+/* Os tempos dentro dela, em segundos desde o comeco: */
+#define ANIMA_ABERTURA_LADOS     0.45f   /* as duas metades (azul e vermelha) entram pelos lados */
+#define ANIMA_ABERTURA_AVATAR0   0.15f   /* o primeiro avatar comeca a entrar */
+#define ANIMA_ABERTURA_AVATAR    0.55f   /* cada avatar entra de fora da tela */
+#define ANIMA_ABERTURA_AVATAR_ATRASO 0.12f   /* entre um avatar e o seguinte do mesmo time */
+#define ANIMA_ABERTURA_VS        0.85f   /* o VS comeca a cair (grande, em cima da tela) */
+#define ANIMA_ABERTURA_VS_QUEDA  0.25f   /* ... e bate em VS + QUEDA */
+#define ANIMA_ABERTURA_TREMOR    0.40f   /* tremor depois da batida */
+#define ANIMA_ABERTURA_TREMOR_PX 22.0f
+#define ANIMA_ABERTURA_CLARAO    0.30f   /* clarao branco na batida */
+#define ANIMA_ABERTURA_NOMES     1.20f   /* nomes entram depois da batida */
+#define ANIMA_ABERTURA_NOMES_DUR 0.35f
+#define ANIMA_ABERTURA_CORTE     0.25f   /* escurece no fim e corta para a distribuicao */
+#define ANIMA_ABERTURA_PARALAXE  9.0f    /* periodo da deriva lenta das camadas */
 
 /* Troca de jogador: o borrao entra e sai (main_gui.c). */
 #define ANIMA_BORRAR             0.30f

@@ -12,6 +12,7 @@
 #include "tela_menu.h"
 #include "tela_fim.h"
 #include "jogo.h"
+#include "tela_abertura.h"
 #include "rodada.h"   /* EMPATE */
 
 #define MAX_VISTOS 400
@@ -119,6 +120,13 @@ static void tela_saida(void) {
 
 static void tela_menu(void) {
     menu_desenhar(&jogo);
+}
+
+static void tela_abertura(void) {
+    float antes = jogo.tempo;
+    jogo.tempo = 2.6f;   /* depois da batida e dos nomes, antes do corte */
+    abertura_desenhar(&jogo);
+    jogo.tempo = antes;
 }
 
 static void tela_fim(void) {
@@ -261,8 +269,11 @@ int conferir_leitura(void) {
         achou += conferir_tela(rt, telas[i].nome, telas[i].desenhar, &menorTam, &menorContraste, &total);
     jogo_focar(&jogo, -1);
 
-    /* a tela de fim, com truco e sem truco (as duas frases) */
+    /* a tela de fim, com truco e sem truco (as duas frases); antes, a
+       abertura com os nomes desta partida */
     jogar_ate_o_fim(1);
+    achou += conferir_tela(rt, "abertura (versus)", tela_abertura, &menorTam, &menorContraste, &total);
+    qtdTelas++;
     achou += conferir_tela(rt, "fim de partida com truco", tela_fim, &menorTam, &menorContraste, &total);
     jogar_ate_o_fim(0);
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);

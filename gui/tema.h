@@ -80,6 +80,17 @@
 #define TEMA_MENU_FUNDO_L      2112
 #define TEMA_MENU_FUNDO_A      1188
 #define TEMA_IMG_PATO          "ui/pato.png"              /*  512 x 512  */
+/* Abertura (tela de VERSUS): fundo e frente com a mesma folga de 10% do
+   menu, o VS e um avatar de corpo por assento (fixo, como o retrato). */
+#define TEMA_IMG_ABERTURA_FUNDO  "abertura/fundo.png"     /* 2112 x 1188, opaco */
+#define TEMA_IMG_ABERTURA_FRENTE "abertura/frente.png"    /* 2112 x 1188, transparente */
+#define TEMA_IMG_ABERTURA_VS     "abertura/vs.png"        /*  640 x 480, transparente */
+#define TEMA_IMG_AVATAR_1        "abertura/avatar_p1.png" /*  512 x 768, transparente */
+#define TEMA_IMG_AVATAR_2        "abertura/avatar_p2.png"
+#define TEMA_IMG_AVATAR_3        "abertura/avatar_p3.png"
+#define TEMA_IMG_AVATAR_4        "abertura/avatar_p4.png"
+#define TEMA_ABERTURA_L 2112
+#define TEMA_ABERTURA_A 1188
 #define TEMA_IMG_TIME_VERMELHO "ui/time_vermelho.png"     /*  256 x 256  */
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
