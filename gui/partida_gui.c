@@ -730,3 +730,10 @@ int partida_ja_jogou(const PartidaGui *p, int assento) {
         if (p->naMesa[i].assento == assento) return 1;
     return 0;
 }
+
+int partida_pontos_se_correr(const PartidaGui *p) {
+    Mao copia = p->mao;   /* a mao de verdade nao muda: so pergunta */
+    if (p->estado != PARTIDA_RESPOSTA && p->estado != PARTIDA_COBERTURA_RESPOSTA) return 0;
+    if (!mao_correr(&copia, p->assentoResponde % 2)) return 0;
+    return copia.pontos_ganhos;
+}

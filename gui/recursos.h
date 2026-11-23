@@ -26,6 +26,7 @@ typedef enum {
     REC_GRITO_TRUCO,
     REC_GRITO_SEIS,
     REC_GRITO_DOZE,
+    REC_GRITO_FUNDO,       /* o estouro atras da palavra do pedido */
 
     REC_UI_QUADRO,         /* quadro de bar em 9 fatias (ui.c) */
     REC_UI_TIME_AZUL,      /* arte dos times, na ordem das duplas internas */

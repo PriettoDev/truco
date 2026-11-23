@@ -7,6 +7,9 @@
 #include "hud.h"   /* cor neutra do empate, a mesma das bolinhas do placar */
 #include "ui.h"    /* paineis e textos: as pecas de todas as telas */
 #include "rodada.h"   /* EMPATE */
+#include "carta.h"    /* naipes */
+#include "anima.h"
+#include <math.h>
 
 #define COR_MOLDURA TEMA_COR_MOLDURA
 #define COR_TEXTO   TEMA_COR_TEXTO
@@ -145,29 +148,152 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
    passar na regra de leitura */
 static const Color COR_TRUCO_TEXTO = { 255, 136, 84, 255 };
 
-#define TEMPO_ENTRAR 0.25f   /* a palavra do anuncio entra crescendo */
+/* ANUNCIO DO PEDIDO em tres partes, cada uma com imagem opcional e
+   provisorio: (1) o ESTOURO de quadrinho atras (ui/grito_fundo.png), (2) a
+   PALAVRA (ui/grito_truco.png, grito_seis.png, grito_doze.png) e (3) a
+   FAIXA embaixo com o retrato e o NOME de quem pediu, em fonte de titulo
+   na cor do time, e "PEDIU". O letreiro bate primeiro; a faixa entra logo
+   depois. Tres niveis crescentes (truco, seis, doze): tamanho, tremor,
+   clarao, particulas e duracao do efeito (tudo dentro dos 1,2 s do estado,
+   que e ritmo da partida e nao muda). */
+typedef struct {
+    float escala, tremor, tremorDur, clarao, efeito;
+    int particulas;
+} NivelPedido;
 
-void telas_anuncio_pedido(const char *nomePediu, Color corPediu, const char *nomeValor, float tempo) {
-    const FonteId titulo = FONTE_TITULO;
-    const FonteId texto = FONTE_TEXTO;
-    const char *palavra = TextFormat("%s!", nomeValor);
-    float a = tempo / TEMPO_ENTRAR, tamanho;
-    Vector2 medida, pos;
+static NivelPedido nivel_do_pedido(int valor) {
+    static const NivelPedido NIVEIS[3] = {
+        { 1.00f,  8.0f, 0.35f, 0.35f, 0.60f,  30 },   /* truco */
+        { 1.18f, 16.0f, 0.55f, 0.55f, 0.85f,  60 },   /* seis  */
+        { 1.36f, 28.0f, 0.80f, 0.80f, 1.10f, 110 },   /* doze  */
+    };
+    return NIVEIS[valor >= 12 ? 2 : (valor >= 6 ? 1 : 0)];
+}
 
-    if (a > 1.0f) a = 1.0f;
-    /* Entra grande e assenta (1,4x ate 1x): chama o olho de toda a mesa,
-       como o grito de truco. */
-    tamanho = 230.0f * (1.4f - 0.4f * a);
-    medida = ui_medir(titulo, palavra, tamanho, 1.0f);
-    pos = (Vector2){ TELA_LARGURA * 0.5f - medida.x * 0.5f, 470.0f - medida.y * 0.5f };
+static RecursoId grito_do_valor(int valor) {
+    return valor >= 12 ? REC_GRITO_DOZE : (valor >= 6 ? REC_GRITO_SEIS : REC_GRITO_TRUCO);
+}
 
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.70f * a));   /* veu forte: o letreiro tem de ler em qualquer mesa */
-    /* quem pediu, na cor do time dele */
-    texto_centro(texto, TextFormat("%s pediu", nomePediu), 250.0f, 56.0f, Fade(corPediu, a));
-    /* Sombra em vez de contorno: a fonte de titulo ja e grossa. */
-    DrawTextEx(recurso_fonte(titulo), palavra, (Vector2){ pos.x + 8.0f, pos.y + 10.0f }, tamanho, 1.0f,
-               Fade(BLACK, 0.6f * a));   /* a sombra nao e texto a mais */
-    ui_escrever(titulo, palavra, pos, tamanho, 1.0f, Fade(COR_TRUCO_TEXTO, a));
+Vector2 telas_tremor_do_pedido(int valor, float tempo) {
+    NivelPedido n = nivel_do_pedido(valor);
+    float k;
+    if (tempo < 0.0f || tempo > n.tremorDur) return (Vector2){ 0, 0 };
+    k = 1.0f - tempo / n.tremorDur;
+    return (Vector2){ sinf(tempo * 83.0f) * n.tremor * k, cosf(tempo * 71.0f) * n.tremor * 0.6f * k };
+}
+
+/* "Volta para tras" no fim da entrada: entra grande, passa um pouco do
+   tamanho e assenta. */
+static float bate(float u) {
+    const float c = 1.9f;
+    if (u >= 1.0f) return 1.0f;
+    if (u <= 0.0f) return 0.0f;
+    u -= 1.0f;
+    return 1.0f + (c + 1.0f) * u * u * u + c * u * u;
+}
+
+#define PEDIDO_CENTRO ((Vector2){ 960.0f, 380.0f })
+
+static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
+    if (recurso_existe(REC_GRITO_FUNDO)) {
+        float w = 1400.0f * raio / 420.0f, h = 900.0f * raio / 420.0f;
+        recurso_desenhar(REC_GRITO_FUNDO, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
+        return;
+    }
+    {
+        /* duas estrelas irregulares (pontas de comprimentos diferentes,
+           fixas pelo indice), a de fora vermelha, a de dentro laranja */
+        const int pontas = 18;
+        const Color fora = { 196, 40, 24, 255 }, dentro = { 244, 128, 30, 255 };
+        for (int camada = 0; camada < 2; camada++) {
+            float r = raio * (camada ? 0.78f : 1.0f);
+            Color cor = camada ? dentro : fora;
+            for (int k = 0; k < pontas; k++) {
+                float a0 = giro + k * 2.0f * PI / pontas, a1 = a0 + PI / pontas, a2 = a0 + 2.0f * PI / pontas;
+                float comp = r * (0.82f + 0.18f * sinf(k * 2.3f + valor));
+                Vector2 p0 = { c.x + cosf(a0) * r * 0.62f, c.y + sinf(a0) * r * 0.62f * 0.62f };
+                Vector2 p1 = { c.x + cosf(a1) * comp, c.y + sinf(a1) * comp * 0.62f };
+                Vector2 p2 = { c.x + cosf(a2) * r * 0.62f, c.y + sinf(a2) * r * 0.62f * 0.62f };
+                DrawTriangle(c, p2, p1, Fade(cor, a));
+                DrawTriangle(c, p1, p0, Fade(cor, a));
+            }
+        }
+    }
+}
+
+static void palavra(int valor, const char *nomeValor, Vector2 c, float tam, float a) {
+    RecursoId id = grito_do_valor(valor);
+    if (recurso_existe(id)) {
+        float w = 1000.0f * tam / 200.0f, h = 360.0f * tam / 200.0f;
+        recurso_desenhar(id, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
+        return;
+    }
+    {
+        /* provisorio: a palavra em creme com contorno escuro grosso (o
+           contorno e desenho, nao texto a mais) */
+        const char *texto = TextFormat("%s!", nomeValor);
+        Font f = recurso_fonte(FONTE_TITULO);
+        Vector2 m = ui_medir(FONTE_TITULO, texto, tam, 1.0f), p = { c.x - m.x * 0.5f, c.y - m.y * 0.5f };
+        float e = tam * 0.04f;
+        for (int k = 0; k < 12; k++) {
+            float ang = k * PI / 6.0f;
+            DrawTextEx(f, texto, (Vector2){ p.x + cosf(ang) * e, p.y + sinf(ang) * e }, tam, 1.0f,
+                       Fade((Color){ 46, 10, 6, 255 }, a));
+        }
+        DrawTextEx(f, texto, (Vector2){ p.x + e * 1.5f, p.y + e * 2.2f }, tam, 1.0f, Fade((Color){ 46, 10, 6, 255 }, a));
+        ui_escrever(FONTE_TITULO, texto, p, tam, 1.0f, Fade((Color){ 255, 244, 214, 255 }, a));
+    }
+}
+
+static void particulas(int quantas, float u, float alcance) {
+    for (int i = 0; i < quantas; i++) {
+        float ang = i * 2.399963f, vel = 0.45f + 0.55f * ((i * 37) % 23) / 23.0f;
+        float d = alcance * vel * (1.0f - (1.0f - u) * (1.0f - u));   /* sai rapido e freia */
+        Vector2 p = { PEDIDO_CENTRO.x + cosf(ang) * d, PEDIDO_CENTRO.y + sinf(ang) * d * 0.7f + 140.0f * u * u };
+        Color cor = (i % 3 == 0) ? WHITE : (i % 3 == 1 ? (Color){ 255, 200, 60, 255 } : (Color){ 255, 110, 40, 255 });
+        float lado = 6.0f + (i % 4) * 2.0f;
+        DrawRectanglePro((Rectangle){ p.x, p.y, lado, lado * 0.6f }, (Vector2){ lado * 0.5f, lado * 0.3f },
+                         u * 720.0f + i * 40.0f, Fade(cor, 1.0f - u));
+    }
+}
+
+void telas_anuncio_pedido(int assento, const char *nomePediu, int valor, const char *nomeValor, float tempo) {
+    NivelPedido n = nivel_do_pedido(valor);
+    float entra = tempo / 0.18f, tamPalavra = 200.0f * n.escala, tamNome = tamPalavra * 0.55f;
+    float faixaU = anima_suave((tempo - 0.12f) / 0.22f), u = tempo / n.efeito;
+    Color corTime = tema_cor_da_dupla(assento);
+    Vector2 c = PEDIDO_CENTRO;
+    if (entra > 1.0f) entra = 1.0f;
+
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.70f * fminf(1.0f, tempo / 0.08f)));
+    /* (1) o estouro, (2) a palavra: batem primeiro */
+    estouro(c, 420.0f * n.escala * (0.4f + 0.6f * bate(entra)), tempo * 0.25f, fminf(1.0f, entra * 2.0f), valor);
+    if (u < 1.0f) particulas(n.particulas, u, 900.0f * n.escala);
+    palavra(valor, nomeValor, c, tamPalavra * (1.0f + 0.6f * (1.0f - bate(entra))), fminf(1.0f, entra * 3.0f));
+
+    /* (3) a faixa de quem pediu, por cima do veu, subindo logo depois */
+    if (faixaU > 0.0f) {
+        float altura = tamNome + 56.0f, y = 1080.0f - altura - 60.0f + (1.0f - faixaU) * (altura + 80.0f);
+        Rectangle faixa = { 0, y, TELA_LARGURA, altura };
+        const char *pediu = "PEDIU";
+        float wPediu = ui_medir(FONTE_TITULO, pediu, tamNome * 0.6f, 1.0f).x;
+        float wNome = ui_medir(FONTE_TITULO, nomePediu, tamNome, 1.0f).x, livre = TELA_LARGURA - 200.0f - wPediu - 160.0f;
+        float raio = altura * 0.36f, total, x0;
+        if (wNome > livre) wNome = livre;
+        total = raio * 2.0f + 30.0f + wNome + 30.0f + wPediu;
+        x0 = (TELA_LARGURA - total) * 0.5f;
+        DrawRectangleRec(faixa, ColorBrightness(corTime, -0.62f));
+        DrawRectangle(0, (int)y, TELA_LARGURA, 6, corTime);
+        DrawRectangle(0, (int)(y + altura - 6), TELA_LARGURA, 6, corTime);
+        retrato_desenhar_ex(assento, nomePediu, (Vector2){ x0 + raio, y + altura * 0.5f }, raio, 5.0f, 1.0f);
+        ui_titulo_que_cabe(nomePediu, x0 + raio * 2.0f + 30.0f + wNome * 0.5f, y + (altura - tamNome) * 0.5f, tamNome,
+                           livre, tema_cor_texto_da_dupla(assento % 2));
+        ui_titulo(pediu, x0 + total - wPediu * 0.5f, y + (altura - tamNome * 0.6f) * 0.5f + tamNome * 0.12f,
+                  tamNome * 0.6f, TEMA_COR_MOLDURA);
+    }
+    /* o clarao da batida, mais forte a cada nivel */
+    if (tempo < n.efeito * 0.3f)
+        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(WHITE, n.clarao * (1.0f - tempo / (n.efeito * 0.3f))));
 }
 
 void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, const char *nomePediu,
@@ -187,18 +313,6 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
                  Fade(COR_MOLDURA, a * convite(tempo, trava)));
 }
 
-void telas_pedido_pendente(const char *nomePediu, const char *nomeValor) {
-    const FonteId titulo = FONTE_TITULO;
-    /* So o quadro, sem contorno por fora, e folga para o texto nos quatro
-       lados (a moldura tem 22 px). */
-    Rectangle r = TELAS_PEDIDO_PENDENTE;
-    float cx = r.x + r.width * 0.5f;
-
-    ui_painel(r);
-    ui_texto_que_cabe(TextFormat("%s pediu", nomePediu), cx, r.y + 48.0f, 34.0f, r.width - 2.0f * 60.0f, COR_TEXTO);
-    texto_em(titulo, TextFormat("%s!", nomeValor), cx, r.y + 96.0f, 80.0f, COR_TRUCO_TEXTO);
-}
-
 /* ------------------------------------------------------------- ESC */
 
 void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
@@ -211,4 +325,34 @@ void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
     ui_botao_desenhar(nao, TELAS_SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
     ui_texto("ESC também fecha", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 56.0f, 28.0f,
              TEMA_COR_TEXTO_2);
+}
+
+/* ------------------------------------------------------------ manilha */
+
+/* Os nomes das manilhas pelo naipe (a mais forte e o zap). */
+static const char *nome_da_manilha(int naipe) {
+    switch (naipe) {
+    case PAUS: return "ZAP!";
+    case COPAS: return "COPAS!";
+    case ESPADAS: return "ESPADILHA!";
+    default: return "OUROS!";
+    }
+}
+
+#define MANILHA_DURA 1.0f   /* o aviso dura a pausa do pouso */
+
+void telas_aviso_manilha(int naipe, Vector2 base, float tempo) {
+    const char *nome = nome_da_manilha(naipe);
+    float entra = tempo / 0.15f, sai = (MANILHA_DURA - tempo) / 0.2f, a, escala;
+    Vector2 m;
+    Rectangle r;
+    if (tempo < 0.0f || tempo > MANILHA_DURA) return;
+    a = fminf(1.0f, fminf(entra, sai));
+    escala = 0.6f + 0.4f * bate(fminf(1.0f, entra));
+    m = ui_medir(FONTE_TITULO, nome, 46.0f * escala, 1.0f);
+    r = (Rectangle){ base.x - m.x * 0.5f - 26.0f, base.y - m.y - 20.0f, m.x + 52.0f, m.y + 16.0f };
+    DrawRectangleRounded((Rectangle){ r.x + 4, r.y + 6, r.width, r.height }, 0.4f, 8, Fade(BLACK, 0.4f * a));
+    DrawRectangleRounded(r, 0.4f, 8, Fade((Color){ 34, 22, 12, 255 }, a));
+    DrawRectangleRoundedLinesEx(r, 0.4f, 8, 3.0f, Fade(TEMA_COR_MOLDURA, a));
+    ui_titulo(nome, base.x, r.y + 8.0f, 46.0f * escala, Fade(TEMA_COR_MOLDURA, a));
 }

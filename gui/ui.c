@@ -4,6 +4,7 @@
 #include <stdlib.h>   /* abs */
 #include "ui.h"
 #include "recursos.h"
+#include "som.h"
 
 #define UI_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes, como no HUD */
 
@@ -202,6 +203,7 @@ int ui_botao_atualizar(UiBotao *b, Rectangle r, int ativo, Vector2 mouse, int cl
     int sobre = ativo && ui_sobre(r, mouse);
     float passo = 1.0f - expf(-UI_SUAVIDADE * dt);   /* igual em qualquer FPS */
     b->destaque += ((sobre ? 1.0f : 0.0f) - b->destaque) * passo;
+    if (sobre && clique) som_tocar(SOM_CLIQUE);
     return sobre && clique;
 }
 

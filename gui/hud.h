@@ -31,12 +31,18 @@
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
 
-/* Resposta ao truco: tres botoes empilhados na mesma coluna, o de baixo no
-   lugar do PEDIR TRUCO (que some na resposta). Os versos da direita ficam
-   mais para o meio para a coluna caber (desenho_cartas.h). */
-#define HUD_BOTAO_ACEITAR  ((Rectangle){ 1580, 686, 316,  86 })
-#define HUD_BOTAO_AUMENTAR ((Rectangle){ 1580, 786, 316,  86 })
-#define HUD_BOTAO_CORRER   ((Rectangle){ 1580, 886, 316,  86 })
+/* PAINEL DE DECISAO da resposta ao truco, no quadro de bar, na coluna da
+   direita (abaixo do leque da direita): o cabecalho com quem pediu e o que
+   vale, e os botoes grandes um embaixo do outro, cada um com a
+   consequencia e a tecla (1, 2, 3). O resto da tela escurece um pouco, menos
+   HUD_DECISAO_CLARA: a mao de quem responde, a vira e as jogadas ficam a
+   vista (conferir_posicoes). Os botoes ocupam as vagas de cima para baixo
+   (no doze, so ACEITAR e CORRER). */
+#define HUD_DECISAO        ((Rectangle){ 1468, 566, 440, 504 })
+#define HUD_DECISAO_CLARA  ((Rectangle){  500, 330, 920, 750 })
+#define HUD_BOTAO_ACEITAR  ((Rectangle){ 1490, 700, 396, 100 })
+#define HUD_BOTAO_AUMENTAR ((Rectangle){ 1490, 814, 396, 100 })
+#define HUD_BOTAO_CORRER   ((Rectangle){ 1490, 928, 396, 100 })
 
 /* Cor neutra do empate (rodada empatada, mao empatada). Os times usam as
    cores fixas do tema (azul e vermelho): nada no placar depende de quem
@@ -76,6 +82,14 @@ typedef struct {
     char rotuloPedir[24]; /* "PEDIR TRUCO", "PEDIR SEIS", "PEDIR 15"... */
     int respostaAtiva;    /* ACEITAR e CORRER (depois da trava) */
     int varAtivo;         /* VAR so na Etapa 4 */
+    /* Painel de decisao (resposta): quem pediu, o nome do pedido ("TRUCO"),
+       o proximo que da para pedir (0 = nenhum) e quantos pontos a outra
+       dupla leva se correr (perguntado ao modulo). */
+    int pediuAssento;
+    const char *pediuNome;
+    char nomePedido[16];
+    int proximoPedido;
+    int pontosCorrer;
 } HudDados;
 
 /* Anima o destaque dos botoes e devolve o botao clicado neste quadro.

@@ -93,6 +93,12 @@ void tela_comecar_desenho(void) {
     BeginMode2D(camera);
 }
 
+static Vector2 tremor;
+
+void tela_tremor(Vector2 deslocamento) {
+    tremor = deslocamento;
+}
+
 void tela_terminar_desenho(void) {
     /* A RenderTexture fica de cabeca para baixo no OpenGL: altura negativa
        na origem desvira a imagem. */
@@ -103,7 +109,9 @@ void tela_terminar_desenho(void) {
 
     BeginDrawing();
     ClearBackground(BLACK);   /* as barras pretas do letterbox */
-    DrawTexturePro(alvo.texture, origem, destino, (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(alvo.texture, origem,
+                   (Rectangle){ destino.x + tremor.x * escala, destino.y + tremor.y * escala, destino.width, destino.height },
+                   (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
     EndDrawing();
 }
 

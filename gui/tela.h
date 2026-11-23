@@ -24,7 +24,12 @@ void tela_terminar_desenho(void);
 /* Converte um ponto da janela (como o GetMousePosition devolve) para
    coordenadas logicas. Pontos nas barras pretas caem fora de 0..1920/0..1080. */
 Vector2 tela_janela_para_logico(Vector2 ponto);
-Vector2 tela_mouse(void);         /* mouse ja em coordenadas logicas */
+Vector2 tela_mouse(void);
+
+/* Tremor da tela inteira (pedido de truco): deslocamento, em pixels da
+   tela logica, aplicado no proximo tela_terminar_desenho; o main_gui
+   define todo quadro (zero sem tremor). */
+void tela_tremor(Vector2 deslocamento);         /* mouse ja em coordenadas logicas */
 
 void tela_alternar_tela_cheia(void);
 

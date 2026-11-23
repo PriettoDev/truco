@@ -548,6 +548,7 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 totAceites++;
             } else if (acao <= 7) {
                 int d = pediu % 2, antes = partida_pontos(p, d), outra = partida_pontos(p, 1 - d);
+                int prometido = partida_pontos_se_correr(p);   /* o que o painel de decisao mostra */
                 int esperado = antes + valorT > 12 ? 12 : antes + valorT;
                 CONFERE(responder_anotando(p, RESPOSTA_CORRER) == 1, "corrida recusada");
                 conferir_evento(p, EVENTO_CORREU, r, valorT, "corrida");
@@ -557,6 +558,8 @@ static int jogar_partida(PartidaGui *p, int numero) {
                 CONFERE(partida_pontos(p, d) == esperado && partida_pontos(p, 1 - d) == outra,
                         "placar depois da corrida %d x %d", partida_pontos(p, 0), partida_pontos(p, 1));
                 CONFERE(p->assentoCorreu == r, "assentoCorreu %d, esperado %d", p->assentoCorreu, r);
+                CONFERE(prometido == p->pontosDaMao, "o painel prometia %d pontos ao correr, a corrida deu %d", prometido,
+                        p->pontosDaMao);
                 corridaNaMao = 1;
                 pedidoT = 0;
                 totCorridas++;

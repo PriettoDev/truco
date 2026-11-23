@@ -16,9 +16,7 @@
    dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
    mesmo lugar lembra quem pediu e o que. */
 #define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
-/* A plaquinha do pedido pendente ("<nome> pediu DOZE!"), no mesmo canto,
-   maior: folga em volta do texto. */
-#define TELAS_PEDIDO_PENDENTE  ((Rectangle){ 30, 806, 470, 230 })
+
 
 /* Recado da troca de jogador ("VEZ DE <nome>", retrato e o resumo do
    ultimo acontecimento), num painel por cima da mesa, que quem chama ja
@@ -45,7 +43,9 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
 
 /* "TRUCO!" grande por cima da mesa, com o nome de quem pediu. tempo =
    segundos de anuncio (a palavra entra crescendo). */
-void telas_anuncio_pedido(const char *nomePediu, Color corPediu, const char *nomeValor, float tempo);
+void telas_anuncio_pedido(int assento, const char *nomePediu, int valor, const char *nomeValor, float tempo);
+/* O tremor da tela inteira no anuncio (cresce com o nivel do pedido). */
+Vector2 telas_tremor_do_pedido(int valor, float tempo);
 
 /* Passa o computador para quem responde: "<quem pediu> pediu TRUCO!" e
    "VEZ DE <quem responde>", com o personagem dele, como a cobertura. */
@@ -53,7 +53,6 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
                               const char *nomeValor, float tempo, float trava);
 
 /* Lembrete durante a resposta, no lugar da plaquinha da rodada. */
-void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
 
 /* Painel do ESC: "Voltar ao menu?", com SIM e NAO (o main_gui guarda o
    destaque dos botoes). Fundo opaco: nenhuma carta aparece. */
@@ -61,6 +60,10 @@ void telas_pedido_pendente(const char *nomePediu, const char *nomeValor);
 #define TELAS_SAIDA_SIM    ((Rectangle){ 690, 590, 250, 92 })
 #define TELAS_SAIDA_NAO    ((Rectangle){ 980, 590, 250, 92 })
 void telas_painel_saida(const UiBotao *sim, const UiBotao *nao);
+
+/* Manilha jogada: um aviso curto com o nome dela (ZAP, COPAS, ESPADILHA,
+   OUROS), com a base (meio de baixo) em 'base', durante o pouso. */
+void telas_aviso_manilha(int naipe, Vector2 base, float tempo);
 
 /* O fim de partida e uma tela inteira: tela_fim.c. */
 

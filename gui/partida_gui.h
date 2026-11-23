@@ -200,6 +200,11 @@ int partida_ordem_da_rodada(const PartidaGui *p, int saida[4]);
 /* O assento ja jogou carta nesta rodada (esta em naMesa). */
 int partida_ja_jogou(const PartidaGui *p, int assento);
 
+/* PAINEL DE DECISAO: quantos pontos a dupla que pediu leva se quem responde
+   CORRER agora. Perguntado ao modulo numa copia da Mao (mao_correr), sem
+   repetir a regra do aposta.c; 0 fora da resposta. */
+int partida_pontos_se_correr(const PartidaGui *p);
+
 /* Quanto a mao de qtd cartas leva para levantar (1) ou baixar (0). O
    levantar so comeca depois do borrao sumir (ANIMA_MAO_INICIO_LEVANTAR):
    todas arrastam juntas e depois cada uma vira ANIMA_MAO_ATRASO_VIRA

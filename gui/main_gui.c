@@ -27,6 +27,8 @@
 #include "telas_partida.h"
 #include "leitura.h"
 #include "tela_abertura.h"
+#include "som.h"
+#include "inventario.h"
 #include "anima.h"
 #include "distribuicao.h"
 #include "cena.h"
@@ -111,6 +113,13 @@ static HudDados dados_do_hud(void) {
     d.resposta = (partida.estado == PARTIDA_RESPOSTA);
     d.pedirAtivo = partida_pode_pedir(&partida, &proximo) && travaPassou;
     d.respostaAtiva = d.resposta && travaPassou;
+    if (d.resposta) {   /* o painel de decisao: quem pediu, o que vale e o que custa correr */
+        d.pediuAssento = partida.assentoPediu;
+        d.pediuNome = partida_nome(partida.assentoPediu);
+        partida_nome_do_valor(partida.mao.aposta.pedido, d.nomePedido, (int)sizeof d.nomePedido);
+        d.proximoPedido = proximo;
+        d.pontosCorrer = partida_pontos_se_correr(&partida);
+    }
     d.varAtivo = 0;   /* VAR na Etapa 4 */
 
     /* Cinza, o rotulo ainda mostra o proximo valor que existe ("PEDIR SEIS"
@@ -546,6 +555,69 @@ static void desenhar_mesa(void) {
     hud_desenhar(&hud);           /* (f) */
 }
 
+/* ------------------------------------------------------------- som */
+
+/* Tecla M: liga e desliga o som; um aviso curto no pe da tela. */
+static float avisoSomAte;
+
+static void desenhar_aviso_som(void) {
+    float resta = avisoSomAte - (float)GetTime();
+    Rectangle r = { TELA_LARGURA * 0.5f - 170.0f, 20.0f, 340.0f, 56.0f };
+    if (resta <= 0.0f) return;
+    {
+        float a = fminf(1.0f, resta / 0.3f);
+        DrawRectangleRounded(r, 0.4f, 8, Fade((Color){ 20, 14, 10, 255 }, 0.92f * a));
+        DrawRectangleRoundedLinesEx(r, 0.4f, 8, 2.0f, Fade(TEMA_COR_MOLDURA, a));
+        ui_texto(som_mudo() ? "SOM DESLIGADO (M)" : "SOM LIGADO (M)", r.x + r.width * 0.5f, r.y + 11.0f, 30.0f,
+                 Fade(TEMA_COR_TEXTO, a));
+    }
+}
+
+/* Todo quadro termina aqui: o aviso do som fica por cima de qualquer tela. */
+static void terminar_desenho(void) {
+    desenhar_aviso_som();
+    tela_terminar_desenho();
+}
+
+/* Os sons da partida, tirados do que a mesa mostra (nada muda regra): uma
+   carta que comeca a andar desliza, uma jogada que pousa bate na mesa, o
+   embaralhar, os gritos do pedido e a vitoria. */
+static void tocar_sons(void) {
+    static int movendoAntes = -1, mesaAntes = -1, telaAntes = -1;
+    static unsigned eventosAntes;
+    static float tempoAntes;
+    static EstadoPartida estadoAntes;
+    Inventario inv;
+    int movendo, mesa;
+    if (jogo.tela == JOGO_FIM && telaAntes != JOGO_FIM) som_tocar(SOM_VITORIA);
+    telaAntes = jogo.tela;
+    if (jogo.tela != JOGO_PARTIDA) {
+        movendoAntes = mesaAntes = -1;
+        eventosAntes = partida.contadorEventos;
+        return;
+    }
+    inventario_montar(&partida, &inv);
+    movendo = inventario_contar(&inv, LUGAR_MOVENDO, -1);
+    mesa = inventario_contar(&inv, LUGAR_MESA, -1);
+    if (movendoAntes >= 0 && movendo > movendoAntes) som_tocar(SOM_CARTA_DESLIZA);
+    if (mesaAntes >= 0 && mesa > mesaAntes) som_tocar(SOM_CARTA_POUSA);
+    movendoAntes = movendo;
+    mesaAntes = mesa;
+    if (partida.estado == PARTIDA_RECOLHENDO) {
+        float emb = inventario_recolher_embaralhar_inicio(&partida);
+        if ((estadoAntes != PARTIDA_RECOLHENDO || tempoAntes < emb) && partida.tempoNoEstado >= emb)
+            som_tocar(SOM_EMBARALHAR);
+    }
+    if (partida.contadorEventos != eventosAntes &&
+        (partida.ultimoEvento.tipo == EVENTO_PEDIU || partida.ultimoEvento.tipo == EVENTO_AUMENTOU)) {
+        int v = partida.mao.aposta.pedido;
+        som_tocar(v >= 12 ? SOM_DOZE : (v >= 6 ? SOM_SEIS : SOM_TRUCO));
+    }
+    eventosAntes = partida.contadorEventos;
+    estadoAntes = partida.estado;
+    tempoAntes = partida.tempoNoEstado;
+}
+
 /* A cena: a mesa inteira (pode ser desenhada duas vezes no quadro, nitida
    e no borrao). */
 static void desenhar_cena(void) {
@@ -591,7 +663,7 @@ static void desenhar_telas(void) {
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
-        telas_anuncio_pedido(partida_nome(partida.assentoPediu), cor_do_time(partida.assentoPediu % 2), valor,
+        telas_anuncio_pedido(partida.assentoPediu, partida_nome(partida.assentoPediu), partida.mao.aposta.pedido, valor,
                              partida.tempoNoEstado);
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
@@ -599,9 +671,20 @@ static void desenhar_telas(void) {
         telas_cobertura_resposta(visto, partida_nome(visto), partida_nome(partida.assentoPediu), valor,
                                  tempo_da_troca(), partida_trava(&partida) - partida.atrasoGiro);
         break;
-    case PARTIDA_RESPOSTA:
-        partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
-        telas_pedido_pendente(partida_nome(partida.assentoPediu), valor);
+    case PARTIDA_POUSO:
+        /* manilha jogada: um aviso curto com o nome dela, logo acima da
+           carta que pousou */
+        if (partida.qtdNaMesa > 0 && partida.naMesa[partida.qtdNaMesa - 1].carta.valor == partida.manilha) {
+            const CartaNaMesa *c = &partida.naMesa[partida.qtdNaMesa - 1];
+            Vector2 j[4];
+            float topo = 1e9f, cx = 0.0f;
+            cartas_mesa_contorno_jogada(c->assento, 0.0f, giroCamera, j);
+            for (int k = 0; k < 4; k++) {
+                cx += j[k].x * 0.25f;
+                if (j[k].y < topo) topo = j[k].y;
+            }
+            telas_aviso_manilha(c->carta.naipe, (Vector2){ cx, topo - 12.0f }, partida.tempoNoEstado);
+        }
         break;
     case PARTIDA_FIM_MAO: {
         int d = partida.duplaVencedoraMao;
@@ -660,7 +743,7 @@ static void desenhar_quadro(void) {
         DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, TROCA_ESCURECER * borrado));
     }
     desenhar_telas();
-    tela_terminar_desenho();
+    terminar_desenho();
 }
 
 /* PROVISORIO: atalho de teste para chegar logo ao fim de partida.
@@ -714,6 +797,7 @@ int main(int argc, char **argv) {
     borrao_iniciar();        /* texturas da cena borrada da troca de jogador */
     conferir_posicoes();
     conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
+    som_iniciar();           /* sons opcionais em assets/sons/; sem eles, silencio */
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
 
     while (!WindowShouldClose() && jogo.tela != JOGO_SAIR) {
@@ -725,6 +809,13 @@ int main(int argc, char **argv) {
         if (IsKeyPressed(KEY_F11)) tela_alternar_tela_cheia();
         /* O clique (ou ENTER/ESPACO) que trocou de tela fica preso ate ser
            solto: nenhum botao da tela nova o aceita (jogo.h). */
+        /* M liga e desliga o som (menos digitando um nome no menu) */
+        if (IsKeyPressed(KEY_M) && !(jogo.tela == JOGO_MENU && jogo.foco >= 0)) {
+            som_alternar_mudo();
+            avisoSomAte = (float)GetTime() + 1.6f;
+        }
+        tela_tremor((Vector2){ 0, 0 });
+        tocar_sons();
         jogo_soltar_entrada(&jogo, IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsKeyDown(KEY_ENTER) ||
                                        IsKeyDown(KEY_KP_ENTER) || IsKeyDown(KEY_SPACE));
         switch (jogo.tela) {
@@ -742,7 +833,7 @@ int main(int argc, char **argv) {
             jogo_atualizar(&jogo, dt);
             tela_comecar_desenho();
             menu_desenhar(&jogo);
-            tela_terminar_desenho();
+            terminar_desenho();
             break;
         }
         case JOGO_ABERTURA:
@@ -753,7 +844,7 @@ int main(int argc, char **argv) {
             /* a tela de VERSUS; no quadro em que ela acaba, o preto do corte */
             if (jogo.tela == JOGO_ABERTURA) abertura_desenhar(&jogo);
             else DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
-            tela_terminar_desenho();
+            terminar_desenho();
             break;
         case JOGO_PARTIDA:
         case JOGO_FIM:
@@ -789,17 +880,20 @@ int main(int argc, char **argv) {
                 tela_comecar_desenho();
                 if (jogo.tela == JOGO_MENU) menu_desenhar(&jogo);
                 else abertura_desenhar(&jogo);
-                tela_terminar_desenho();
+                terminar_desenho();
                 break;
             }
             if (jogo.tela == JOGO_FIM && jogo.tempo >= 0.40f) {
                 /* a tela de fim ja cobriu a mesa: so ela */
                 tela_comecar_desenho();
                 fim_desenhar(&jogo);
-                tela_terminar_desenho();
+                terminar_desenho();
                 break;
             }
             atualizar_tela(estadoAntes, jogo.perguntandoSair ? 0.0f : dt, mouse);
+            /* o pedido de truco sacode a tela inteira: mesa, placar e cartas */
+            if (partida.estado == PARTIDA_ANUNCIO_PEDIDO && !jogo.perguntandoSair)
+                tela_tremor(telas_tremor_do_pedido(partida.mao.aposta.pedido, partida.tempoNoEstado));
             desenhar_quadro();
             break;
         default:
@@ -808,6 +902,7 @@ int main(int argc, char **argv) {
     }
 
     partida_encerrar(&partida);   /* libera o historico (main.c 535) */
+    som_encerrar();
     borrao_encerrar();
     fundo_mesa_encerrar();
     cartas_mesa_encerrar();

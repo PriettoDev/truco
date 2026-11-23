@@ -9,6 +9,10 @@
 #include "tema.h"
 #include "retrato.h"   /* retratos pequenos na ordem da rodada */
 #include "anima.h"     /* tempos do destaque e do brilho */
+#include "som.h"
+#include "tela.h"      /* TELA_LARGURA e TELA_ALTURA */
+#define TELA_LARGURA_HUD TELA_LARGURA
+#define TELA_ALTURA_HUD TELA_ALTURA
 
 #define HUD_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes */
 
@@ -356,20 +360,96 @@ typedef struct {
     int ativo;
 } Botao;
 
+#define COR_PEDIR ((Color){ 172, 50, 24, 255 })   /* escuro o bastante para o creme (com o brilho da placa) */
+
+/* As vagas dos botoes do painel de decisao, de cima para baixo. */
+static Rectangle vaga(int i) {
+    return i == 0 ? HUD_BOTAO_ACEITAR : (i == 1 ? HUD_BOTAO_AUMENTAR : HUD_BOTAO_CORRER);
+}
+
 static int montar_botoes(const HudDados *d, Botao b[QTD_BOTOES]) {
     int n = 0;
-    if (d->resposta) {
-        b[n++] = (Botao){ HUD_ACEITAR, HUD_BOTAO_ACEITAR, "ACEITAR", UI_COR_BOTAO_JOGAR, 44.0f, d->respostaAtiva };
-        if (d->pedirAtivo)
-            b[n++] = (Botao){ HUD_AUMENTAR, HUD_BOTAO_AUMENTAR, d->rotuloPedir, { 190, 60, 30, 255 }, 40.0f,
-                              d->respostaAtiva };
-        b[n++] = (Botao){ HUD_CORRER, HUD_BOTAO_CORRER, "CORRER", { 110, 84, 70, 255 }, 44.0f, d->respostaAtiva };
-    } else {
-        b[n++] = (Botao){ HUD_PEDIR_TRUCO, HUD_BOTAO_TRUCO, d->rotuloPedir, { 190, 60, 30, 255 }, 40.0f,
-                          d->pedirAtivo };
+    if (d->resposta) {   /* o painel de decisao: ACEITAR, PEDIR MAIS (se der) e CORRER, nas vagas em ordem */
+        b[n] = (Botao){ HUD_ACEITAR, vaga(n), "ACEITAR", UI_COR_BOTAO_JOGAR, 44.0f, d->respostaAtiva };
+        n++;
+        if (d->pedirAtivo) {
+            b[n] = (Botao){ HUD_AUMENTAR, vaga(n), d->rotuloPedir, COR_PEDIR, 40.0f, d->respostaAtiva };
+            n++;
+        }
+        b[n] = (Botao){ HUD_CORRER, vaga(n), "CORRER", UI_COR_BOTAO_SAIR, 44.0f, d->respostaAtiva };
+        n++;
+        return n;   /* sem VAR: o painel ocupa a coluna */
     }
+    b[n++] = (Botao){ HUD_PEDIR_TRUCO, HUD_BOTAO_TRUCO, d->rotuloPedir, COR_PEDIR, 40.0f, d->pedirAtivo };
     b[n++] = (Botao){ HUD_VAR, HUD_BOTAO_VAR, "VAR", { 40, 70, 120, 255 }, 38.0f, d->varAtivo };
     return n;
+}
+
+/* A consequencia de cada botao, em uma linha. */
+static const char *consequencia(const HudDados *d, HudAcao acao) {
+    if (acao == HUD_ACEITAR) return TextFormat("a mão passa a valer %d", d->valorPedido);
+    if (acao == HUD_AUMENTAR) return TextFormat("devolve o pedido · vale %d", d->proximoPedido);
+    if (acao == HUD_CORRER)
+        return TextFormat("eles levam %d %s", d->pontosCorrer, d->pontosCorrer == 1 ? "ponto" : "pontos");
+    return "";
+}
+
+/* Botao do painel: quadro, placa na cor, a tecla num selo a esquerda, o
+   rotulo e a consequencia embaixo dele. */
+static void botao_de_decisao(const Botao *b, int tecla, const char *linha, float dest) {
+    Rectangle r = b->area, placa;
+    float escala = 1.0f + 0.03f * dest, cx;
+    Rectangle e = { r.x + r.width * (1.0f - escala) * 0.5f, r.y + r.height * (1.0f - escala) * 0.5f, r.width * escala,
+                    r.height * escala };
+    Vector2 selo;
+    placa = (Rectangle){ e.x + UI_BOTAO_MOLDURA, e.y + UI_BOTAO_MOLDURA, e.width - 2 * UI_BOTAO_MOLDURA,
+                         e.height - 2 * UI_BOTAO_MOLDURA };
+    ui_quadro(e, UI_BOTAO_MOLDURA + 2.0f, 1.0f);
+    DrawRectangleRounded(placa, 0.12f, 6, b->ativo ? ColorBrightness(b->cor, 0.25f * dest) : UI_COR_DESLIGADO);
+    DrawRectangleGradientV((int)placa.x, (int)placa.y, (int)placa.width, (int)(placa.height * 0.45f), Fade(WHITE, 0.10f),
+                           Fade(WHITE, 0.0f));
+    if (dest > 0.02f) DrawRectangleRoundedLinesEx(placa, 0.12f, 6, 2.5f, Fade(TEMA_COR_TEXTO, 0.8f * dest));
+    selo = (Vector2){ placa.x + 34.0f, placa.y + placa.height * 0.5f };
+    DrawCircleV(selo, 22.0f, (Color){ 26, 20, 16, 255 });
+    DrawCircleLinesV(selo, 22.0f, TEMA_COR_MOLDURA);
+    ui_titulo(TextFormat("%d", tecla), selo.x, selo.y - 15.0f, 30.0f, TEMA_COR_MOLDURA);
+    cx = placa.x + 66.0f + (placa.width - 70.0f) * 0.5f;
+    ui_titulo_que_cabe(b->rotulo, cx, placa.y + 6.0f, 40.0f, placa.width - 80.0f, TEMA_COR_TEXTO);
+    ui_texto_que_cabe(linha, cx, placa.y + 48.0f, 26.0f, placa.width - 80.0f, TEMA_COR_TEXTO);
+}
+
+static void desenhar_decisao(const HudDados *d, const Botao *b, int n) {
+    Rectangle r = HUD_DECISAO, c = HUD_DECISAO_CLARA;
+    float pulso = respira(d->tempo, 0.0f);
+    /* com dois botoes (no doze) o painel encolhe: sem vaga vazia embaixo */
+    r.height = (vaga(n - 1).y + vaga(n - 1).height + UI_QUADRO_BORDA + 2.0f) - r.y;
+    Vector2 rc = { r.x + 22.0f + 40.0f, r.y + 22.0f + 46.0f };
+    float xt = rc.x + 50.0f, wt = r.x + r.width - 24.0f - xt;
+    /* o resto da tela escurece um pouco; a area clara (mao, vira, jogadas)
+       fica inteira a vista */
+    {
+        /* o veu cheio fora de uma margem e um degrade de VEU_BORDA px ate a
+           area clara (sem borda dura; nada do degrade entra na area clara) */
+        const int m = 60, x0 = (int)c.x, x1 = (int)(c.x + c.width), y0 = (int)c.y;
+        const Color veu = Fade(BLACK, 0.35f), nada = Fade(BLACK, 0.0f);
+        DrawRectangle(0, 0, TELA_LARGURA_HUD, y0 - m, veu);
+        DrawRectangle(0, y0 - m, x0 - m, TELA_ALTURA_HUD - (y0 - m), veu);
+        DrawRectangle(x1 + m, y0 - m, TELA_LARGURA_HUD - (x1 + m), TELA_ALTURA_HUD - (y0 - m), veu);
+        DrawRectangleGradientV(x0 - m, y0 - m, (x1 - x0) + 2 * m, m, veu, nada);
+        DrawRectangleGradientH(x0 - m, y0, m, TELA_ALTURA_HUD - y0, veu, nada);
+        DrawRectangleGradientH(x1, y0, m, TELA_ALTURA_HUD - y0, nada, veu);
+    }
+    /* o painel respira: um brilho dourado em volta */
+    DrawRectangleRounded((Rectangle){ r.x - 6 - 6 * pulso, r.y - 6 - 6 * pulso, r.width + 12 + 12 * pulso,
+                                      r.height + 12 + 12 * pulso }, 0.06f, 8,
+                         Fade(TEMA_COR_MOLDURA, 0.18f + 0.22f * pulso));
+    ui_quadro(r, UI_QUADRO_BORDA, 1.0f);
+    retrato_desenhar_ex(d->pediuAssento, d->pediuNome ? d->pediuNome : "", rc, 38.0f, 4.0f, 1.0f);
+    ui_titulo_que_cabe(d->pediuNome ? d->pediuNome : "", xt + wt * 0.5f, rc.y - 44.0f, 40.0f, wt,
+                       tema_cor_texto_da_dupla(d->pediuAssento % 2));
+    ui_texto_que_cabe(TextFormat("pediu %s · vale %d", d->nomePedido, d->valorPedido), xt + wt * 0.5f, rc.y + 4.0f,
+                      30.0f, wt, TEMA_COR_TEXTO);
+    for (int i = 0; i < n; i++) botao_de_decisao(&b[i], i + 1, consequencia(d, b[i].acao), destaque[b[i].acao]);
 }
 
 HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
@@ -387,6 +467,13 @@ HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
         sobreBotao = 1;
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) clicado = b[i].acao;
     }
+    /* teclas 1, 2, 3 no painel de decisao: a ordem em que os botoes aparecem */
+    if (dados->resposta && dados->respostaAtiva) {
+        const int teclas[3][2] = { { KEY_ONE, KEY_KP_1 }, { KEY_TWO, KEY_KP_2 }, { KEY_THREE, KEY_KP_3 } };
+        for (int i = 0; i < n && i < 3; i++)
+            if (IsKeyPressed(teclas[i][0]) || IsKeyPressed(teclas[i][1])) clicado = b[i].acao;
+    }
+    if (clicado != HUD_NENHUMA) som_tocar(SOM_CLIQUE);
     for (int i = 0; i < QTD_BOTOES; i++) destaque[i] += (alvo[i] - destaque[i]) * passo;
     return clicado;
 }
@@ -399,11 +486,20 @@ void hud_desenhar(const HudDados *dados) {
     Botao b[QTD_BOTOES];
     int n = montar_botoes(dados, b);
 
+    if (dados->resposta) desenhar_decisao(dados, b, n);   /* o veu fica atras da linha do topo */
     desenhar_ordem(dados);
     desenhar_placar(dados);
     desenhar_cartas_fortes(dados);
+    if (dados->resposta) return;
     for (int i = 0; i < n; i++) {
         UiBotao estado = { destaque[b[i].acao] };   /* o mesmo botao de todas as telas (ui.c) */
+        /* PEDIR TRUCO pulsa de leve quando o pedido e possivel */
+        if (b[i].acao == HUD_PEDIR_TRUCO && b[i].ativo) {
+            float p = respira(dados->tempo, 0.0f);
+            Rectangle g = { b[i].area.x - 4 - 5 * p, b[i].area.y - 4 - 5 * p, b[i].area.width + 8 + 10 * p,
+                            b[i].area.height + 8 + 10 * p };
+            DrawRectangleRounded(g, 0.2f, 8, Fade((Color){ 255, 140, 60, 255 }, 0.15f + 0.25f * p));
+        }
         ui_botao_desenhar(&estado, b[i].area, b[i].rotulo, b[i].cor, b[i].tamanhoTexto, b[i].ativo);
     }
 }

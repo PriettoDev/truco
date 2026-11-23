@@ -66,12 +66,17 @@ static void tela_hud_pedido(void) {
     d.valorPedido = 6;
     mesa_de_fundo();
     hud_desenhar(&d);
-    telas_pedido_pendente(NOMES[1], "SEIS");
 }
 
 static void tela_hud_resposta(void) {
     HudDados d = hud_base();
     d.resposta = 1;
+    d.valorPedido = 6;
+    d.pediuAssento = 1;
+    d.pediuNome = NOMES[1];
+    snprintf(d.nomePedido, sizeof d.nomePedido, "SEIS");
+    d.proximoPedido = 12;
+    d.pontosCorrer = 3;
     d.respostaAtiva = 1;
     snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR DOZE");
     mesa_de_fundo();
@@ -105,7 +110,7 @@ static void tela_fim_mao_empate(void) {
 
 static void tela_anuncio(void) {
     mesa_de_fundo();
-    telas_anuncio_pedido(NOMES[3], TEMA_COR_TEXTO_B, "TRUCO", 1.0f);
+    telas_anuncio_pedido(3, NOMES[3], 12, "DOZE", 1.15f);   /* o maior nivel, parado no fim */
 }
 
 static void tela_cobertura_resposta(void) {

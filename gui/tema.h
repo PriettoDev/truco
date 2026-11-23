@@ -65,6 +65,7 @@
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
 #define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
 #define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"
+#define TEMA_IMG_GRITO_FUNDO  "ui/grito_fundo.png"        /* 1400 x 900, estouro de quadrinho atras da palavra */
 /* Quadro de bar (placar, guia das cartas e paineis das telas): esticado em
    9 fatias, os cantos de TEMA_QUADRO_FATIA px nunca deformam. Moldura de
    madeira na borda, lousa no meio. */
