@@ -10,23 +10,27 @@
 #define FIM_PAINEL_ESTAT ((Rectangle){ 150, 430, 780, 440 })
 #define FIM_PAINEL_MURAL ((Rectangle){ 990, 430, 780, 440 })
 
-static UiBotao botaoDeNovo, botaoSair;
+static UiBotao botaoRevanche, botaoMenu, botaoSair;
 
-Rectangle fim_area_jogar_de_novo(void) { return (Rectangle){ 610, 920, 440, 100 }; }
-Rectangle fim_area_sair(void) { return (Rectangle){ 1090, 920, 220, 100 }; }
+Rectangle fim_area_revanche(void) { return (Rectangle){ 430, 920, 380, 100 }; }
+Rectangle fim_area_menu(void) { return (Rectangle){ 840, 920, 420, 100 }; }
+Rectangle fim_area_sair(void) { return (Rectangle){ 1290, 920, 200, 100 }; }
 
 static int ativo(const Jogo *j) {
-    return j->tempo >= FIM_ENTRADA && j->partida->tempoNoEstado >= PARTIDA_TEMPO_TRAVA;
+    return j->tempo >= FIM_ENTRADA && j->partida->tempoNoEstado >= PARTIDA_TEMPO_TRAVA && jogo_aceita_entrada(j);
 }
 
 AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
     int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT), pode = ativo(j);
-    int deNovo = ui_botao_atualizar(&botaoDeNovo, fim_area_jogar_de_novo(), pode, mouse, clique, dt);
+    int revanche = ui_botao_atualizar(&botaoRevanche, fim_area_revanche(), pode, mouse, clique, dt);
+    int menu = ui_botao_atualizar(&botaoMenu, fim_area_menu(), pode, mouse, clique, dt);
     int sair = ui_botao_atualizar(&botaoSair, fim_area_sair(), pode, mouse, clique, dt);
-    SetMouseCursor(pode && (ui_sobre(fim_area_jogar_de_novo(), mouse) || ui_sobre(fim_area_sair(), mouse))
+    SetMouseCursor(pode && (ui_sobre(fim_area_revanche(), mouse) || ui_sobre(fim_area_menu(), mouse) ||
+                            ui_sobre(fim_area_sair(), mouse))
                        ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
-    if (pode && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) deNovo = 1;
-    if (deNovo) return FIM_JOGAR_DE_NOVO;
+    if (pode && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) revanche = 1;
+    if (revanche) return FIM_REVANCHE;
+    if (menu) return FIM_MENU;
     if (sair) return FIM_SAIR;
     return FIM_NADA;
 }
@@ -107,6 +111,7 @@ void fim_desenhar(const Jogo *j) {
 
     painel_estatisticas(p, a);
     painel_mural(a);
-    ui_botao_desenhar(&botaoDeNovo, fim_area_jogar_de_novo(), "JOGAR DE NOVO", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
+    ui_botao_desenhar(&botaoRevanche, fim_area_revanche(), "REVANCHE", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
+    ui_botao_desenhar(&botaoMenu, fim_area_menu(), "MENU PRINCIPAL", UI_COR_BOTAO_SAIR, 46.0f, ativo(j));
     ui_botao_desenhar(&botaoSair, fim_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 50.0f, ativo(j));
 }

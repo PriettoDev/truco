@@ -250,6 +250,7 @@ static void gerar_ambiente_molde(void) {
     casca_cheia(p, n, AMB_COBERTO);
     marcar(HUD_PLACAR, "placar");
     marcar(HUD_CARTAS_FORTES, "cartas mais fortes");
+    marcar(HUD_ORDEM, "ordem da rodada");
     texto_centrado("coberto pelo tampo (igual nos 4 assentos)", (Vector2){ 960, 520 }, 40, (Color){ 220, 220, 220, 255 });
     texto_centrado("visível: o ambiente vai aqui", (Vector2){ 960, 80 }, 40, BLACK);
     EndTextureMode();

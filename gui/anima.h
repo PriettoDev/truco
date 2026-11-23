@@ -118,6 +118,9 @@
    das rodadas apagam quando o recolher comeca. */
 #define ANIMA_HUD_VIRAR           0.25f
 #define ANIMA_HUD_APAGAR          0.30f
+#define ANIMA_HUD_ORDEM           0.25f   /* o destaque da ORDEM DA RODADA desliza para quem joga agora */
+#define ANIMA_HUD_RESPIRA         2.6f    /* periodo do brilho que respira (destaque e arte dos times) */
+#define ANIMA_HUD_PULSO           0.8f    /* periodo do VALE pulsando no pedido */
 
 /* Variacao por carta, sorteada pelo numero da mao (a mesma mao repete): */
 #define ANIMA_DIST_ARCO           0.07f   /* altura do arco (mundo), +- ANIMA_DIST_ARCO_VARIA */

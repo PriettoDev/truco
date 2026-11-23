@@ -71,6 +71,10 @@
 #define TEMA_IMG_QUADRO       "ui/quadro.png"             /*  384 x 384, fatias de 64 */
 #define TEMA_QUADRO_LADO   384
 #define TEMA_QUADRO_FATIA   64
+/* Arte de cada time nas pontas do placar (escudo, mascote): quadrada, fundo
+   transparente. */
+#define TEMA_IMG_TIME_AZUL     "ui/time_azul.png"         /*  256 x 256  */
+#define TEMA_IMG_TIME_VERMELHO "ui/time_vermelho.png"     /*  256 x 256  */
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
    de elevacao, base na borda de baixo, fundo transparente, 1024 px de

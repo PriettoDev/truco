@@ -19,6 +19,15 @@ static void mudar_tela(Jogo *j, TelaJogo tela) {
     j->tela = tela;
     j->tempo = 0.0f;
     j->perguntandoSair = 0;
+    j->entradaPresa = 1;   /* o clique que trouxe ate aqui nao vale na tela nova */
+}
+
+void jogo_soltar_entrada(Jogo *j, int algoApertado) {
+    if (!algoApertado) j->entradaPresa = 0;
+}
+
+int jogo_aceita_entrada(const Jogo *j) {
+    return !j->entradaPresa;
 }
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida) {
@@ -28,6 +37,7 @@ void jogo_iniciar(Jogo *j, PartidaGui *partida) {
     j->partidas = 0;
     for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(j->campo[c], NOME_TAMANHO, "%s", jogo_padrao_do_campo(c));
     mudar_tela(j, JOGO_MENU);
+    j->entradaPresa = 0;   /* o jogo abriu: nada foi clicado ainda */
 }
 
 void jogo_focar(Jogo *j, int campo) {
@@ -79,29 +89,41 @@ void jogo_cursor_fim(Jogo *j) {
     if (editando(j)) j->cursor = (int)strlen(j->campo[j->foco]);
 }
 
-void jogo_jogar(Jogo *j) {
+/* Entrega os nomes do menu e comeca uma partida do zero (placar, maos e
+   numeros: partida_iniciar). A mesa so anda quando a abertura termina: a
+   distribuicao comeca do primeiro quadro. */
+static void comecar_partida(Jogo *j) {
     char times[2][NOME_TAMANHO], jogadores[NUM_JOGADORES][NOME_TAMANHO];
-    if (j->tela != JOGO_MENU) return;
-    jogo_focar(j, -1);
     for (int c = 0; c < JOGO_CAMPOS; c++) nome_arrumar(j->campo[c], jogo_padrao_do_campo(c));
     snprintf(times[0], NOME_TAMANHO, "%s", j->campo[CAMPO_TIME_AZUL]);
     snprintf(times[1], NOME_TAMANHO, "%s", j->campo[CAMPO_TIME_VERMELHO]);
     for (int c = 0; c < JOGO_CAMPOS; c++)
         if (jogo_assento_do_campo(c) >= 0) snprintf(jogadores[jogo_assento_do_campo(c)], NOME_TAMANHO, "%s", j->campo[c]);
     partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
-    /* Do zero: placar, maos e numeros (partida_iniciar). A mesa so anda
-       quando a abertura termina: a distribuicao comeca do primeiro quadro. */
     partida_iniciar(j->partida);
     j->partidas++;
     mudar_tela(j, JOGO_ABERTURA);
 }
 
+void jogo_jogar(Jogo *j) {
+    if (j->tela != JOGO_MENU || j->entradaPresa) return;
+    jogo_focar(j, -1);
+    comecar_partida(j);
+}
+
+void jogo_revanche(Jogo *j) {
+    if (j->tela != JOGO_FIM || j->entradaPresa) return;
+    comecar_partida(j);   /* os mesmos nomes, que ficaram nos campos */
+}
+
 void jogo_sair(Jogo *j) {
+    if (j->entradaPresa) return;
     if (j->tela == JOGO_MENU || j->tela == JOGO_FIM) mudar_tela(j, JOGO_SAIR);
 }
 
 void jogo_pular_abertura(Jogo *j) {
-    if (j->tela == JOGO_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
+    /* o clique do JOGAR nao pula a abertura que ele abriu */
+    if (j->tela == JOGO_ABERTURA && !j->entradaPresa) mudar_tela(j, JOGO_PARTIDA);
 }
 
 void jogo_atualizar(Jogo *j, float dt) {
@@ -125,8 +147,8 @@ void jogo_atualizar(Jogo *j, float dt) {
     }
 }
 
-void jogo_jogar_de_novo(Jogo *j) {
-    if (j->tela == JOGO_FIM) mudar_tela(j, JOGO_MENU);
+void jogo_menu_principal(Jogo *j) {
+    if (j->tela == JOGO_FIM && !j->entradaPresa) mudar_tela(j, JOGO_MENU);
 }
 
 void jogo_voltar_ao_menu(Jogo *j) {

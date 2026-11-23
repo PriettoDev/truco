@@ -16,8 +16,18 @@
    cantos, no quadro de bar, desenhados no tamanho da tela (os limites:
    a garrafa e a petisqueira de um lado, os crachas e leques laterais
    embaixo; conferir_posicoes confere). */
-#define HUD_PLACAR         ((Rectangle){   12,  12, 584, 254 })
-#define HUD_CARTAS_FORTES  ((Rectangle){ 1466,  12, 442, 254 })
+/* LINHA DO TOPO: tres paineis no quadro de bar, com a mesma altura e o
+   mesmo alinhamento: ORDEM DA RODADA a esquerda, o PLACAR em faixa no meio
+   (o alto ao centro) e o guia das CARTAS MAIS FORTES a direita. A garrafa,
+   vista de longe nos assentos 0 e 1, fica com a ponta atras do placar (nao
+   ha lugar no tampo que a ponha nos vaos sem tira-la da tela nos assentos
+   de perto); a conferencia so aceita esse caso. A altura deixa livre o
+   cracha do jogador da frente (y 193). */
+#define HUD_TOPO_Y        12
+#define HUD_TOPO_ALTURA  176
+#define HUD_ORDEM          ((Rectangle){   12, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })
+#define HUD_PLACAR         ((Rectangle){  570, HUD_TOPO_Y, 780, HUD_TOPO_ALTURA })
+#define HUD_CARTAS_FORTES  ((Rectangle){ 1448, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
 
@@ -41,7 +51,18 @@ typedef enum { HUD_NENHUMA, HUD_PEDIR_TRUCO, HUD_VAR, HUD_ACEITAR, HUD_AUMENTAR,
 typedef struct {
     const char *times[2];     /* nomes digitados no menu */
     const char *jogadores[4]; /* por assento */
-    int daVez;                /* assento destacado no placar (-1 = nenhum) */
+    int daVez;                /* assento de quem joga agora (-1 = nenhum) */
+    float tempo;              /* relogio para o brilho que respira e o VALE que pulsa */
+    /* ORDEM DA RODADA: os assentos na ordem em que jogam (da fila da mesa),
+       quem ja jogou (por posicao na ordem), o destaque (quem esta na vez ou,
+       num pedido, quem responde; -1 = ninguem), se o destaque e uma
+       resposta e o proximo a jogar (-1 = nenhum). */
+    int qtdOrdem;
+    int ordem[4];
+    int jogou[4];
+    int destaque;
+    int responde;
+    int proximo;
     int pontos[2];        /* pontos de cada dupla interna */
     int valorMao;         /* aposta.valor confirmado */
     int resultados[3];    /* Mao.resultados: 0, 1, EMPATE ou INDEFINIDO */

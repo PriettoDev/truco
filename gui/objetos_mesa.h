@@ -21,6 +21,7 @@
 #include "raylib.h"
 
 #define OBJETOS_QTD 4
+#define OBJETO_GARRAFA 2   /* na ordem de OBJETOS_SLOTS (a conferencia trata a ponta dela) */
 
 /* Camada (b), antes das cartas deitadas: as sombras no tampo. */
 void objetos_mesa_desenhar_sombras(float giro);

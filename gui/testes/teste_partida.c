@@ -260,7 +260,7 @@ typedef struct {
 static Lance lances[4096];
 static EstatisticasPartida esperado;
 static int totEstatisticas, totCorridasVistas;
-static int qtdLances, totHistoricos, totLancesConferidos, totSemTruco;
+static int qtdLances, totHistoricos, totLancesConferidos, totSemTruco, totOrdens;
 
 static void anotar(int mao, int rodada, int evento, int assento, Carta carta) {
     if (qtdLances < (int)(sizeof lances / sizeof lances[0]))
@@ -411,6 +411,14 @@ static int jogar_partida(PartidaGui *p, int numero) {
             int qtd = j->qtdCartas;
             int pos = rand() % qtd;
             Carta escolhida = j->mao[pos];
+            {   /* o painel ORDEM DA RODADA: a fila da mesa, quem ja jogou e quem esta na vez */
+                int ordem[4], n = partida_ordem_da_rodada(p, ordem), certo = (n == 4);
+                for (int k = 0; certo && k < 4; k++)
+                    certo = (k < p->qtdNaMesa) == partida_ja_jogou(p, ordem[k]) && (k != p->qtdNaMesa || ordem[k] == p->assentoDaVez);
+                CONFERE(certo, "ordem da rodada %d %d %d %d nao bate com a vez de %d (%d na mesa)", ordem[0], ordem[1],
+                        ordem[2], ordem[3], p->assentoDaVez, p->qtdNaMesa);
+                totOrdens++;
+            }
             if (p->qtdNaMesa == 0)
                 CONFERE(p->assentoDaVez == abreRodada, "rodada aberta por %d, esperado %d", p->assentoDaVez, abreRodada);
             else
@@ -822,6 +830,32 @@ static void jogar_pelo_jogo(Jogo *j) {
     totPartidasPeloJogo++;
 }
 
+/* REGRA: nenhum botao de uma tela nova aceita o clique que a abriu. Com a
+   entrada presa (o clique ainda apertado), JOGAR, REVANCHE, MENU
+   PRINCIPAL, SAIR e pular a abertura nao fazem nada; depois de soltar,
+   voltam a valer. */
+static int totCliquesPresos;
+static void soltar(Jogo *j) {
+    jogo_soltar_entrada(j, 1);   /* ainda apertado: continua preso */
+    jogo_soltar_entrada(j, 0);
+}
+static void conferir_clique_preso(Jogo *j, TelaJogo tela, const char *quem) {
+    TelaJogo antes = j->tela;
+    int partidas = j->partidas;
+    CONFERE(j->tela == tela && !jogo_aceita_entrada(j), "depois de %s a entrada nao ficou presa", quem);
+    jogo_soltar_entrada(j, 1);   /* o mouse ainda esta apertado */
+    jogo_jogar(j);
+    jogo_revanche(j);
+    jogo_menu_principal(j);
+    jogo_sair(j);
+    jogo_pular_abertura(j);
+    CONFERE(j->tela == antes && j->partidas == partidas, "o clique de %s atravessou para a tela nova (tela %d -> %d)",
+            quem, (int)antes, (int)j->tela);
+    soltar(j);
+    CONFERE(jogo_aceita_entrada(j), "a entrada nao soltou depois de %s", quem);
+    totCliquesPresos++;
+}
+
 /* SALVAR E RETOMAR entre maos: joga algumas maos, pega o estado no fim da
    mao, comeca outra partida a partir dele e confere placar, numero da mao,
    quem abre e os nomes. Tambem no comeco (o --placar usa o mesmo caminho). */
@@ -835,6 +869,7 @@ static void testar_retomar(PartidaGui *p) {
         snprintf(j.campo[CAMPO_TIME_AZUL], NOME_TAMANHO, "Azul %d", caso);
         snprintf(j.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Kíko %d", caso);
         jogo_jogar(&j);
+        soltar(&j);   /* o clique do JOGAR ja foi solto */
         jogo_pular_abertura(&j);
         /* joga ate o fim da mao numero 'maos' (ou ate a partida acabar) */
         for (int passo = 0; passo < 200000 && j.tela == JOGO_PARTIDA; passo++) {
@@ -1009,6 +1044,7 @@ static void testar_jogo(PartidaGui *p) {
             strcmp(partida_nome_do_time(1), "Os Patos") == 0, "os nomes nao chegaram a partida (\"%s\")",
             p->mesa.jogadores[0].nome);
     jogo_atualizar(&j, 0.016f);
+    soltar(&j);   /* o clique do JOGAR ja foi solto */
     if (j.tela == JOGO_ABERTURA) jogo_pular_abertura(&j);
     CONFERE(j.tela == JOGO_PARTIDA, "a abertura nao levou a partida (tela %d)", (int)j.tela);
 
@@ -1028,9 +1064,11 @@ static void testar_jogo(PartidaGui *p) {
         jogo_perguntar_saida(&j);
         jogo_responder_saida(&j, 1);
         CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_ASSENTO_0], "Zé") == 0, "Sim no painel do ESC nao voltou ao menu");
+        conferir_clique_preso(&j, JOGO_MENU, "o SIM do ESC");
         jogo_jogar(&j);
         CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1,
                 "depois do ESC a partida nova nao comecou do zero");
+        soltar(&j);   /* o clique do JOGAR ja foi solto */
         jogo_pular_abertura(&j);
     }
     jogar_pelo_jogo(&j);
@@ -1038,21 +1076,45 @@ static void testar_jogo(PartidaGui *p) {
          partida_pontos(p, p->duplaVencedoraPartida) == PONTOS_PARA_VENCER;
     CONFERE(ok, "a primeira partida nao chegou ao fim (tela %d, estado %d)", (int)j.tela, (int)p->estado);
 
-    jogo_jogar_de_novo(&j);
+    /* MENU PRINCIPAL: volta ao menu com os nomes, e o clique que o abriu
+       nao joga (era o defeito: o JOGAR do menu fica quase no lugar do botao
+       do fim) */
+    soltar(&j);
+    jogo_menu_principal(&j);
     CONFERE(j.tela == JOGO_MENU && strcmp(j.campo[CAMPO_ASSENTO_0], "Zé") == 0 &&
-            strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0, "jogar de novo perdeu os nomes");
+            strcmp(j.campo[CAMPO_TIME_VERMELHO], "Os Patos") == 0, "menu principal perdeu os nomes");
+    conferir_clique_preso(&j, JOGO_MENU, "o MENU PRINCIPAL");
+    jogo_focar(&j, CAMPO_ASSENTO_3);   /* agora da para trocar um nome */
+    while (jogo_apagar(&j)) { }
+    for (const char *c = "Lia"; *c; c++) jogo_digitar(&j, *c);
     jogo_jogar(&j);
-    CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1 && j.partidas == 3,
-            "a segunda partida nao comecou do zero (%d x %d, mao %d)", partida_pontos(p, 0), partida_pontos(p, 1),
-            p->mesa.numeroDaRodada);
+    CONFERE(partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 && p->mesa.numeroDaRodada == 1 && j.partidas == 3 &&
+                strcmp(partida_nome(3), "Lia") == 0,
+            "a segunda partida nao comecou do zero com o nome novo (%d x %d, mao %d, \"%s\")", partida_pontos(p, 0),
+            partida_pontos(p, 1), p->mesa.numeroDaRodada, partida_nome(3));
+    conferir_clique_preso(&j, JOGO_ABERTURA, "o JOGAR");
+    soltar(&j);   /* o clique do JOGAR ja foi solto */
     jogo_pular_abertura(&j);
     jogar_pelo_jogo(&j);
     CONFERE(j.tela == JOGO_FIM, "a segunda partida nao chegou ao fim (tela %d)", (int)j.tela);
-    jogo_jogar_de_novo(&j);
+
+    /* REVANCHE: os mesmos nomes, direto para a abertura e uma partida do zero */
+    soltar(&j);
+    jogo_revanche(&j);
+    CONFERE(j.tela == JOGO_ABERTURA && j.partidas == 4 && partida_pontos(p, 0) == 0 && partida_pontos(p, 1) == 0 &&
+                strcmp(partida_nome(3), "Lia") == 0 && strcmp(partida_nome_do_time(1), "Os Patos") == 0,
+            "a revanche nao comecou do zero com os mesmos nomes (tela %d)", (int)j.tela);
+    conferir_clique_preso(&j, JOGO_ABERTURA, "a REVANCHE");
+    soltar(&j);   /* o clique do JOGAR ja foi solto */
+    jogo_pular_abertura(&j);
+    jogar_pelo_jogo(&j);
+    CONFERE(j.tela == JOGO_FIM, "a revanche nao chegou ao fim (tela %d)", (int)j.tela);
+    soltar(&j);
     jogo_sair(&j);
     CONFERE(j.tela == JOGO_SAIR, "SAIR nao fechou o jogo");
-    printf("Telas: menu -> partida -> ESC (nao, sim) -> menu -> partida -> fim -> menu -> outra partida -> fim -> sair  %s\n",
-           totPartidasPeloJogo == 2 ? "ok" : "FALHOU");
+    printf("Telas: menu -> partida -> ESC (nao, sim) -> menu -> partida -> fim -> menu principal -> outra partida -> fim "
+           "-> revanche -> fim -> sair; clique preso conferido %d vezes  %s\n",
+           totCliquesPresos, totPartidasPeloJogo == 3 ? "ok" : "FALHOU");
 }
 
 int main(void) {
@@ -1120,6 +1182,7 @@ int main(void) {
                                       exemploPorEstado[e]);
     printf("  historico conferido        : %d partidas | %d jogadas e eventos de aposta\n", totHistoricos,
            totLancesConferidos);
+    printf("  ordem da rodada conferida  : %d vezes\n", totOrdens);
     printf("  estatisticas do fim        : %d partidas | %d corridas contadas | %d partidas sem truco\n", totEstatisticas,
            totCorridasVistas, totSemTruco);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);

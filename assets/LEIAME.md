@@ -41,6 +41,7 @@ para pintar (molde do tampo, mesa em perspectiva, objetos a 29°) estão em
 | `ui/logo.png` | 1200 x 400 | transparente | Título na tela inicial. |
 | `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | Só o verso. As faces das cartas são desenhadas pelo jogo. |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | Letreiro do pedido. |
+| `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | Arte de cada time (escudo, mascote) nas pontas do placar, no topo ao centro. Aparece com cerca de 94 x 94 px, com um brilho na cor do time "respirando" atrás (feito pelo jogo). Sem o arquivo, um escudo redondo com uma estrela. |
 | `ui/quadro.png` | 384 x 384 (ou o dobro, 768), fatias de 64 (128) | opaco | QUADRO DE BAR, a moldura única do jogo: placar, guia das cartas mais fortes e todos os painéis das telas. Madeira rústica na borda e lousa escura no meio. É esticado em 9 fatias: os quatro cantos de 64 x 64 nunca deformam, as bordas esticam só no comprimento e o meio estica nos dois sentidos (nada de desenho no meio que fique feio esticado; textura fina e uniforme). Na tela, a borda aparece com 20 a 22 px. O texto por cima é escrito pelo jogo, em creme, com cara de giz: a lousa tem de ser escura (contraste de pelo menos 4,5:1 com o creme). |
 
 ### Objetos (opcionais)

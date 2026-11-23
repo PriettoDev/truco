@@ -81,12 +81,10 @@ static Texture2D quadro_provisorio(void) {
     return t;
 }
 
-void ui_quadro(Rectangle r, float borda, float alfa) {
-    Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio();
-    /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
-       fatias de 128) */
-    float fw = (float)t.width * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO;
-    float fh = (float)t.height * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO;
+/* Desenha a textura em 9 fatias: fw e fh sao a fatia NA IMAGEM, borda e a
+   largura dela NA TELA. Cantos sem deformar, bordas esticando no
+   comprimento, o meio nos dois sentidos. */
+static void nove_fatias(Texture2D t, float fw, float fh, Rectangle r, float borda, float alfa) {
     float b = borda, metade = (r.width < r.height ? r.width : r.height) * 0.5f;
     float sx[4] = { 0, fw, t.width - fw, (float)t.width }, sy[4] = { 0, fh, t.height - fh, (float)t.height };
     float dx[4], dy[4];
@@ -94,13 +92,21 @@ void ui_quadro(Rectangle r, float borda, float alfa) {
     if (b > metade) b = metade;
     dx[0] = r.x; dx[1] = r.x + b; dx[2] = r.x + r.width - b; dx[3] = r.x + r.width;
     dy[0] = r.y; dy[1] = r.y + b; dy[2] = r.y + r.height - b; dy[3] = r.y + r.height;
-    /* sombra no que esta atras, para o quadro descolar da mesa */
-    DrawRectangleRounded((Rectangle){ r.x + 6, r.y + 8, r.width, r.height }, 0.04f, 6, Fade(BLACK, 0.35f * alfa));
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++)
             DrawTexturePro(t, (Rectangle){ sx[j], sy[i], sx[j + 1] - sx[j], sy[i + 1] - sy[i] },
                            (Rectangle){ dx[j], dy[i], dx[j + 1] - dx[j], dy[i + 1] - dy[i] }, (Vector2){ 0, 0 }, 0.0f,
                            tinta);
+}
+
+void ui_quadro(Rectangle r, float borda, float alfa) {
+    Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio();
+    /* sombra no que esta atras, para o quadro descolar da mesa */
+    DrawRectangleRounded((Rectangle){ r.x + 6, r.y + 8, r.width, r.height }, 0.04f, 6, Fade(BLACK, 0.35f * alfa));
+    /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
+       fatias de 128) */
+    nove_fatias(t, (float)t.width * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO,
+                (float)t.height * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO, r, borda, alfa);
 }
 
 void ui_painel_ex(Rectangle r, float alfa) {

@@ -714,3 +714,19 @@ void partida_iniciar_de(PartidaGui *p, const EstadoPartidaSalvo *e) {
 void partida_encerrar(PartidaGui *p) {
     if (p->historico) p->historico = destruirHistorico(p->historico);   /* main.c 535 */
 }
+
+/* ------------------------------------------------- ordem da rodada */
+
+int partida_ordem_da_rodada(const PartidaGui *p, int saida[4]) {
+    Ordem copia = p->mesa.ordem;   /* a fila de verdade nao muda: so le */
+    Jogador *jogador;
+    int n = 0;
+    while (n < 4 && removerMesa(&copia, &jogador)) saida[n++] = jogador_assento(jogador);
+    return n;
+}
+
+int partida_ja_jogou(const PartidaGui *p, int assento) {
+    for (int i = 0; i < p->qtdNaMesa; i++)
+        if (p->naMesa[i].assento == assento) return 1;
+    return 0;
+}

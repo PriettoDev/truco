@@ -308,19 +308,28 @@ static int conferir_centro(void) {
    zona central, da mao, dos botoes, do placar e do painel das cartas mais
    fortes. Os leques podem ficar cobertos em parte (leque_escondido, no
    conferir_centro). A plaquinha da rodada e os paineis de troca ficam por
-   cima de tudo e podem cobrir um objeto. */
+   cima de tudo e podem cobrir um objeto.
+   UNICA EXCECAO (22/11/2026): a PONTA da garrafa atras do placar, nos
+   assentos em que ela fica do outro lado da mesa. Nenhum lugar do tampo a
+   poe nos vaos da linha do topo sem tira-la da tela nos assentos de perto;
+   o placar e uma placa por cima do cenario, com sombra. Vale so para a
+   garrafa e o placar, e so se o placar cobre no maximo GARRAFA_PONTA da
+   altura dela (a base e o corpo continuam a vista). */
+#define GARRAFA_PONTA 0.45f
 static int conferir_objetos(void) {
     const Area proibido[] = {
         { HUD_PLACAR, "o placar" },
         { HUD_CARTAS_FORTES, "o painel das cartas mais fortes" },
         { HUD_BOTAO_TRUCO, "o botao PEDIR TRUCO" },
         { HUD_BOTAO_VAR, "o botao VAR" },
+        { HUD_ORDEM, "o painel da ordem da rodada" },
         { HUD_BOTAO_ACEITAR, "o botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "o botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "o botao CORRER" },
         { desenho_area_mao(3), "a mao do jogador" },
     };
     int achou = 0;
+    float pontaMaior = 0.0f;
     for (int visto = 0; visto < 4; visto++) {
         float giro = layout_angulo_do_assento(visto);
         Vector2 zona[ZONA_PONTOS];
@@ -342,6 +351,11 @@ static int conferir_objetos(void) {
                 Vector2 c[4];
                 cantos_do_retangulo(proibido[k].area, c);
                 if (convexos_cruzam(o, n, c, 4)) {
+                    float coberto = (proibido[k].area.y + proibido[k].area.height - r.y) / r.height;
+                    if (i == OBJETO_GARRAFA && k == 0 && coberto <= GARRAFA_PONTA) {
+                        if (coberto > pontaMaior) pontaMaior = coberto;
+                        continue;   /* a ponta da garrafa atras do placar: o caso aceito */
+                    }
                     TraceLog(LOG_WARNING, "CONFERENCIA: o objeto %s fica embaixo de %s (assento %d)",
                              objetos_mesa_nome(i), proibido[k].nome, visto);
                     achou++;
@@ -349,6 +363,9 @@ static int conferir_objetos(void) {
             }
         }
     }
+    if (pontaMaior > 0.0f)
+        TraceLog(LOG_INFO, "CONFERENCIA: a ponta da garrafa fica atras do placar (%.0f%% da altura dela; limite %.0f%%)",
+                 pontaMaior * 100.0f, GARRAFA_PONTA * 100.0f);
     return achou;
 }
 
@@ -399,6 +416,7 @@ static int conferir_crachas(void) {
         { HUD_CARTAS_FORTES, "o painel das cartas mais fortes" },
         { HUD_BOTAO_TRUCO, "o botao PEDIR TRUCO" },
         { HUD_BOTAO_VAR, "o botao VAR" },
+        { HUD_ORDEM, "o painel da ordem da rodada" },
         { HUD_BOTAO_ACEITAR, "o botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "o botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "o botao CORRER" },
@@ -560,10 +578,11 @@ static int conferir_quarenta(void) {
     static Jogo jogo;
     srand(20261121u);   /* as mesmas partidas toda vez que o jogo abre */
     /* Pelo caminho das telas, como no jogo: a primeira partida comeca em
-       11 x 11 (acaba na primeira mao), JOGAR DE NOVO, e a segunda vai do
+       11 x 11 (acaba na primeira mao), REVANCHE, e a segunda vai do
        zero por 12 maos. As duas sao conferidas. */
     jogo_iniciar(&jogo, &p);
     jogo_jogar(&jogo);
+    jogo_soltar_entrada(&jogo, 0);   /* ninguem segura o mouse aqui */
     p.mesa.pontosDupla1 = p.mesa.pontosDupla2 = PONTOS_PARA_VENCER - 1;
     jogo_pular_abertura(&jogo);
     for (int passo = 0; passo < 400000 && maos < 13; passo++) {
@@ -571,8 +590,11 @@ static int conferir_quarenta(void) {
         int n;
         EstadoPartida antesDoPasso = p.estado;
         if (jogo.tela == JOGO_FIM) {
-            jogo_jogar_de_novo(&jogo);
-            jogo_jogar(&jogo);
+            /* a segunda partida pela REVANCHE (mesmos nomes); entre um
+               clique e outro o mouse foi solto */
+            jogo_soltar_entrada(&jogo, 0);
+            jogo_revanche(&jogo);
+            jogo_soltar_entrada(&jogo, 0);
             jogo_pular_abertura(&jogo);
             nAntes = 0;   /* partida nova: nada a comparar com a anterior */
             antesDoPasso = p.estado;
@@ -673,7 +695,7 @@ static int conferir_quarenta(void) {
              CONTINUIDADE_PX, CONTINUIDADE_GRAUS);
     if (achou == 0)
         TraceLog(LOG_INFO, "CONFERENCIA: 40 cartas em %d quadros de %d maos, em %d partidas (a segunda depois do "
-                 "JOGAR DE NOVO; inventario e mesa desenhada)", quadros, maos, jogo.partidas);
+                 "REVANCHE; inventario e mesa desenhada)", quadros, maos, jogo.partidas);
     return achou;
 }
 
@@ -838,6 +860,7 @@ int conferir_posicoes(void) {
         { HUD_CARTAS_FORTES, "HUD cartas mais fortes" },
         { HUD_BOTAO_TRUCO, "botao PEDIR TRUCO" },
         { HUD_BOTAO_VAR, "botao VAR" },
+        { HUD_ORDEM, "HUD ordem da rodada" },
         { HUD_BOTAO_ACEITAR, "botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "botao CORRER" },

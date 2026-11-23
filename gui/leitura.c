@@ -34,6 +34,12 @@ static HudDados hud_base(void) {
     for (int t = 0; t < 2; t++) d.times[t] = TIMES[t];
     for (int s = 0; s < 4; s++) d.jogadores[s] = NOMES[s];
     d.daVez = 1;
+    d.tempo = 10.0f;
+    d.qtdOrdem = 4;
+    for (int k = 0; k < 4; k++) d.ordem[k] = (3 + k) % 4;   /* 3, 0, 1, 2: o 3 e o 0 ja jogaram */
+    d.jogou[0] = d.jogou[1] = 1;
+    d.destaque = 1;
+    d.proximo = 2;
     d.pontos[0] = 11;
     d.pontos[1] = 10;
     d.valorMao = 3;
@@ -65,6 +71,8 @@ static void tela_hud_pedido(void) {
 
 static void tela_hud_resposta(void) {
     HudDados d = hud_base();
+    d.responde = 1;
+    d.proximo = -1;
     d.resposta = 1;
     d.respostaAtiva = 1;
     snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR DOZE");
@@ -197,7 +205,9 @@ static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(
    sem truco, para a tela de fim ter o que mostrar. */
 static void jogar_ate_o_fim(int truco) {
     jogo.tela = JOGO_MENU;
+    jogo_soltar_entrada(&jogo, 0);
     jogo_jogar(&jogo);
+    jogo_soltar_entrada(&jogo, 0);
     jogo_pular_abertura(&jogo);
     for (int passo = 0; passo < 400000 && partida.estado != PARTIDA_FIM_PARTIDA; passo++) {
         partida_atualizar(&partida, 0.05f);

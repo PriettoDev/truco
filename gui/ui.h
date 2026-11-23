@@ -32,6 +32,7 @@ void ui_fundo(float alfa);
    largura da moldura na tela, em px. */
 void ui_quadro(Rectangle r, float borda, float alfa);
 #define UI_QUADRO_BORDA 22.0f   /* a dos paineis */
+
 /* Os paineis das telas: o quadro com a borda padrao. */
 void ui_painel(Rectangle r);
 /* O mesmo painel entrando ou saindo (alfa de 0 a 1). */

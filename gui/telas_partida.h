@@ -10,7 +10,7 @@
  * Recebem nomes e numeros prontos para nao depender da struct da partida.
  */
 #include "raylib.h"
-#include "ui.h"   /* UiBotao */
+#include "ui.h"    /* UiBotao */
 
 /* Plaquinha "Rodada:" no canto de baixo a esquerda, fora da zona central,
    dos leques e da mao (conferencia.c confere). Na resposta ao truco, o

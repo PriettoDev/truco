@@ -40,6 +40,11 @@ typedef struct {
     PartidaGui *partida;
     int partidas;                          /* quantas partidas ja comecaram */
     int perguntandoSair;                   /* painel "Voltar ao menu?" aberto (ESC): a partida para */
+    /* ENTRADA PRESA: a tela acabou de mudar e o clique (ou a tecla) que a
+       mudou ainda esta apertado. Nenhum botao da tela nova aceita esse
+       clique: sem isto, o JOGAR DE NOVO do fim caia no JOGAR do menu, que
+       fica quase no mesmo lugar. Solta quando nada esta apertado. */
+    int entradaPresa;
 } Jogo;
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida);
@@ -69,7 +74,15 @@ void jogo_sair(Jogo *j);
 /* Abertura (time contra time) e o resto */
 void jogo_pular_abertura(Jogo *j);
 void jogo_atualizar(Jogo *j, float dt);   /* anda a abertura e a partida */
-void jogo_jogar_de_novo(Jogo *j);         /* do fim de partida ao menu */
+/* Fim de partida: REVANCHE (os mesmos nomes, direto para a abertura e uma
+   partida nova do zero) ou MENU PRINCIPAL (volta ao menu para trocar os
+   nomes). */
+void jogo_revanche(Jogo *j);
+void jogo_menu_principal(Jogo *j);
+/* Chamada todo quadro pelo main_gui: algoApertado = botao do mouse ou
+   ENTER/ESPACO ainda para baixo. Com nada apertado, a entrada solta. */
+void jogo_soltar_entrada(Jogo *j, int algoApertado);
+int jogo_aceita_entrada(const Jogo *j);
 void jogo_voltar_ao_menu(Jogo *j);        /* ESC no meio da partida, "Sim" */
 /* ESC na partida abre o painel "Voltar ao menu?"; enquanto ele esta aberto
    a partida nao anda (nem o tempo: nenhuma animacao corre por baixo).

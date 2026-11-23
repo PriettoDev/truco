@@ -192,6 +192,14 @@ float partida_tempo_giro(int de, int para);
    resposta, ate a ultima carta chegar na mao (partida_tempo_mao). */
 float partida_trava(const PartidaGui *p);
 
+/* ORDEM DA RODADA (painel do topo): os 4 assentos na ordem em que jogam
+   nesta rodada, lidos da fila da mesa (mesa.ordem) numa copia, com
+   removerMesa, como chamar_proximo faz (main.c 361 e 373). Devolve
+   quantos leu (4, ou 0 com a fila vazia). */
+int partida_ordem_da_rodada(const PartidaGui *p, int saida[4]);
+/* O assento ja jogou carta nesta rodada (esta em naMesa). */
+int partida_ja_jogou(const PartidaGui *p, int assento);
+
 /* Quanto a mao de qtd cartas leva para levantar (1) ou baixar (0). O
    levantar so comeca depois do borrao sumir (ANIMA_MAO_INICIO_LEVANTAR):
    todas arrastam juntas e depois cada uma vira ANIMA_MAO_ATRASO_VIRA

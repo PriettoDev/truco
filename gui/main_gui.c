@@ -79,6 +79,23 @@ static HudDados dados_do_hud(void) {
     for (int s = 0; s < 4; s++) d.jogadores[s] = partida_nome(s);
     d.daVez = (e == PARTIDA_DISTRIBUINDO || e == PARTIDA_RECOLHENDO || e == PARTIDA_APURANDO || e == PARTIDA_FIM_MAO ||
                e == PARTIDA_FIM_PARTIDA || e == PARTIDA_INICIO_MAO) ? -1 : partida_assento_visto(&partida);
+    d.tempo = (float)GetTime();
+    /* ORDEM DA RODADA: a fila da mesa e quem ja jogou. O destaque e o
+       primeiro da fila que ainda nao jogou (quem joga agora, ou logo depois
+       do pouso); num pedido, quem responde. Fora da rodada (distribuir,
+       apurar, fim), ninguem. */
+    d.qtdOrdem = partida_ordem_da_rodada(&partida, d.ordem);
+    d.destaque = d.proximo = -1;
+    for (int k = 0; k < d.qtdOrdem; k++) d.jogou[k] = partida_ja_jogou(&partida, d.ordem[k]);
+    if (e == PARTIDA_ANUNCIO_PEDIDO || e == PARTIDA_COBERTURA_RESPOSTA || e == PARTIDA_RESPOSTA) {
+        d.destaque = partida.assentoResponde;
+        d.responde = 1;
+    } else if (e == PARTIDA_COBERTURA || e == PARTIDA_VEZ_DO_JOGADOR || e == PARTIDA_CARTA_VOANDO || e == PARTIDA_POUSO) {
+        int k = 0;
+        while (k < d.qtdOrdem && d.jogou[k]) k++;
+        if (k < d.qtdOrdem) d.destaque = d.ordem[k];
+        if (k + 1 < d.qtdOrdem) d.proximo = d.ordem[k + 1];
+    }
     d.pontos[0] = partida_pontos(&partida, 0);
     d.pontos[1] = partida_pontos(&partida, 1);
     d.valorMao = partida.mao.aposta.valor;
@@ -707,13 +724,19 @@ int main(int argc, char **argv) {
         int estadoAntes = partida.estado;
 
         if (IsKeyPressed(KEY_F11)) tela_alternar_tela_cheia();
+        /* O clique (ou ENTER/ESPACO) que trocou de tela fica preso ate ser
+           solto: nenhum botao da tela nova o aceita (jogo.h). */
+        jogo_soltar_entrada(&jogo, IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsKeyDown(KEY_ENTER) ||
+                                       IsKeyDown(KEY_KP_ENTER) || IsKeyDown(KEY_SPACE));
         switch (jogo.tela) {
         case JOGO_MENU: {
             AcaoMenu acao = menu_atualizar(&jogo, mouse, dt);
             if (acao == MENU_JOGAR) {
                 jogo_jogar(&jogo);
-                reiniciar_tela_da_partida();
-                if (jogo.partidas == 1) placar_de_teste(argc, argv);   /* PROVISORIO: so a primeira */
+                if (jogo.tela == JOGO_ABERTURA) {   /* recusado com a entrada presa */
+                    reiniciar_tela_da_partida();
+                    if (jogo.partidas == 1) placar_de_teste(argc, argv);   /* PROVISORIO: so a primeira */
+                }
             } else if (acao == MENU_SAIR) {
                 jogo_sair(&jogo);
             }
@@ -741,15 +764,33 @@ int main(int argc, char **argv) {
                     else jogo_perguntar_saida(&jogo);
                 }
                 if (jogo.perguntandoSair) atualizar_painel_saida(mouse, dt);
-                else tratar_entrada(dt);
+                else if (jogo_aceita_entrada(&jogo)) tratar_entrada(dt);
             } else {
-                /* fim de partida: JOGAR DE NOVO (menu com os nomes) ou SAIR */
+                /* fim de partida: REVANCHE (os mesmos nomes), MENU PRINCIPAL
+                   (trocar os nomes) ou SAIR */
                 AcaoFim acao = fim_atualizar(&jogo, mouse, dt);
-                if (acao == FIM_JOGAR_DE_NOVO) jogo_jogar_de_novo(&jogo);
-                else if (acao == FIM_SAIR) jogo_sair(&jogo);
+                if (acao == FIM_REVANCHE) {
+                    jogo_revanche(&jogo);
+                    reiniciar_tela_da_partida();
+                } else if (acao == FIM_MENU) {
+                    jogo_menu_principal(&jogo);
+                } else if (acao == FIM_SAIR) {
+                    jogo_sair(&jogo);
+                }
             }
             jogo_atualizar(&jogo, dt);
-            if (jogo.tela == JOGO_MENU || jogo.tela == JOGO_SAIR) break;   /* a proxima tela desenha no proximo quadro */
+            if (jogo.tela == JOGO_SAIR) break;
+            if (jogo.tela == JOGO_MENU || jogo.tela == JOGO_ABERTURA) {
+                /* A tela nova ja desenha neste quadro. Um quadro sem desenho
+                   (sem EndDrawing) nao le o mouse de novo: o clique que
+                   trocou de tela continuava "apertado" no quadro seguinte e
+                   caia no JOGAR do menu. */
+                tela_comecar_desenho();
+                if (jogo.tela == JOGO_MENU) menu_desenhar(&jogo);
+                else DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
+                tela_terminar_desenho();
+                break;
+            }
             if (jogo.tela == JOGO_FIM && jogo.tempo >= 0.40f) {
                 /* a tela de fim ja cobriu a mesa: so ela */
                 tela_comecar_desenho();
