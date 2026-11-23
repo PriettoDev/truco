@@ -91,9 +91,18 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   mais perto; (d) mão de quem joga; (e) carta em voo (sai por cima da
   mão); (f) HUD.
   Sombras só de contato, pequenas e macias. A mão de quem joga fica inteira
-  na tela (20 px de margem embaixo). O alto ao centro é do jogador da
-  frente: placar no canto superior esquerdo, cartas mais fortes no superior
-  direito, botões embaixo à direita.
+  na tela (20 px de margem embaixo). LINHA DO TOPO (22/11/2026): três
+  painéis no quadro de bar, 166 px de altura a partir de y 8 (hud.h):
+  ORDEM DA RODADA à esquerda (os 4 retratos na ordem da fila da mesa,
+  partida_ordem_da_rodada; quem jogou apagado com visto; destaque que
+  desliza, anel dourado pulsando em quem responde um pedido), o PLACAR em
+  faixa no meio (780 px: arte dos times, nomes, pontos, trilha de 12,
+  VALE e as 3 bolinhas) e o guia das CARTAS MAIS FORTES à direita. A ponta
+  da garrafa fica atrás do placar nos assentos 0 e 1 (não há lugar no
+  tampo para ela nos vãos); a conferência aceita só esse caso, até 45% da
+  altura dela. O crachá da frente fica a pelo menos 16 px do placar.
+  Botões embaixo à direita; na resposta ao truco, o PAINEL DE DECISÃO
+  (hud.c) no lugar deles.
 - REGRA DAS 40 CARTAS (21/11/2026, vale para tudo): cada carta está sempre
   em exatamente um lugar (monte, leque, mão, mesa, vira ou em movimento
   entre dois). gui/inventario.c (sem raylib) monta, pela identidade, onde
@@ -262,8 +271,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   Entre as vezes, a mão baixa ao leque, a mesa borra e gira até o próximo.
 - Assentos (sentido anti-horário): vista do assento A: direita = (A+1)%4,
   frente = (A+2)%4 (parceiro), esquerda = (A+3)%4. O retrato do assento s é
-  assets/retratos/p(s+1)_neutro.png; sem ele, círculo na cor da dupla com a
-  inicial do nome.
+  assets/retratos/p(s+1).png e o avatar de corpo abertura/avatar_p(s+1).png
+  (fixos por assento); sem eles, círculo na cor da dupla com as duas
+  primeiras letras do nome (sem número) e uma silhueta com a camisa do time.
 - Duplas na tela: dupla A = assentos 0 e 2 (interna 0), dupla B = 1 e 3
   (interna 1), com cores fixas em tema.h.
 - Nomes padrão (gui/partida_gui.c): assento 0 Seu Bigode, 1 Dona
@@ -279,6 +289,46 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - Fora do escopo: online, chat, emotes, bots, carta escondida, cronômetro,
   mão de onze.
 
+## Telas (jogo.c, sem raylib; uma tela_*.c para cada)
+- MENU → ABERTURA → PARTIDA → FIM; do FIM: REVANCHE (mesmos nomes, direto
+  para a abertura), MENU PRINCIPAL (trocar nomes), VAR e SAIR. ESC na
+  partida abre "Voltar ao menu?" e pausa.
+- ENTRADA PRESA (22/11/2026): ao trocar de tela, o clique (ou ENTER/ESPAÇO)
+  que trocou fica preso até ser solto; nenhum botão da tela nova o aceita
+  (jogo_soltar_entrada, no teste). E todo quadro termina o desenho: um
+  quadro sem EndDrawing não lê o mouse de novo (era o defeito do JOGAR DE
+  NOVO caindo no JOGAR do menu).
+- Peças únicas (ui.c): o QUADRO DE BAR (ui/quadro.png em 9 fatias, ou
+  madeira e lousa em código) em painéis, botões e campos; texto só por
+  ui_escrever. REGRA DE LEITURA: nenhum texto abaixo de 26 px, contraste de
+  pelo menos 4,5:1 contra o fundo real e nada desbotado (texto secundário
+  em TEMA_COR_TEXTO_2; times em tema_cor_texto_da_dupla). gui/leitura.c
+  desenha 17 telas com nomes de 14 letras ao abrir o jogo e acusa.
+- MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
+  devagar; luz, poeira e neon em código), campos com cursor de verdade
+  (nomes.c, UTF-8), o retrato de cada assento ao lado do campo, logo e pato.
+- ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
+  holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
+  camadas fundo/avatares/VS/frente com paralaxe limitada (ANIMA_ABERTURA_*).
+- TRUCO: anúncio em três partes (estouro ui/grito_fundo.png, palavra
+  grito_*.png, faixa com retrato e nome de quem pediu), três níveis
+  crescentes de tamanho, tremor da tela inteira (tela_tremor), clarão e
+  partículas, dentro dos 1,2 s do estado. Painel de decisão com a
+  consequência de cada botão (pontos de correr perguntados ao módulo numa
+  cópia da Mao, partida_pontos_se_correr) e teclas 1, 2, 3; o resto da tela
+  escurece fora de HUD_DECISAO_CLARA (mão, vira e jogadas, conferidas).
+  Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
+- SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
+  que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
+- FIM (tela_fim.c): o bar, os avatares do vencedor, o quadro com as abas
+  ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
+  pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
+  e MURAL DO BAR ("aguardando a caderneta"); entrada em sequência com os
+  números contando (ANIMA_FIM_*).
+- VAR (tela_var.c): o histórico rodada por rodada com as funções de
+  navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
+  (na vez) e pelo fim; a partida para enquanto está aberto.
+
 ## Gabarito da arte
 - make -C gui gabarito (gui/ferramentas/gabarito.c) gera assets/gabarito/
   com a mesma geometria do jogo: tampo_molde.png (tampo visto de cima, com
@@ -286,9 +336,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   ambiente fica visível, igual nos 4 assentos), mesa_assentoN.png e
   mesa_assentoN_cartas.png (perspectiva de cada assento, sem HUD) e
   objeto_*.png (cada objeto a 29° de elevação, 1024 px de altura, fundo
-  transparente). Explicação em assets/gabarito/LEIAME.md; a lista de
-  imagens do jogo e as regras da arte em assets/LEIAME.md. Mudou câmera,
-  slot ou objeto: gerar de novo.
+  transparente), e em telas/ cada tela limpa (tela_*.png) e o molde
+  (molde_*.png: a área e o tamanho de cada imagem, numerados, com legenda).
+  Explicação e a LISTA FINAL de imagens e sons em assets/gabarito/LEIAME.md;
+  as regras da arte em assets/LEIAME.md. Mudou câmera, slot, objeto ou o
+  lugar de uma imagem: gerar de novo.
 
 ## Testes
 - Todo teste que valer a pena manter fica em gui/testes/, nunca só no
@@ -337,7 +389,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
     existe nas fontes de título e de texto (conferir_fontes.py): vem da
     fonte de naipes, e o trecho é desenhado em três pedaços.
   - Eventos da partida (ultimoEvento + contadorEventos, que nunca volta a
-    zero) para animações, sons e VAR. Nada vai para o histórico ainda.
+    zero) para animações e sons. O histórico (VAR) é preenchido pelas
+    funções de src/historico.h como o main.c faz, e conferido no teste.
 
 ## Provisórios a remover antes da entrega
 - Atalho --placar: make -C gui run ARGS='--placar 11 11' começa a partida
