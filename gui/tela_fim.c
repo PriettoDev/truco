@@ -11,10 +11,9 @@
 /* Um quadro so, na largura toda, com duas abas (ESTATISTICAS e MURAL DO
    BAR). As estatisticas sao frente a frente: o time azul a esquerda, o nome
    da estatistica no meio, o vermelho a direita, como no placar. */
-#define FIM_QUADRO    ((Rectangle){ 60, 262, 1800, 640 })
-#define FIM_ABA_LARG  340.0f
-#define FIM_ABA_ALT    60.0f
-#define FIM_LINHA_Y0  420.0f   /* a primeira linha do frente a frente */
+#define FIM_QUADRO    ((Rectangle){ 60, 200, 1800, 700 })
+#define FIM_ABA_LARG  212.0f   /* as duas abas no alto do quadro, entre as colunas dos times */
+#define FIM_ABA_ALT    56.0f
 #define FIM_LINHA_PASSO 104.0f /* uma linha a cada 104 px: 76 de faixa e 28 de folga */
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
@@ -28,7 +27,8 @@ Rectangle fim_area_menu(void) { return (Rectangle){ 840, 920, 420, 100 }; }
 Rectangle fim_area_sair(void) { return (Rectangle){ 1290, 920, 200, 100 }; }
 Rectangle fim_area_aba(int i) {
     Rectangle q = FIM_QUADRO;
-    return (Rectangle){ q.x + 40.0f + i * (FIM_ABA_LARG + 16.0f), q.y + 26.0f, FIM_ABA_LARG, FIM_ABA_ALT };
+    float meio = q.x + q.width * 0.5f;
+    return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 40.0f, FIM_ABA_LARG, FIM_ABA_ALT };
 }
 
 void fim_mostrar_aba(int i) {
@@ -77,14 +77,14 @@ static void desenhar_aba(int i, const char *rotulo, float a) {
     Color texto = escolhida ? (Color){ 30, 20, 12, 255 } : TEMA_COR_TEXTO;
     DrawRectangleRounded(r, 0.3f, 8, Fade(fundo, a));
     if (!escolhida) DrawRectangleRoundedLinesEx(r, 0.3f, 8, 2.0f, Fade(TEMA_COR_MOLDURA, a));
-    ui_titulo(rotulo, r.x + r.width * 0.5f, r.y + (r.height - 34.0f) * 0.5f, 34.0f, Fade(texto, a));
+    ui_titulo_que_cabe(rotulo, r.x + r.width * 0.5f, r.y + (r.height - 30.0f) * 0.5f, 30.0f, r.width - 16.0f, Fade(texto, a));
 }
 
 /* Uma linha frente a frente: o valor de cada time sobre um fundo leve na
    cor dele, o nome no meio. Valor NULL: um traco (nao se aplica). */
-static void linha(int i, const char *nome, const char *azul, const char *vermelho, float a) {
+static void linha(float y, const char *nome, const char *azul, const char *vermelho, float a) {
     Rectangle q = FIM_QUADRO;
-    float y = FIM_LINHA_Y0 + i * FIM_LINHA_PASSO, meio = q.x + q.width * 0.5f;
+    float meio = q.x + q.width * 0.5f;
     float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
     Rectangle esq = { q.x + 40.0f, y, lado, FIM_LINHA_ALT };
     Rectangle dir = { meio + FIM_MEIO_LARG * 0.5f, y, lado, FIM_LINHA_ALT };
@@ -106,32 +106,59 @@ static const char *taxa(char *buf, int n, int corridas, int respostas) {
     return buf;
 }
 
+/* Em cima de cada coluna: o nome do time e os pontos finais dele, grandes
+   (o placar final mora aqui, sem repetir o nome do time em outra linha). */
+static void cabecalho(const PartidaGui *p, float a) {
+    Rectangle q = FIM_QUADRO;
+    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
+    for (int d = 0; d < 2; d++) {
+        float cx = d == 0 ? q.x + 40.0f + lado * 0.5f : q.x + q.width - 40.0f - lado * 0.5f;
+        float y = q.y + 34.0f;
+        Color cor = tema_cor_texto_da_dupla(d);
+        const char *pts = TextFormat("%d", partida_pontos(p, d));
+        float wp = ui_medir(FONTE_TITULO, pts, 76.0f, 1.0f).x;
+        /* nome e pontos lado a lado, centrados na coluna */
+        float wn = ui_medir(FONTE_TITULO, partida_nome_do_time(d), 44.0f, 1.0f).x;
+        if (wn > lado - wp - 60.0f) wn = lado - wp - 60.0f;
+        ui_titulo_que_cabe(partida_nome_do_time(d), cx - (wp + 24.0f) * 0.5f, y + 18.0f, 44.0f, lado - wp - 60.0f,
+                           Fade(cor, a));
+        ui_titulo(pts, cx + (wn + 24.0f) * 0.5f, y, 76.0f, Fade(TEMA_COR_TEXTO, a));
+    }
+}
+
 static void aba_estatisticas(const PartidaGui *p, float a) {
     Rectangle q = FIM_QUADRO;
     EstatisticasPartida e;
     char m[2][8], t[2][8], c[2][16], x[2][8];
-    int semTruco;
-    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
+    float topo = q.y + 140.0f, fundo = q.y + q.height - 30.0f;
     estatisticas_calcular(p->historico, &e);
-    semTruco = (e.pedidos == 0);
     for (int d = 0; d < 2; d++) {
         snprintf(m[d], sizeof m[d], "%d", e.maosGanhas[d]);
         snprintf(t[d], sizeof t[d], "%d", e.pedidosTime[d]);
         snprintf(x[d], sizeof x[d], "%d", e.maiorMao[d]);
     }
-    /* os nomes dos times em cima das colunas */
-    ui_texto_que_cabe(partida_nome_do_time(0), q.x + 40.0f + lado * 0.5f, FIM_LINHA_Y0 - 50.0f, 36.0f, lado - 20.0f,
-                      Fade(TEMA_COR_TEXTO_A, a));
-    ui_texto_que_cabe(partida_nome_do_time(1), q.x + q.width - 40.0f - lado * 0.5f, FIM_LINHA_Y0 - 50.0f, 36.0f,
-                      lado - 20.0f, Fade(TEMA_COR_TEXTO_B, a));
-    linha(0, "MÃOS GANHAS", m[0], m[1], a);
-    linha(1, "TRUCOS PEDIDOS", semTruco ? NULL : t[0], semTruco ? NULL : t[1], a);
-    linha(2, "CORRERAM DO TRUCO", semTruco ? NULL : taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
-          semTruco ? NULL : taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a);
-    linha(3, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL, a);
-    if (semTruco)
-        ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, FIM_LINHA_Y0 + 4 * FIM_LINHA_PASSO - 18.0f,
+    cabecalho(p, a);
+    if (e.pedidos == 0) {
+        /* Sem truco: so as duas linhas que valem, centradas na altura que
+           sobra no quadro, e a nota embaixo delas. */
+        float bloco = FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f + 40.0f;
+        float y = topo + (fundo - topo - bloco) * 0.5f;
+        linha(y, "MÃOS GANHAS", m[0], m[1], a);
+        linha(y + FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
+              a);
+        ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, y + FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f,
                  32.0f, Fade(TEMA_COR_TEXTO_2, a));
+        return;
+    }
+    {
+        float y = topo + (fundo - topo - (3 * FIM_LINHA_PASSO + FIM_LINHA_ALT)) * 0.5f;
+        linha(y, "MÃOS GANHAS", m[0], m[1], a);
+        linha(y + FIM_LINHA_PASSO, "TRUCOS PEDIDOS", t[0], t[1], a);
+        linha(y + 2 * FIM_LINHA_PASSO, "CORRERAM DO TRUCO", taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
+              taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a);
+        linha(y + 3 * FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL,
+              e.maiorMao[1] > 0 ? x[1] : NULL, a);
+    }
 }
 
 /* Reservado: a caderneta e o mural sao modulos dos colegas, que ainda nao
@@ -149,18 +176,14 @@ void fim_desenhar(const Jogo *j) {
     if (d != 0 && d != 1) return;
 
     ui_fundo(a);
-    /* FAIXA DO TOPO, baixa: o time vencedor com os dois retratos dos lados,
-       os jogadores e o placar final (azul a esquerda, como no placar) */
+    /* FAIXA DO TOPO, baixa: o time vencedor com os dois retratos dos lados e
+       os jogadores. O placar final fica no alto das colunas do quadro. */
     ui_texto("FIM DE PARTIDA", cx, 18.0f, 32.0f, Fade(TEMA_COR_MOLDURA, a));
     ui_titulo_que_cabe(partida_nome_do_time(d), cx, 52.0f, 84.0f, 900.0f, Fade(cor, a));
     retrato_desenhar_ex(d, partida_nome(d), (Vector2){ cx - 560.0f, 100.0f }, 50.0f, 5.0f, a);
     retrato_desenhar_ex(d + 2, partida_nome(d + 2), (Vector2){ cx + 560.0f, 100.0f }, 50.0f, 5.0f, a);
     ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 142.0f, 36.0f, 1100.0f,
                       Fade(TEMA_COR_TEXTO, a));
-    ui_texto_que_cabe(partida_nome_do_time(0), cx - 330.0f, 202.0f, 36.0f, 420.0f, Fade(TEMA_COR_TEXTO_A, a));
-    ui_texto_que_cabe(partida_nome_do_time(1), cx + 330.0f, 202.0f, 36.0f, 420.0f, Fade(TEMA_COR_TEXTO_B, a));
-    ui_titulo(TextFormat("%d  x  %d", partida_pontos(p, 0), partida_pontos(p, 1)), cx, 186.0f, 64.0f,
-              Fade(TEMA_COR_TEXTO, a));
 
     ui_painel_ex(FIM_QUADRO, a);
     desenhar_aba(0, "ESTATÍSTICAS", a);

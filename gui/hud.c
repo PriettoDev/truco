@@ -92,12 +92,29 @@ static void desenhar_ordem(const HudDados *d) {
     Vector2 dest = destaque_animado(d, &alfaDest);
     ui_quadro(r, TOPO_BORDA, 1.0f);
     ui_giz(FONTE_TITULO, "ORDEM DA RODADA", in.x + in.width * 0.5f, in.y - 2.0f, 28.0f, TEMA_COR_MOLDURA);
+    /* setinhas discretas entre um retrato e o seguinte: le como sequencia */
+    for (int k = 0; k + 1 < d->qtdOrdem; k++) {
+        Vector2 a = lugar_na_ordem(k), b = lugar_na_ordem(k + 1);
+        float x = (a.x + b.x) * 0.5f, y = a.y;
+        DrawTriangle((Vector2){ x - 4.0f, y - 7.0f }, (Vector2){ x - 4.0f, y + 7.0f }, (Vector2){ x + 5.0f, y },
+                     Fade(TEMA_COR_TEXTO_2, 0.75f));
+    }
     if (alfaDest > 0.0f && d->destaque >= 0) {
         Color cor = cor_cheia(d->destaque % 2);
-        float b = respira(d->tempo, 0.0f);
-        DrawCircleGradient(dest, ORDEM_RAIO + 16.0f + 5.0f * b, Fade(ColorBrightness(cor, 0.5f), (0.45f + 0.3f * b) * alfaDest),
-                           Fade(cor, 0.0f));
-        DrawRing(dest, ORDEM_RAIO + 3.0f, ORDEM_RAIO + 9.0f, 0, 360, 48, Fade(ColorBrightness(cor, 0.35f), alfaDest));
+        if (d->valorPedido > 0) {
+            /* pedido pendente: quem RESPONDE tem anel dourado pulsando, outro
+               jeito de destaque (nao e a vez dele de jogar) */
+            float p = 0.5f + 0.5f * sinf(d->tempo * 2.0f * PI / ANIMA_HUD_PULSO);
+            DrawCircleGradient(dest, ORDEM_RAIO + 14.0f + 6.0f * p, Fade(TEMA_COR_MOLDURA, (0.35f + 0.35f * p) * alfaDest),
+                               Fade(TEMA_COR_MOLDURA, 0.0f));
+            DrawRing(dest, ORDEM_RAIO + 3.0f, ORDEM_RAIO + 7.0f + 4.0f * p, 0, 360, 48,
+                     Fade(ColorBrightness(TEMA_COR_MOLDURA, 0.3f), alfaDest));
+        } else {
+            float b = respira(d->tempo, 0.0f);
+            DrawCircleGradient(dest, ORDEM_RAIO + 16.0f + 5.0f * b,
+                               Fade(ColorBrightness(cor, 0.5f), (0.45f + 0.3f * b) * alfaDest), Fade(cor, 0.0f));
+            DrawRing(dest, ORDEM_RAIO + 3.0f, ORDEM_RAIO + 9.0f, 0, 360, 48, Fade(ColorBrightness(cor, 0.35f), alfaDest));
+        }
     }
     for (int k = 0; k < d->qtdOrdem; k++) {
         int s = d->ordem[k], ehDest = (s == d->destaque), apagado = d->jogou[k] && !ehDest;
@@ -117,15 +134,24 @@ static void desenhar_ordem(const HudDados *d) {
 
 /* Bolinha da rodada: a cor do time que fez a rodada, neutra no empate; a
    mesma para quem quer que esteja olhando. */
+/* Vazia: um buraco escuro com contorno apagado. Cheia: a cor clara do time
+   com borda creme. A diferenca tem de ler de longe. */
+#define BOLINHA_RAIO 15.0f
+static void bolinha_vazia(Vector2 c, float alfa) {
+    DrawCircleV(c, BOLINHA_RAIO, Fade((Color){ 10, 8, 6, 255 }, 0.8f * alfa));
+    DrawCircleLinesV(c, BOLINHA_RAIO, Fade(TEMA_COR_TEXTO_2, 0.35f * alfa));
+}
+
 static void bolinha_rodada(Vector2 c, int resultado, float alfa) {
-    const float raio = 11.0f;
+    Color cor;
     if (resultado == INDEFINIDO) {
-        DrawCircleLinesV(c, raio, TEMA_COR_TEXTO_2);   /* ainda nao jogada */
+        bolinha_vazia(c, 1.0f);   /* ainda nao jogada */
         return;
     }
-    if (alfa < 1.0f) DrawCircleLinesV(c, raio, Fade(TEMA_COR_TEXTO_2, 1.0f - alfa));   /* apagando no recolher */
-    DrawCircleV(c, raio, Fade(resultado == EMPATE ? HUD_COR_EMPATE : cor_cheia(resultado), alfa));
-    DrawCircleLinesV(c, raio, Fade(TEMA_COR_TEXTO, 0.7f * alfa));
+    if (alfa < 1.0f) bolinha_vazia(c, 1.0f - alfa);   /* apagando no recolher */
+    cor = resultado == EMPATE ? (Color){ 214, 214, 214, 255 } : ColorBrightness(cor_cheia(resultado), 0.45f);
+    DrawCircleV(c, BOLINHA_RAIO, Fade(cor, alfa));
+    DrawRing(c, BOLINHA_RAIO - 2.5f, BOLINHA_RAIO, 0, 360, 32, Fade(TEMA_COR_TEXTO, alfa));
 }
 
 /* A arte do time, com um brilho que respira atras. Sem o arquivo: um
@@ -161,8 +187,13 @@ static void trilha(int pontos, Rectangle r, int daDireita, Color cor) {
     for (int k = 0; k < PLACAR_TRILHA; k++) {
         int i = daDireita ? PLACAR_TRILHA - 1 - k : k;
         Rectangle m = { r.x + i * passo + 2.0f, r.y, w, r.height };
-        if (k < pontos) DrawRectangleRounded(m, 0.4f, 4, ColorBrightness(cor, 0.55f));
-        else DrawRectangleRoundedLinesEx(m, 0.4f, 4, 1.5f, Fade(TEMA_COR_TEXTO_2, 0.7f));
+        if (k < pontos) {   /* cheia: clara, com borda creme */
+            DrawRectangleRounded(m, 0.35f, 4, ColorBrightness(cor, 0.65f));
+            DrawRectangleRoundedLinesEx(m, 0.35f, 4, 2.0f, TEMA_COR_TEXTO);
+        } else {            /* vazia: um buraco escuro */
+            DrawRectangleRounded(m, 0.35f, 4, Fade((Color){ 10, 8, 6, 255 }, 0.6f));
+            DrawRectangleRoundedLinesEx(m, 0.35f, 4, 1.5f, Fade(TEMA_COR_TEXTO_2, 0.3f));
+        }
     }
 }
 
@@ -180,9 +211,9 @@ static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
     ui_giz_que_cabe(FONTE_TITULO, d->times[dupla] ? d->times[dupla] : "", h.x + h.width * 0.5f, h.y + 2.0f, 40.0f,
                     h.width - 16.0f, TEMA_COR_TEXTO);
     arte_do_time(dupla, arte, d->tempo);
-    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), col.x + col.width * 0.5f, col.y - 4.0f, 66.0f,
+    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), col.x + col.width * 0.5f, col.y - 6.0f, 60.0f,
            TEMA_COR_TEXTO);
-    trilha(d->pontos[dupla], (Rectangle){ col.x, col.y + col.height - 18.0f, col.width, 12.0f }, direita, cor);
+    trilha(d->pontos[dupla], (Rectangle){ col.x - 4.0f, col.y + col.height - 26.0f, col.width + 8.0f, 20.0f }, direita, cor);
 }
 
 /* "VALE 1 -> 3?" enquanto o pedido nao foi respondido, pulsando. A seta
@@ -193,15 +224,15 @@ static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
 
 static void meio_do_placar(const HudDados *d, Rectangle m) {
     float cx = m.x + m.width * 0.5f;
-    Rectangle chip = { m.x + 8.0f, m.y + 6.0f, m.width - 16.0f, m.height - 44.0f };
+    Rectangle chip = { m.x + 8.0f, m.y + 6.0f, m.width - 16.0f, m.height - 50.0f };
     DrawRectangleRec(m, (Color){ 26, 22, 20, 255 });
     if (d->valorPedido > 0) {
         float pulso = 0.5f + 0.5f * sinf(d->tempo * 2.0f * PI / ANIMA_HUD_PULSO);
-        const float tam = 42.0f, tamSeta = 34.0f, folga = 4.0f;
+        const float tam = 40.0f, tamSeta = 32.0f, folga = 4.0f;
         const char *antes = TextFormat("%d", d->valorMao);
         char depois[16];
         Vector2 mA, mS, mD;
-        float x, y = chip.y + 40.0f;
+        float x, y = chip.y + 32.0f;
         Rectangle g = { chip.x - 4.0f * pulso, chip.y - 4.0f * pulso, chip.width + 8.0f * pulso, chip.height + 8.0f * pulso };
         snprintf(depois, sizeof depois, "%d?", d->valorPedido);
         mA = ui_medir(FONTE_TITULO, antes, tam, 1.0f);
@@ -221,10 +252,10 @@ static void meio_do_placar(const HudDados *d, Rectangle m) {
         DrawRectangleRounded(chip, 0.3f, 8, TEMA_COR_MOLDURA);
         ui_escrever(FONTE_TEXTO, "VALE", (Vector2){ cx - ui_medir(FONTE_TEXTO, "VALE", 26.0f, 2.0f).x * 0.5f, chip.y + 4.0f },
                     26.0f, 2.0f, CHIP_ESCURO);
-        ui_titulo(TextFormat("%d", d->valorMao), cx, chip.y + 30.0f, 62.0f, CHIP_ESCURO);
+        ui_titulo(TextFormat("%d", d->valorMao), cx, chip.y + 28.0f, 50.0f, CHIP_ESCURO);
     }
     for (int i = 0; i < 3; i++)
-        bolinha_rodada((Vector2){ cx + (i - 1) * 32.0f, m.y + m.height - 18.0f }, d->resultados[i], d->bolinhasAlfa);
+        bolinha_rodada((Vector2){ cx + (i - 1) * 40.0f, m.y + m.height - 22.0f }, d->resultados[i], d->bolinhasAlfa);
 }
 
 static void desenhar_placar(const HudDados *d) {
@@ -282,8 +313,8 @@ static void manilhas_em_ordem(Carta vira, Carta saida[4]) {
    numero (1a a 4a) num selo no alto de cada uma. */
 static void desenhar_cartas_fortes(const HudDados *d) {
     Rectangle r = HUD_CARTAS_FORTES, in = por_dentro(r);
-    const float lv = 70.0f, av = lv * DESENHO_CARTA_PROPORCAO;    /* vira */
-    const float lm = 62.0f, am = lm * DESENHO_CARTA_PROPORCAO;    /* manilhas */
+    const float lv = 66.0f, av = lv * DESENHO_CARTA_PROPORCAO;    /* vira */
+    const float lm = 56.0f, am = lm * DESENHO_CARTA_PROPORCAO;    /* manilhas */
     const float passo = lm + 12.0f;
     float base = in.y + in.height - 2.0f, yv = base - av, ym = base - am;
     float xv = in.x + 14.0f, xm = xv + lv + 34.0f;

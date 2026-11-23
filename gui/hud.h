@@ -21,10 +21,10 @@
    (o alto ao centro) e o guia das CARTAS MAIS FORTES a direita. A garrafa,
    vista de longe nos assentos 0 e 1, fica com a ponta atras do placar (nao
    ha lugar no tampo que a ponha nos vaos sem tira-la da tela nos assentos
-   de perto); a conferencia so aceita esse caso. A altura deixa livre o
-   cracha do jogador da frente (y 193). */
-#define HUD_TOPO_Y        12
-#define HUD_TOPO_ALTURA  176
+   de perto); a conferencia so aceita esse caso. A altura deixa pelo menos
+   16 px ate o cracha do jogador da frente (conferir_crachas). */
+#define HUD_TOPO_Y         8
+#define HUD_TOPO_ALTURA  166
 #define HUD_ORDEM          ((Rectangle){   12, HUD_TOPO_Y, 420, HUD_TOPO_ALTURA })
 #define HUD_PLACAR         ((Rectangle){  570, HUD_TOPO_Y, 780, HUD_TOPO_ALTURA })
 #define HUD_CARTAS_FORTES  ((Rectangle){ 1448, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })

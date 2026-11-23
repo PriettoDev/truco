@@ -409,7 +409,9 @@ static int conferir_voo(void) {
    letras, nos 4 assentos: inteiros na tela, sem cobrir nenhuma carta de
    leque (16 sorteios do desalinho), nenhum objeto, a zona central, o HUD,
    a mao, a plaquinha da rodada nem outro cracha. */
+#define CRACHA_FOLGA_PLACAR 16.0f
 static int conferir_crachas(void) {
+    float menorFolga = 1e9f;
     static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
     const Area proibido[] = {
         { HUD_PLACAR, "o placar" },
@@ -441,6 +443,17 @@ static int conferir_crachas(void) {
             if (convexos_cruzam(c, 4, zona, ZONA_PONTOS)) {
                 TraceLog(LOG_WARNING, "CONFERENCIA: o cracha %s toca a zona central (assento %d)", NOME_LADO[lado], visto);
                 achou++;
+            }
+            /* o da frente fica logo abaixo do placar: folga minima, para
+               nao parecer grudado nele */
+            if (lado == 2) {
+                float folga = r.y - (HUD_PLACAR.y + HUD_PLACAR.height);
+                if (folga < CRACHA_FOLGA_PLACAR) {
+                    TraceLog(LOG_WARNING, "CONFERENCIA: o cracha da frente fica a %.0f px do placar (minimo %.0f, assento %d)",
+                             folga, CRACHA_FOLGA_PLACAR, visto);
+                    achou++;
+                }
+                if (folga < menorFolga) menorFolga = folga;
             }
             for (int k = 0; k < QTD(proibido); k++) {
                 if (CheckCollisionRecs(r, proibido[k].area)) {
@@ -482,6 +495,7 @@ static int conferir_crachas(void) {
             }
         }
     }
+    TraceLog(LOG_INFO, "CONFERENCIA: cracha da frente a %.0f px do placar (minimo %.0f)", menorFolga, CRACHA_FOLGA_PLACAR);
     return achou;
 }
 
