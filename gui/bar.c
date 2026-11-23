@@ -111,6 +111,10 @@ static void desenhar_neon(float t) {
     DrawCircleGradient((Vector2){ x + 103, y + 110 }, 170.0f, Fade(rosa, 0.10f * aceso), Fade(rosa, 0.0f));
 }
 
+void bar_iniciar(void) {
+    if (!recurso_existe(REC_MENU_FUNDO)) fundo_provisorio();
+}
+
 void bar_desenhar(float t, float alfa, int comNeon) {
     desenhar_fundo(t, alfa);
     DrawCircleGradient((Vector2){ 960.0f, 240.0f }, 1050.0f, Fade(TEMA_FUNDO_LUZ, luz(t) * alfa), Fade(TEMA_FUNDO_LUZ, 0.0f));

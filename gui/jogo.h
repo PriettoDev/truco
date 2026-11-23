@@ -45,6 +45,10 @@ typedef struct {
        clique: sem isto, o JOGAR DE NOVO do fim caia no JOGAR do menu, que
        fica quase no mesmo lugar. Solta quando nada esta apertado. */
     int entradaPresa;
+    /* VAR aberto (por cima da partida, que fica parada, ou do fim): a
+       rodada do historico que esta sendo mostrada. */
+    int vendoVar;
+    const tp_no *varAtual;
 } Jogo;
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida);
@@ -82,6 +86,19 @@ void jogo_menu_principal(Jogo *j);
 /* Chamada todo quadro pelo main_gui: algoApertado = botao do mouse ou
    ENTER/ESPACO ainda para baixo. Com nada apertado, a entrada solta. */
 void jogo_soltar_entrada(Jogo *j, int algoApertado);
+
+/* VAR: o historico da partida, rodada por rodada, com as funcoes de
+   navegacao de src/historico.h (atravessa de uma mao para a outra). Abre na
+   rodada mais recente; so mostra rodadas ja guardadas (cartas ja jogadas),
+   entao nao revela a mao de ninguem. Na partida, a partida para enquanto
+   ele esta aberto. Devolve 0 se nao abriu (sem historico, ou fora da
+   partida e do fim). */
+int jogo_abrir_var(Jogo *j);
+void jogo_fechar_var(Jogo *j);
+int jogo_var_avancar(Jogo *j);   /* 0 na ultima rodada */
+int jogo_var_voltar(Jogo *j);    /* 0 na primeira */
+/* Posicao (1 = a primeira rodada da partida) e total, para "7 de 17". */
+void jogo_var_posicao(const Jogo *j, int *posicao, int *total);
 int jogo_aceita_entrada(const Jogo *j);
 void jogo_voltar_ao_menu(Jogo *j);        /* ESC no meio da partida, "Sim" */
 /* ESC na partida abre o painel "Voltar ao menu?"; enquanto ele esta aberto

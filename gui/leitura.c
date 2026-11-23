@@ -13,6 +13,7 @@
 #include "tela_fim.h"
 #include "jogo.h"
 #include "tela_abertura.h"
+#include "tela_var.h"
 #include "rodada.h"   /* EMPATE */
 
 #define MAX_VISTOS 400
@@ -137,6 +138,14 @@ static void tela_abertura(void) {
 static void tela_fim(void) {
     fim_mostrar_aba(0);
     fim_desenhar(&jogo);
+}
+
+/* Procura uma rodada com pedido de truco, para a negociacao aparecer. */
+static void tela_var_com_truco(void) {
+    jogo_abrir_var(&jogo);
+    while (jogo.varAtual->info.qtdEventos < 2 && jogo_var_voltar(&jogo)) { }
+    var_desenhar(&jogo);
+    jogo_fechar_var(&jogo);
 }
 
 static void tela_fim_mural(void) {
@@ -280,10 +289,11 @@ int conferir_leitura(void) {
     achou += conferir_tela(rt, "abertura (versus)", tela_abertura, &menorTam, &menorContraste, &total);
     qtdTelas++;
     achou += conferir_tela(rt, "fim de partida com truco", tela_fim, &menorTam, &menorContraste, &total);
+    achou += conferir_tela(rt, "VAR (com a negociacao do truco)", tela_var_com_truco, &menorTam, &menorContraste, &total);
     jogar_ate_o_fim(0);
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
     achou += conferir_tela(rt, "fim de partida, aba do mural", tela_fim_mural, &menorTam, &menorContraste, &total);
-    qtdTelas += 3;
+    qtdTelas += 4;
     partida_encerrar(&partida);
 
     /* devolve os nomes padrao (a conferencia nao deixa rastro) */

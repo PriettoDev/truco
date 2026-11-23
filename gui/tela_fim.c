@@ -21,17 +21,28 @@
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
 
-static UiBotao botaoRevanche, botaoMenu, botaoSair, botaoAba[2];
+static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
 static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL DO BAR */
 static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
-Rectangle fim_area_revanche(void) { return (Rectangle){ 430, 920, 380, 100 }; }
-Rectangle fim_area_menu(void) { return (Rectangle){ 840, 920, 420, 100 }; }
-Rectangle fim_area_sair(void) { return (Rectangle){ 1290, 920, 200, 100 }; }
+Rectangle fim_area_revanche(void) { return (Rectangle){ 315, 920, 380, 100 }; }
+Rectangle fim_area_menu(void) { return (Rectangle){ 725, 920, 420, 100 }; }
+Rectangle fim_area_var(void) { return (Rectangle){ 1175, 920, 200, 100 }; }
+Rectangle fim_area_sair(void) { return (Rectangle){ 1405, 920, 200, 100 }; }
 Rectangle fim_area_aba(int i) {
     Rectangle q = FIM_QUADRO;
     float meio = q.x + q.width * 0.5f;
     return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 40.0f, FIM_ABA_LARG, FIM_ABA_ALT };
+}
+
+Rectangle fim_area_avatar(int k) {
+    Rectangle q = FIM_QUADRO;
+    float ax = k == 0 ? TELA_LARGURA * 0.5f - 600.0f : TELA_LARGURA * 0.5f + 600.0f;
+    return (Rectangle){ ax - 65.0f, q.y + 12.0f - 195.0f, 130.0f, 195.0f };
+}
+
+Rectangle fim_area_quadro(void) {
+    return FIM_QUADRO;
 }
 
 void fim_mostrar_aba(int i) {
@@ -47,6 +58,7 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
     int revanche = ui_botao_atualizar(&botaoRevanche, fim_area_revanche(), pode, mouse, clique, dt);
     int menu = ui_botao_atualizar(&botaoMenu, fim_area_menu(), pode, mouse, clique, dt);
     int sair = ui_botao_atualizar(&botaoSair, fim_area_sair(), pode, mouse, clique, dt);
+    int var = ui_botao_atualizar(&botaoVar, fim_area_var(), pode, mouse, clique, dt);
     if (abaDaPartida != j->partidas) {
         abaDaPartida = j->partidas;
         aba = 0;
@@ -56,12 +68,13 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
         sobre |= pode && aba != i && ui_sobre(fim_area_aba(i), mouse);
     }
     sobre |= pode && (ui_sobre(fim_area_revanche(), mouse) || ui_sobre(fim_area_menu(), mouse) ||
-                      ui_sobre(fim_area_sair(), mouse));
+                      ui_sobre(fim_area_sair(), mouse) || ui_sobre(fim_area_var(), mouse));
     SetMouseCursor(sobre ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
     if (pode && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) revanche = 1;
     if (pode && IsKeyPressed(KEY_TAB)) aba = !aba;
     if (revanche) return FIM_REVANCHE;
     if (menu) return FIM_MENU;
+    if (var) return FIM_VAR;
     if (sair) return FIM_SAIR;
     return FIM_NADA;
 }
@@ -230,5 +243,6 @@ void fim_desenhar(const Jogo *j) {
 
     ui_botao_desenhar(&botaoRevanche, fim_area_revanche(), "REVANCHE", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
     ui_botao_desenhar(&botaoMenu, fim_area_menu(), "MENU PRINCIPAL", UI_COR_BOTAO_SAIR, 46.0f, ativo(j));
+    ui_botao_desenhar(&botaoVar, fim_area_var(), "VAR", (Color){ 40, 70, 120, 255 }, 50.0f, ativo(j));
     ui_botao_desenhar(&botaoSair, fim_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 50.0f, ativo(j));
 }

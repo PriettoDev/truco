@@ -190,6 +190,7 @@ int main(void) {
     cartas_mesa_iniciar();
     fundo_mesa_iniciar();
     borrao_iniciar();
+    bar_iniciar();
     conferir_posicoes();
     conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
     /* depois da conferencia (que devolve o sorteio ao relogio): sempre a
@@ -428,6 +429,26 @@ int main(void) {
             if (corridas >= 2 && e.valor >= 6) break;   /* truco aceito e corridas: tudo aparece */
         }
         capturar_fim(CAPTURA_PREFIXO "_34_fim_truco_e_corrida.png");
+        {   /* o VAR da partida que acabou: a ultima rodada e uma com a
+               negociacao do truco */
+            jogo_soltar_entrada(&jogo, 0);
+            if (jogo_abrir_var(&jogo)) {
+                for (int q = 0; q < 2; q++) {
+                    tela_comecar_desenho();
+                    var_desenhar(&jogo);
+                    tela_terminar_desenho();
+                }
+                TakeScreenshot(CAPTURA_PREFIXO "_43_var_ultima_rodada.png");
+                while (jogo.varAtual->info.qtdEventos < 3 && jogo_var_voltar(&jogo)) { }
+                for (int q = 0; q < 2; q++) {
+                    tela_comecar_desenho();
+                    var_desenhar(&jogo);
+                    tela_terminar_desenho();
+                }
+                TakeScreenshot(CAPTURA_PREFIXO "_43_var_com_truco.png");
+                jogo_fechar_var(&jogo);
+            }
+        }
     }
     fundo_mesa_encerrar();
     borrao_encerrar();

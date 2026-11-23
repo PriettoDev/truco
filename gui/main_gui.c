@@ -28,6 +28,8 @@
 #include "leitura.h"
 #include "tela_abertura.h"
 #include "som.h"
+#include "tela_var.h"
+#include "bar.h"
 #include "inventario.h"
 #include "anima.h"
 #include "distribuicao.h"
@@ -120,7 +122,8 @@ static HudDados dados_do_hud(void) {
         d.proximoPedido = proximo;
         d.pontosCorrer = partida_pontos_se_correr(&partida);
     }
-    d.varAtivo = 0;   /* VAR na Etapa 4 */
+    /* o VAR abre na vez, depois da trava, quando ja ha rodada guardada */
+    d.varAtivo = e == PARTIDA_VEZ_DO_JOGADOR && travaPassou && partida.historico && !verificarHistoricoVazio(partida.historico);
 
     /* Cinza, o rotulo ainda mostra o proximo valor que existe ("PEDIR SEIS"
        quando so a outra dupla pode pedir); no maximo, nao ha o que pedir. */
@@ -179,6 +182,7 @@ static void tratar_entrada(float dt) {
     case PARTIDA_RESPOSTA:
         /* So os botoes respondem: um clique solto ou ESPACO nao pode
            aceitar um truco sem querer. */
+        if (acao == HUD_VAR) jogo_abrir_var(&jogo);
         if (acao == HUD_ACEITAR) partida_responder(&partida, RESPOSTA_ACEITAR);
         if (acao == HUD_AUMENTAR) partida_responder(&partida, RESPOSTA_AUMENTAR);
         if (acao == HUD_CORRER) partida_responder(&partida, RESPOSTA_CORRER);
@@ -706,6 +710,7 @@ static void desenhar_telas(void) {
         break;
     }
     if (jogo.perguntandoSair) desenhar_painel_saida();
+    if (jogo.vendoVar) var_desenhar(&jogo);
 }
 
 
@@ -795,6 +800,7 @@ int main(int argc, char **argv) {
     cartas_mesa_iniciar();   /* atlas das 40 faces e do verso */
     fundo_mesa_iniciar();    /* tampo visto de cima (arquivo ou gerado) */
     borrao_iniciar();        /* texturas da cena borrada da troca de jogador */
+    bar_iniciar();           /* o fundo do bar (menu e fim), antes de qualquer tela */
     conferir_posicoes();
     conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
     som_iniciar();           /* sons opcionais em assets/sons/; sem eles, silencio */
@@ -851,12 +857,18 @@ int main(int argc, char **argv) {
             if (jogo.tela == JOGO_PARTIDA) {
                 /* ESC abre (e fecha) o "Voltar ao menu?"; aberto, a partida
                    para e so os botoes dele respondem */
-                if (IsKeyPressed(KEY_ESCAPE)) {
-                    if (jogo.perguntandoSair) jogo_responder_saida(&jogo, 0);
-                    else jogo_perguntar_saida(&jogo);
+                if (jogo.vendoVar) {
+                    var_atualizar(&jogo, mouse, dt);   /* o VAR aberto: a partida espera (ESC fecha ele) */
+                } else {
+                    if (IsKeyPressed(KEY_ESCAPE)) {
+                        if (jogo.perguntandoSair) jogo_responder_saida(&jogo, 0);
+                        else jogo_perguntar_saida(&jogo);
+                    }
+                    if (jogo.perguntandoSair) atualizar_painel_saida(mouse, dt);
+                    else if (jogo_aceita_entrada(&jogo)) tratar_entrada(dt);
                 }
-                if (jogo.perguntandoSair) atualizar_painel_saida(mouse, dt);
-                else if (jogo_aceita_entrada(&jogo)) tratar_entrada(dt);
+            } else if (jogo.vendoVar) {
+                var_atualizar(&jogo, mouse, dt);
             } else {
                 /* fim de partida: REVANCHE (os mesmos nomes), MENU PRINCIPAL
                    (trocar os nomes) ou SAIR */
@@ -864,6 +876,8 @@ int main(int argc, char **argv) {
                 if (acao == FIM_REVANCHE) {
                     jogo_revanche(&jogo);
                     reiniciar_tela_da_partida();
+                } else if (acao == FIM_VAR) {
+                    jogo_abrir_var(&jogo);
                 } else if (acao == FIM_MENU) {
                     jogo_menu_principal(&jogo);
                 } else if (acao == FIM_SAIR) {
@@ -887,6 +901,7 @@ int main(int argc, char **argv) {
                 /* a tela de fim ja cobriu a mesa: so ela */
                 tela_comecar_desenho();
                 fim_desenhar(&jogo);
+                if (jogo.vendoVar) var_desenhar(&jogo);
                 terminar_desenho();
                 break;
             }

@@ -14,7 +14,7 @@
 #include "raylib.h"
 #include "jogo.h"
 
-typedef enum { FIM_NADA, FIM_REVANCHE, FIM_MENU, FIM_SAIR } AcaoFim;
+typedef enum { FIM_NADA, FIM_REVANCHE, FIM_MENU, FIM_VAR, FIM_SAIR } AcaoFim;
 
 /* Le o mouse e o teclado (ENTER = revanche). Os botoes so acendem
    depois da trava (o clique que acabou a partida nao atravessa). */
@@ -23,9 +23,12 @@ void fim_desenhar(const Jogo *j);
 
 Rectangle fim_area_revanche(void);
 Rectangle fim_area_menu(void);
+Rectangle fim_area_var(void);   /* abre o VAR da partida que acabou */
 Rectangle fim_area_sair(void);
 /* As abas ESTATISTICAS (0) e MURAL DO BAR (1); TAB tambem troca. */
 Rectangle fim_area_aba(int i);
 void fim_mostrar_aba(int i);   /* para a conferencia e as capturas */
+Rectangle fim_area_avatar(int k);   /* os dois avatares do time vencedor (k = 0 e 1), parados */
+Rectangle fim_area_quadro(void);
 
 #endif

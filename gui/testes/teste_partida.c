@@ -878,6 +878,38 @@ static void conferir_clique_preso(Jogo *j, TelaJogo tela, const char *quem) {
     totCliquesPresos++;
 }
 
+/* VAR: abrir na rodada mais recente, voltar ate a primeira e avancar ate a
+   ultima pelo jogo, conferindo que passa por TODAS as rodadas do historico,
+   na ordem (mao, rodada) e atravessando de uma mao para a outra, nos dois
+   sentidos. */
+static int totVarRodadas;
+static void testar_var(Jogo *j) {
+    const tp_listad *h = j->partida->historico;
+    const tp_no *ordem[2048];
+    int n = 0, pos, total, trocasDeMao = 0;
+    for (const tp_no *no = obterPrimeiraRodadaVar(h); no && n < 2048; no = avancarVar(no)) ordem[n++] = no;
+    CONFERE(jogo_abrir_var(j) && j->varAtual == ordem[n - 1], "o VAR nao abriu na rodada mais recente");
+    jogo_var_posicao(j, &pos, &total);
+    CONFERE(pos == n && total == h->tamanho && total == n, "VAR em %d de %d, esperado %d de %d", pos, total, n, n);
+    for (int k = n - 1; k > 0; k--) {
+        CONFERE(jogo_var_voltar(j) && j->varAtual == ordem[k - 1], "VAR voltando: rodada %d errada", k - 1);
+    }
+    CONFERE(jogo_var_voltar(j) == 0 && j->varAtual == ordem[0], "o VAR voltou alem da primeira rodada");
+    for (int k = 1; k < n; k++) {
+        const RegistroRodada *a = &ordem[k - 1]->info, *b = &ordem[k]->info;
+        CONFERE(jogo_var_avancar(j) && j->varAtual == ordem[k], "VAR avancando: rodada %d errada", k);
+        CONFERE(b->numeroMao > a->numeroMao || (b->numeroMao == a->numeroMao && b->numeroRodada == a->numeroRodada + 1),
+                "VAR fora de ordem: mao %d rodada %d depois de mao %d rodada %d", b->numeroMao, b->numeroRodada,
+                a->numeroMao, a->numeroRodada);
+        trocasDeMao += (b->numeroMao != a->numeroMao);
+    }
+    CONFERE(jogo_var_avancar(j) == 0, "o VAR avancou alem da ultima rodada");
+    CONFERE(trocasDeMao > 0, "o VAR nao atravessou nenhuma mao");
+    jogo_fechar_var(j);
+    CONFERE(!j->vendoVar, "o VAR nao fechou");
+    totVarRodadas += 2 * n;
+}
+
 /* SALVAR E RETOMAR entre maos: joga algumas maos, pega o estado no fim da
    mao, comeca outra partida a partir dele e confere placar, numero da mao,
    quem abre e os nomes. Tambem no comeco (o --placar usa o mesmo caminho). */
@@ -1103,6 +1135,8 @@ static void testar_jogo(PartidaGui *p) {
          partida_pontos(p, p->duplaVencedoraPartida) == PONTOS_PARA_VENCER;
     CONFERE(ok, "a primeira partida nao chegou ao fim (tela %d, estado %d)", (int)j.tela, (int)p->estado);
 
+    testar_var(&j);   /* o VAR pela tela de fim: a partida inteira */
+
     /* MENU PRINCIPAL: volta ao menu com os nomes, e o clique que o abriu
        nao joga (era o defeito: o JOGAR do menu fica quase no lugar do botao
        do fim) */
@@ -1122,6 +1156,22 @@ static void testar_jogo(PartidaGui *p) {
     conferir_clique_preso(&j, JOGO_ABERTURA, "o JOGAR");
     soltar(&j);   /* o clique do JOGAR ja foi solto */
     jogo_pular_abertura(&j);
+    {   /* o VAR no meio da partida: a partida para enquanto ele esta aberto */
+        for (int k = 0; k < 4000 && (p->estado != PARTIDA_VEZ_DO_JOGADOR || verificarHistoricoVazio(p->historico)); k++) {
+            jogo_atualizar(&j, 0.05f);
+            if (p->tempoNoEstado >= partida_trava(p)) {
+                if (p->estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(p, 0);
+                else partida_confirmar(p);
+            }
+        }
+        {
+            float t = p->tempoNoEstado;
+            CONFERE(jogo_abrir_var(&j), "o VAR nao abriu na vez de jogar");
+            jogo_atualizar(&j, 1.0f);
+            CONFERE(p->tempoNoEstado == t, "a partida andou com o VAR aberto");
+            jogo_fechar_var(&j);
+        }
+    }
     jogar_pelo_jogo(&j);
     CONFERE(j.tela == JOGO_FIM, "a segunda partida nao chegou ao fim (tela %d)", (int)j.tela);
 
@@ -1210,6 +1260,7 @@ int main(void) {
     printf("  historico conferido        : %d partidas | %d jogadas e eventos de aposta\n", totHistoricos,
            totLancesConferidos);
     printf("  ordem da rodada conferida  : %d vezes\n", totOrdens);
+    printf("  VAR navegado               : %d rodadas (voltando e avancando)\n", totVarRodadas);
     printf("  estatisticas do fim        : %d partidas | %d corridas contadas | %d partidas sem truco\n", totEstatisticas,
            totCorridasVistas, totSemTruco);
     printf("  falhas de funcoes de src/  : %d\n", falhasTotais);

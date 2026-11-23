@@ -20,6 +20,8 @@ static void mudar_tela(Jogo *j, TelaJogo tela) {
     j->tempo = 0.0f;
     j->perguntandoSair = 0;
     j->entradaPresa = 1;   /* o clique que trouxe ate aqui nao vale na tela nova */
+    j->vendoVar = 0;
+    j->varAtual = NULL;
 }
 
 void jogo_soltar_entrada(Jogo *j, int algoApertado) {
@@ -133,7 +135,7 @@ void jogo_atualizar(Jogo *j, float dt) {
         if (j->tempo >= ANIMA_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
         break;
     case JOGO_PARTIDA:
-        if (j->perguntandoSair) break;   /* pausa: o painel do ESC esta aberto */
+        if (j->perguntandoSair || j->vendoVar) break;   /* pausa: o painel do ESC ou o VAR esta aberto */
         partida_atualizar(j->partida, dt);
         /* 12 pontos: a partida para (FIM_PARTIDA, sem recolher) e a tela de
            fim entra por cima da mesa. */
@@ -163,4 +165,41 @@ void jogo_responder_saida(Jogo *j, int sim) {
     if (!j->perguntandoSair) return;
     j->perguntandoSair = 0;
     if (sim) jogo_voltar_ao_menu(j);
+}
+
+/* ------------------------------------------------------------------ VAR */
+
+int jogo_abrir_var(Jogo *j) {
+    const tp_listad *h = j->partida ? j->partida->historico : NULL;
+    if ((j->tela != JOGO_PARTIDA && j->tela != JOGO_FIM) || j->perguntandoSair || !h || verificarHistoricoVazio(h))
+        return 0;
+    j->varAtual = obterUltimaRodadaVar(h);   /* a mais recente: o lance que acabou de acontecer */
+    j->vendoVar = (j->varAtual != NULL);
+    return j->vendoVar;
+}
+
+void jogo_fechar_var(Jogo *j) {
+    j->vendoVar = 0;
+    j->varAtual = NULL;
+}
+
+int jogo_var_avancar(Jogo *j) {
+    const tp_no *prox = j->vendoVar ? avancarVar(j->varAtual) : NULL;
+    if (!prox) return 0;
+    j->varAtual = prox;
+    return 1;
+}
+
+int jogo_var_voltar(Jogo *j) {
+    const tp_no *ant = j->vendoVar ? voltarVar(j->varAtual) : NULL;
+    if (!ant) return 0;
+    j->varAtual = ant;
+    return 1;
+}
+
+void jogo_var_posicao(const Jogo *j, int *posicao, int *total) {
+    int pos = 0;
+    for (const tp_no *no = j->varAtual; no != NULL; no = voltarVar(no)) pos++;
+    *posicao = pos;
+    *total = (j->partida && j->partida->historico) ? j->partida->historico->tamanho : 0;
 }

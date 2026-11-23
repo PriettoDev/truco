@@ -12,6 +12,10 @@
  */
 #include "raylib.h"
 
+/* Gera o fundo provisorio (uma textura de desenho) ANTES de qualquer tela:
+   gerado no meio de um desenho, ele encerraria a textura em que a tela
+   estava sendo desenhada. Chamar depois do recursos_carregar. */
+void bar_iniciar(void);
 void bar_desenhar(float t, float alfa, int comNeon);
 
 #endif
