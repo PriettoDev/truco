@@ -24,6 +24,15 @@ static Rectangle coluna(int time) {
     return time == 0 ? MENU_COLUNA_AZUL : MENU_COLUNA_VERMELHO;
 }
 
+Rectangle menu_area_logo(void) { return MENU_LOGO; }
+Rectangle menu_area_retrato(int campo) {
+    Rectangle r = menu_area_campo(campo);
+    float cx = r.x - MENU_RETRATO_LARG * 0.5f - 4.0f, cy = r.y + r.height * 0.5f, raio = MENU_RETRATO_RAIO + 4.0f;
+    return (Rectangle){ cx - raio, cy - raio, 2 * raio, 2 * raio };
+}
+Rectangle menu_area_pato(void) { return MENU_PATO; }
+Rectangle menu_area_coluna(int time) { return coluna(time); }
+
 Rectangle menu_area_campo(int campo) {
     Rectangle c = coluna(campo >= CAMPO_TIME_VERMELHO ? 1 : 0);
     int linha = campo % 3;   /* nome do time, jogador 1, jogador 2 */

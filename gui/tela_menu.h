@@ -20,5 +20,11 @@ void menu_desenhar(const Jogo *j);
 Rectangle menu_area_campo(int campo);
 Rectangle menu_area_jogar(void);
 Rectangle menu_area_sair(void);
+/* Para o gabarito: onde ficam o logo, o pato e as colunas (o retrato de
+   cada jogador fica a esquerda do campo dele, menu_area_retrato). */
+Rectangle menu_area_logo(void);
+Rectangle menu_area_pato(void);
+Rectangle menu_area_coluna(int time);
+Rectangle menu_area_retrato(int campo);
 
 #endif

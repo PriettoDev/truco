@@ -203,12 +203,28 @@ static void trilha(int pontos, Rectangle r, int daDireita, Color cor) {
 
 /* Uma metade: o nome atravessando em cima; embaixo a arte na ponta de
    fora, os pontos grandes e a trilha. */
+/* A metade de cada time dentro do placar. */
+static Rectangle metade_rect(int dupla) {
+    Rectangle in = por_dentro(HUD_PLACAR);
+    float metade = (in.width - PLACAR_MEIO) * 0.5f;
+    return (Rectangle){ dupla == 0 ? in.x : in.x + metade + PLACAR_MEIO, in.y, metade, in.height };
+}
+
+static Rectangle arte_rect(int dupla, Rectangle h) {
+    float s = h.height - 50.0f;
+    return (Rectangle){ dupla == 1 ? h.x + h.width - s - 6.0f : h.x + 6.0f, h.y + 46.0f, s, s };
+}
+
+Rectangle hud_area_arte_do_time(int dupla) {
+    return arte_rect(dupla, metade_rect(dupla));
+}
+
 static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
     int direita = (dupla == 1);   /* o vermelho e espelhado: arte na ponta direita */
     Color cor = cor_cheia(dupla);
     Color escura = ColorBrightness(cor, -0.55f), media = ColorBrightness(cor, -0.3f);
     float s = h.height - 50.0f;
-    Rectangle arte = { direita ? h.x + h.width - s - 6.0f : h.x + 6.0f, h.y + 46.0f, s, s };
+    Rectangle arte = arte_rect(dupla, h);
     Rectangle col = { direita ? h.x + 10.0f : h.x + s + 18.0f, h.y + 44.0f, h.width - s - 30.0f, h.height - 44.0f };
     if (direita) DrawRectangleGradientH((int)h.x, (int)h.y, (int)h.width, (int)h.height, escura, media);
     else DrawRectangleGradientH((int)h.x, (int)h.y, (int)h.width, (int)h.height, media, escura);

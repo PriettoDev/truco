@@ -102,4 +102,8 @@ int hud_mouse_sobre_botao(void);
 
 void hud_desenhar(const HudDados *dados);
 
+/* Para o gabarito: onde fica a arte de cada time (ui/time_azul.png e
+   ui/time_vermelho.png) no placar. */
+Rectangle hud_area_arte_do_time(int dupla);
+
 #endif

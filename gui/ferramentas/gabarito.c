@@ -13,6 +13,9 @@
  *  mesa_assentoN.png          a mesa vista do assento N, sem nada em cima
  *  mesa_assentoN_cartas.png   a mesma com leques, monte, vira, jogadas e objetos
  *  objeto_*.png               cada objeto sozinho, 1024 px de altura, a 29 graus
+ *  telas/tela_*.png           cada tela do jogo, limpa, so com os provisorios
+ *  telas/molde_*.png          a mesma tela apagada, com a area e o tamanho de
+ *                             cada imagem em cores e a legenda
  */
 #include <math.h>
 #include <stdio.h>
@@ -25,6 +28,16 @@
 #include "objetos_mesa.h"
 #include "recursos.h"
 #include "hud.h"
+#include "ui.h"
+#include "jogo.h"
+#include "tela_menu.h"
+#include "tela_abertura.h"
+#include "tela_fim.h"
+#include "tela_var.h"
+#include "telas_partida.h"
+#include "bar.h"
+#include "crachas.h"
+#include "rodada.h"
 
 #define PASTA "../assets/gabarito/"
 #define BORDA_RAIO 1.06f   /* o mesmo de fundo_mesa.c: o disco ocupa o quadrado */
@@ -337,6 +350,254 @@ static void gerar_objetos(void) {
     }
 }
 
+/* ------------------------------------------------------ moldes das telas */
+
+static PartidaGui partidaTelas;
+static Jogo jogoTelas;
+static const char *NOMES_TELAS[4] = { "Maximiliano Jr", "Bernadete Lima", "Cristóvão Paes", "Washington Sol" };
+
+/* Cada imagem de uma tela: a area em que aparece, a cor do molde e o que
+   escrever (arquivo, tamanho do arquivo e tamanho na tela). */
+typedef struct {
+    Rectangle area;
+    Color cor;
+    const char *arquivo;
+    const char *detalhe;
+} AreaDeImagem;
+
+#define MAX_AREAS 16
+static AreaDeImagem areas[MAX_AREAS];
+static int qtdAreas;
+static const Color CORES[8] = {
+    { 240, 80, 80, 255 }, { 80, 200, 110, 255 }, { 70, 140, 240, 255 }, { 245, 190, 40, 255 },
+    { 200, 90, 220, 255 }, { 60, 210, 210, 255 }, { 250, 140, 60, 255 }, { 220, 220, 220, 255 },
+};
+
+static void area(Rectangle r, int cor, const char *arquivo, const char *detalhe) {
+    if (qtdAreas < MAX_AREAS) areas[qtdAreas++] = (AreaDeImagem){ r, CORES[cor % 8], arquivo, detalhe };
+}
+
+/* A tela limpa (como no jogo, so com os provisorios) e o molde: a mesma
+   apagada, com cada area de imagem e a legenda. */
+static void salvar_tela(void (*desenhar)(void), const char *nome) {
+    RenderTexture2D limpa = LoadRenderTexture(1920, 1080), molde = LoadRenderTexture(1920, 1080);
+    char arquivo[96];
+    qtdAreas = 0;
+    BeginTextureMode(limpa);
+    ClearBackground(BLACK);
+    desenhar();
+    EndTextureMode();
+    snprintf(arquivo, sizeof arquivo, "telas/tela_%s.png", nome);
+    salvar(limpa, arquivo, 1920, 1080, 0);
+
+    BeginTextureMode(molde);
+    ClearBackground(BLACK);
+    DrawTexturePro(limpa.texture, (Rectangle){ 0, 0, 1920, -1080 }, (Rectangle){ 0, 0, 1920, 1080 }, (Vector2){ 0, 0 }, 0,
+                   Fade(WHITE, 0.35f));
+    for (int i = 0; i < qtdAreas; i++) {
+        AreaDeImagem *a = &areas[i];
+        Rectangle r = a->area;
+        DrawRectangleRec(r, Fade(a->cor, 0.18f));
+        DrawRectangleLinesEx(r, 4.0f, a->cor);
+        DrawRectangle((int)r.x + 4, (int)r.y + 4, 40, 34, a->cor);
+        texto_centrado(TextFormat("%d", i + 1), (Vector2){ r.x + 24, r.y + 21 }, 28, BLACK);
+    }
+    /* legenda no canto de baixo a direita: numero, arquivo e tamanhos */
+    {
+        float h = 18.0f + qtdAreas * 62.0f, y = 1080.0f - h - 16.0f;
+        Rectangle leg = { 1920.0f - 900.0f - 16.0f, y, 900.0f, h };
+        DrawRectangleRec(leg, Fade(BLACK, 0.85f));
+        DrawRectangleLinesEx(leg, 2.0f, WHITE);
+        for (int i = 0; i < qtdAreas; i++) {
+            float yy = y + 12.0f + i * 62.0f;
+            DrawRectangle((int)leg.x + 12, (int)yy + 4, 40, 34, areas[i].cor);
+            texto_centrado(TextFormat("%d", i + 1), (Vector2){ leg.x + 32, yy + 21 }, 26, BLACK);
+            texto(areas[i].arquivo, (Vector2){ leg.x + 64, yy }, 28, WHITE);
+            texto(areas[i].detalhe, (Vector2){ leg.x + 64, yy + 30 }, 22, (Color){ 200, 200, 200, 255 });
+        }
+    }
+    EndTextureMode();
+    snprintf(arquivo, sizeof arquivo, "telas/molde_%s.png", nome);
+    salvar(molde, arquivo, 1920, 1080, 0);
+    UnloadRenderTexture(limpa);
+    UnloadRenderTexture(molde);
+}
+
+static const Rectangle TELA_INTEIRA = { 0, 0, 1920, 1080 };
+
+static void tela_menu(void) {
+    menu_desenhar(&jogoTelas);
+    area(TELA_INTEIRA, 7, "menu/fundo.png", "2112 x 1188, opaco; a tela inteira mais 10% de folga (anda devagar)");
+    area(menu_area_logo(), 3, "ui/logo.png", "1200 x 400, transparente; aparece com 750 x 250");
+    area(menu_area_pato(), 6, "ui/pato.png", "512 x 512, transparente; aparece com 210 x 210");
+    area(menu_area_coluna(0), 1, "ui/quadro.png", "384 x 384 em 9 fatias de 64; colunas, campos e botoes");
+    area(menu_area_coluna(1), 1, "ui/quadro.png", "(o mesmo quadro)");
+    area(menu_area_retrato(CAMPO_ASSENTO_0), 0, "retratos/p1.png ... p4.png", "256 x 256, transparente; aparece com 88 x 88");
+    area(menu_area_retrato(CAMPO_ASSENTO_2), 0, "retratos/p3.png", "(o retrato fixo do assento)");
+    area(menu_area_retrato(CAMPO_ASSENTO_1), 0, "retratos/p2.png", "(o retrato fixo do assento)");
+    area(menu_area_retrato(CAMPO_ASSENTO_3), 0, "retratos/p4.png", "(o retrato fixo do assento)");
+}
+
+static void tela_abertura(void) {
+    Vector2 vs = abertura_centro_vs();
+    jogoTelas.tela = JOGO_ABERTURA;
+    jogoTelas.tempo = 2.6f;
+    abertura_desenhar(&jogoTelas);
+    area(TELA_INTEIRA, 7, "abertura/fundo.png e frente.png", "2112 x 1188 (fundo opaco, frente transparente), com paralaxe");
+    area((Rectangle){ vs.x - 320, vs.y - 240, 640, 480 }, 3, "abertura/vs.png", "640 x 480, transparente; cai e bate no centro");
+    for (int s = 0; s < 4; s++)
+        area(abertura_area_avatar(s), s == 0 ? 2 : (s == 1 ? 0 : (s == 2 ? 5 : 6)),
+             TextFormat("abertura/avatar_p%d.png", s + 1), "512 x 768, transparente; aparece com 300 x 450, pes em y 790");
+    area((Rectangle){ 140, 920, 660, 104 }, 1, "ui/quadro.png", "a placa com o nome de cada time");
+}
+
+static void dados_do_hud(HudDados *d) {
+    *d = (HudDados){ 0 };
+    for (int t = 0; t < 2; t++) d->times[t] = t == 0 ? "Os Invencíveis" : "Patos do Brejo";
+    for (int s = 0; s < 4; s++) d->jogadores[s] = NOMES_TELAS[s];
+    d->daVez = 0;
+    d->tempo = 1.0f;
+    d->pontos[0] = 7;
+    d->pontos[1] = 5;
+    d->valorMao = 3;
+    d->resultados[0] = 0;
+    d->resultados[1] = INDEFINIDO;
+    d->resultados[2] = INDEFINIDO;
+    d->vira = (Carta){ PAUS, TRES };
+    d->bolinhasAlfa = 1.0f;
+    d->qtdOrdem = 4;
+    for (int k = 0; k < 4; k++) d->ordem[k] = k;
+    d->destaque = 0;
+    d->pedirAtivo = 1;
+    snprintf(d->rotuloPedir, sizeof d->rotuloPedir, "PEDIR SEIS");
+}
+
+static void mesa_de_exemplo(void) {
+    CartaJogadaTela jogadas[2];
+    const Carta naMesa[2] = { { OUROS, SETE }, { COPAS, REI } };
+    MesaTela m = { 0 };
+    for (int s = 0; s < 2; s++) {
+        jogadas[s].carta = naMesa[s];
+        jogadas[s].assento = s + 2;
+        jogadas[s].pouso = cartas_mesa_pouso_padrao(naMesa[s], s + 2);
+        jogadas[s].realce = (RealceCarta)0;
+        jogadas[s].desdePouso = -1.0f;
+    }
+    fundo_mesa_desenhar(0.0f);
+    objetos_mesa_desenhar_sombras(0.0f);
+    for (int s = 0; s < 4; s++) m.qtdCartas[s] = 3;
+    m.vira = (Carta){ PAUS, TRES };
+    m.temVira = 1;
+    m.qtdMonte = MONTE_CAMADAS;
+    m.semente = 1;
+    m.jogadas = jogadas;
+    m.qtdJogadas = 2;
+    m.viraEscala = 1.0f;
+    m.viraBrilho = 0.6f;
+    m.viraEstouro = -1.0f;
+    cartas_mesa_desenhar(&m, 0.0f);
+    objetos_mesa_desenhar(0.0f);
+    crachas_desenhar(0.0f, NOMES_TELAS);
+}
+
+static void tela_partida(void) {
+    HudDados d;
+    dados_do_hud(&d);
+    mesa_de_exemplo();
+    hud_desenhar(&d);
+    area(HUD_ORDEM, 1, "ui/quadro.png + retratos/pN.png", "ordem da rodada: retratos de 76 x 76");
+    area(HUD_PLACAR, 1, "ui/quadro.png", "o placar em faixa (as metades na cor do time sao do jogo)");
+    area(hud_area_arte_do_time(0), 2, "ui/time_azul.png", "256 x 256, transparente; aparece com 84 x 84");
+    area(hud_area_arte_do_time(1), 0, "ui/time_vermelho.png", "256 x 256, transparente; aparece com 84 x 84");
+    area(HUD_CARTAS_FORTES, 1, "ui/quadro.png", "guia das cartas mais fortes (faces das cartas: do jogo)");
+    area((Rectangle){ 0, 230, 1920, 850 }, 7, "fundo/tampo_mesa.png, fundo/ambiente.png", "ver tampo_molde.png e mesa_assentoN.png");
+    area(HUD_BOTAO_TRUCO, 6, "ui/quadro.png", "botoes: a moldura do quadro, a placa colorida e do jogo");
+}
+
+static void tela_anuncio(void) {
+    HudDados d;
+    dados_do_hud(&d);
+    mesa_de_exemplo();
+    hud_desenhar(&d);
+    telas_anuncio_pedido(3, NOMES_TELAS[3], 12, "DOZE", 1.15f);
+    area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; aqui no doze (1,36 vez)");
+    area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 1, 1,18 e 1,36 vez");
+    area((Rectangle){ 0, 814, 1920, 206 }, 0, "faixa de quem pediu (do jogo)", "retrato pN, nome em fonte de titulo na cor do time, PEDIU");
+}
+
+static void jogar_ate_o_fim(void) {
+    jogo_iniciar(&jogoTelas, &partidaTelas);
+    for (int t = 0; t < 2; t++)
+        snprintf(jogoTelas.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s",
+                 t == 0 ? "Os Invencíveis" : "Patos do Brejo");
+    snprintf(jogoTelas.campo[CAMPO_ASSENTO_0], NOME_TAMANHO, "%s", NOMES_TELAS[0]);
+    snprintf(jogoTelas.campo[CAMPO_ASSENTO_1], NOME_TAMANHO, "%s", NOMES_TELAS[1]);
+    snprintf(jogoTelas.campo[CAMPO_ASSENTO_2], NOME_TAMANHO, "%s", NOMES_TELAS[2]);
+    snprintf(jogoTelas.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "%s", NOMES_TELAS[3]);
+    jogo_jogar(&jogoTelas);
+    jogo_soltar_entrada(&jogoTelas, 0);
+    jogo_pular_abertura(&jogoTelas);
+    for (int passo = 0; passo < 400000 && partidaTelas.estado != PARTIDA_FIM_PARTIDA; passo++) {
+        partida_atualizar(&partidaTelas, 0.05f);
+        if (partidaTelas.tempoNoEstado < partida_trava(&partidaTelas)) continue;
+        if (partidaTelas.estado == PARTIDA_VEZ_DO_JOGADOR) {
+            if (partida_pode_pedir(&partidaTelas, NULL) && passo % 3 == 0) partida_pedir_truco(&partidaTelas);
+            else partida_jogar_carta(&partidaTelas, 0);
+        } else if (partidaTelas.estado == PARTIDA_RESPOSTA) {
+            if (passo % 2 || !partida_responder(&partidaTelas, RESPOSTA_CORRER)) partida_responder(&partidaTelas, RESPOSTA_ACEITAR);
+        } else {
+            partida_confirmar(&partidaTelas);
+        }
+    }
+    jogoTelas.tela = JOGO_FIM;
+    jogoTelas.tempo = 5.0f;
+    partidaTelas.tempoNoEstado = 5.0f;
+}
+
+static void tela_fim(void) {
+    fim_desenhar(&jogoTelas);
+    area(TELA_INTEIRA, 7, "menu/fundo.png", "o mesmo bar do menu, atras do fim");
+    area(fim_area_avatar(0), 2, "abertura/avatar_pN.png", "os dois do time vencedor; aparecem com 130 x 195");
+    area(fim_area_avatar(1), 2, "abertura/avatar_pN.png", "(o parceiro)");
+    area(fim_area_quadro(), 1, "ui/quadro.png", "o quadro das estatisticas e do mural");
+}
+
+static void tela_var(void) {
+    jogo_abrir_var(&jogoTelas);
+    while (jogoTelas.varAtual->info.qtdEventos < 2 && jogo_var_voltar(&jogoTelas)) { }
+    var_desenhar(&jogoTelas);
+    jogo_fechar_var(&jogoTelas);
+    area(TELA_INTEIRA, 7, "menu/fundo.png", "o bar, escurecido, atras do VAR");
+    area(var_area_quadro(), 1, "ui/quadro.png", "o quadro do VAR (cartas e retratos: do jogo e retratos/pN.png)");
+}
+
+static void gerar_telas(void) {
+    char times[2][NOME_TAMANHO] = { "Os Invencíveis", "Patos do Brejo" }, jogadores[4][NOME_TAMANHO];
+    for (int s = 0; s < 4; s++) snprintf(jogadores[s], NOME_TAMANHO, "%s", NOMES_TELAS[s]);
+    partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
+    MakeDirectory(em_pasta("telas"));
+    jogar_ate_o_fim();   /* a partida da tela de fim e do VAR (com truco) */
+    {
+        Jogo menu;
+        jogo_iniciar(&menu, &partidaTelas);
+        menu.tempo = 3.3f;
+        Jogo copia = jogoTelas;
+        jogoTelas = menu;
+        salvar_tela(tela_menu, "menu");
+        jogoTelas = copia;
+    }
+    {
+        Jogo copia = jogoTelas;
+        salvar_tela(tela_abertura, "abertura");
+        jogoTelas = copia;
+    }
+    salvar_tela(tela_partida, "partida");
+    salvar_tela(tela_anuncio, "anuncio_doze");
+    salvar_tela(tela_fim, "fim");
+    salvar_tela(tela_var, "var");
+    partida_encerrar(&partidaTelas);
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -349,6 +610,8 @@ int main(void) {
     gerar_ambiente_molde();
     gerar_mesas();
     gerar_objetos();
+    bar_iniciar();   /* antes de qualquer tela (gera uma textura de desenho) */
+    gerar_telas();
     fundo_mesa_encerrar();
     cartas_mesa_encerrar();
     recursos_descarregar();

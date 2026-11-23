@@ -72,3 +72,51 @@ de imagens; a largura de cada arquivo é a proporção certa:
 | `objeto_petisqueira.png` | 1463 x 1024 | Tigela de barro com amendoim (14 x 5 cm) |
 | `objeto_garrafa.png` | 278 x 1024 | Garrafa de 600 ml, rótulo liso (7,5 x 29 cm) |
 | `objeto_limao.png` | 1782 x 1024 | Pratinho branco com 4 gomos de limão (12 x 2 cm) |
+
+## telas/ (1920 x 1080): uma tela de cada, limpa e em molde
+`make -C gui gabarito` desenha cada tela do jogo como ela está hoje (só com
+os provisórios em código, nomes de 14 letras) e, ao lado, o MOLDE: a mesma
+tela apagada, com a área de cada imagem num retângulo colorido e numerado
+e a legenda (arquivo, tamanho do arquivo, fundo e tamanho na tela).
+
+| Tela | Limpa | Molde |
+|---|---|---|
+| Menu | `telas/tela_menu.png` | `telas/molde_menu.png` |
+| Abertura (VERSUS) | `telas/tela_abertura.png` | `telas/molde_abertura.png` |
+| Partida (linha do topo, mesa, crachás) | `telas/tela_partida.png` | `telas/molde_partida.png` |
+| Anúncio do truco (o doze, o maior) | `telas/tela_anuncio_doze.png` | `telas/molde_anuncio_doze.png` |
+| Fim de partida | `telas/tela_fim.png` | `telas/molde_fim.png` |
+| VAR | `telas/tela_var.png` | `telas/molde_var.png` |
+
+## LISTA FINAL de imagens e sons
+Todas opcionais: sem o arquivo, o jogo desenha o provisório em código no
+mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
+
+| Arquivo | Tamanho | Fundo | Onde aparece |
+|---|---|---|---|
+| `fundo/tampo_mesa.png` | 2048 x 2048 | transparente fora do disco | o tampo da mesa, visto de cima, girando com a câmera (`tampo_molde.png`) |
+| `fundo/ambiente.png` | 1920 x 1080 | opaco | em volta da mesa, parado (`ambiente_molde.png`) |
+| `objetos/copo.png`, `petisqueira.png`, `garrafa.png`, `prato_limao.png` | 622, 1463, 278 e 1782 x 1024 | transparente | os objetos da mesa (opcionais: a versão final é o sólido em código) |
+| `retratos/p1.png` … `p4.png` | 256 x 256 | transparente | rosto de cada assento: menu, ordem da rodada, crachás, troca, anúncio, decisão, abertura, VAR |
+| `abertura/avatar_p1.png` … `avatar_p4.png` | 512 x 768 | transparente | corpo de cada assento: abertura (300 x 450) e fim (130 x 195) |
+| `abertura/fundo.png` | 2112 x 1188 | opaco | fundo da tela de VERSUS, com paralaxe |
+| `abertura/frente.png` | 2112 x 1188 | transparente | frente da tela de VERSUS, com paralaxe |
+| `abertura/vs.png` | 640 x 480 | transparente | o VS que cai no centro da abertura |
+| `menu/fundo.png` | 2112 x 1188 | opaco | o bar atrás do menu, do fim e do VAR |
+| `ui/logo.png` | 1200 x 400 | transparente | título do menu (750 x 250) |
+| `ui/pato.png` | 512 x 512 | transparente | mascote do menu (210 x 210) |
+| `ui/quadro.png` | 384 x 384 (9 fatias de 64) | opaco | moldura de todos os painéis, botões e campos |
+| `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
+| `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (1; 1,18; 1,36 vez) |
+| `ui/grito_fundo.png` | 1400 x 900 | transparente | o estouro atrás da palavra do pedido |
+| `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | o verso das cartas |
+| `ui/fonte_titulo.ttf`, `fonte_texto.ttf`, `fonte_naipes.ttf` | — | — | as três fontes |
+
+| Som (WAV ou OGG em `sons/`) | Quando toca |
+|---|---|
+| `carta_desliza` | uma carta começa a andar (distribuir, jogar, voltar ao monte) |
+| `carta_pousa` | a carta jogada pousa |
+| `embaralhar` | o embaralhar do fim da mão |
+| `truco`, `seis`, `doze` | o anúncio de cada nível do pedido |
+| `clique` | qualquer botão |
+| `vitoria` | a tela de fim de partida |

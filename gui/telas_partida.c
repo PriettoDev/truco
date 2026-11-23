@@ -194,6 +194,12 @@ static float bate(float u) {
 
 #define PEDIDO_CENTRO ((Vector2){ 960.0f, 380.0f })
 
+Rectangle telas_area_grito(int valor, int fundo) {
+    NivelPedido n = nivel_do_pedido(valor);
+    float w = fundo ? 1400.0f * n.escala : 1000.0f * n.escala, h = fundo ? 900.0f * n.escala : 360.0f * n.escala;
+    return (Rectangle){ PEDIDO_CENTRO.x - w * 0.5f, PEDIDO_CENTRO.y - h * 0.5f, w, h };
+}
+
 static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
     if (recurso_existe(REC_GRITO_FUNDO)) {
         float w = 1400.0f * raio / 420.0f, h = 900.0f * raio / 420.0f;

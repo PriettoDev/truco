@@ -45,6 +45,7 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
    segundos de anuncio (a palavra entra crescendo). */
 void telas_anuncio_pedido(int assento, const char *nomePediu, int valor, const char *nomeValor, float tempo);
 /* O tremor da tela inteira no anuncio (cresce com o nivel do pedido). */
+Rectangle telas_area_grito(int valor, int fundo);   /* palavra (fundo 0) ou estouro (fundo 1), parados */
 Vector2 telas_tremor_do_pedido(int valor, float tempo);
 
 /* Passa o computador para quem responde: "<quem pediu> pediu TRUCO!" e
