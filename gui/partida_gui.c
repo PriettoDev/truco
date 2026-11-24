@@ -71,6 +71,7 @@
 #include <stdio.h>
 
 #include "partida_gui.h"
+#include "caderneta_gui.h"   /* a caderneta do bar (src/caderneta.h) */
 #include "inventario.h"   /* o ritmo do recolhimento depende de quantas cartas voltam */
 
 /* Assento 0 a 3. Os pares (0 e 2) sao a dupla interna 0. */
@@ -210,6 +211,10 @@ static void preparar_mesa(PartidaGui *p) {
            precisao limita a copia: o gcc do MinGW nao ve que NOMES[i] cabe
            e avisaria de truncamento */
         snprintf(nome, sizeof(nome), "%.*s", (int)sizeof(nome) - 1, NOMES[i]);
+        /* main.c 153-163 (progresso-salvo): cada nome na caderneta, antes
+           de criar o jogador; o novo entra zerado, o antigo fica como esta.
+           Sem caderneta (teste, conferencias), nao faz nada. */
+        cadgui_registrar_nome(nome);
         p->mesa.jogadores[i] = jogador_criar(nome, i % 2 + 1, i);
         if (!inserirMesa(&p->mesa.ordem, &p->mesa.jogadores[i])) falhou(p, "inserirMesa");
     }
@@ -411,12 +416,22 @@ static void encerrar_mao(PartidaGui *p) {
     p->duplaVencedoraMao = p->mao.dupla_vencedora;
     p->pontosDaMao = p->mao.pontos_ganhos;
     somarPontos(&p->mesa, &p->mao);
+    /* main.c 534-537 (progresso-salvo): a mao vai para a caderneta logo
+       depois de somar os pontos e ANTES do numero da mao passar, porque os
+       eventos sao lidos do historico pelo numero desta mao. */
+    cadgui_registrar_mao(&p->mesa, p->historico, &p->mao);
+    /* main.c 596-610: a partida acabou (alguem chegou a 12): uma partida
+       jogada para cada um. Aqui, e nao no clique do fim da mao, para valer
+       mesmo se a janela fechar na tela do fim. */
+    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER)
+        cadgui_registrar_partida(&p->mesa);
     p->mesa.numeroDaRodada++;
     mudar_estado(p, PARTIDA_FIM_MAO);
-    /* >>> SALVAMENTO A PROVA DE FALHA: e AQUI que o modulo do grupo entra.
-       A mao acabou e o placar ja foi somado: partida_estado_salvavel(p, &e)
-       devolve tudo o que e preciso para recomecar (nomes, placar, proxima
-       mao e quem abre); gravar e com o modulo deles. Nada e gravado ainda. */
+    /* >>> SALVAMENTO A PROVA DE FALHA (da partida): e AQUI que o modulo do
+       grupo entra. A mao acabou, o placar ja foi somado e a caderneta ja
+       gravou: partida_estado_salvavel(p, &e) devolve tudo o que e preciso
+       para recomecar (nomes, placar, proxima mao e quem abre); gravar e com
+       o modulo deles. A partida em si ainda nao e gravada. */
 }
 
 /* ----------------------------------------------------------------- truco */

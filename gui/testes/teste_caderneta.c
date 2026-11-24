@@ -1,0 +1,231 @@
+/*
+ * teste_caderneta.c - a caderneta do bar (src/caderneta.h) na interface,
+ * pelo caderneta_gui.c e pela partida_gui.c, sem janela.
+ *
+ * Usa um arquivo SO DO TESTE (o caminho vem na linha de comando; o Makefile
+ * passa output/teste_caderneta.txt), apagado no comeco e no fim: nunca a
+ * caderneta.txt de quem joga. Confere:
+ *  - sem caderneta (como no teste de 200 partidas e nas conferencias), nada
+ *    e consultado nem gravado;
+ *  - nome novo entra zerado e ja vai para o arquivo; nome repetido continua
+ *    como estava; nome que o arquivo nao aceita (com |) e recusado sem
+ *    estragar a mao dos outros;
+ *  - uma partida inteira (com truco aceito e corrido) soma, para cada um, as
+ *    maos ganhas pela dupla, os pedidos e as corridas que ele fez (contados
+ *    aqui, por fora, a cada mao) e uma partida jogada;
+ *  - gravar e reler: fechar e abrir o arquivo devolve os mesmos numeros;
+ *  - a segunda partida (revanche, na mesma caderneta) soma por cima;
+ *  - o mural tem todos os fregueses, em ordem crescente de maos ganhas e,
+ *    no empate, alfabetica;
+ *  - arquivo estragado: nao abre, nada e gravado e ele fica intacto.
+ *
+ * Rodar: make -C gui teste (sai com codigo 1 se algo falhar).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "partida_gui.h"
+#include "caderneta_gui.h"
+
+static int erros = 0, conferidos = 0;
+#define CONFERE(cond, ...) do { conferidos++; if (!(cond)) { erros++; if (erros <= 20) { printf("ERRO: "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
+
+static const char *JOGADORES[NUM_JOGADORES] = { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" };
+
+/* O que cada jogador deve ter somado, contado por fora a cada mao. */
+typedef struct {
+    unsigned long long partidas, maos, trucos, correu;
+} Contas;
+static Contas esperado[NUM_JOGADORES];
+
+static void definir_nomes(void) {
+    char times[2][NOME_TAMANHO] = { "Time Azul", "Time Vermelho" }, jogadores[NUM_JOGADORES][NOME_TAMANHO];
+    for (int s = 0; s < NUM_JOGADORES; s++) snprintf(jogadores[s], NOME_TAMANHO, "%s", JOGADORES[s]);
+    partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
+}
+
+/* Joga uma partida inteira direto na partida_gui (ja iniciada): pede truco
+   de vez em quando e responde alternando aceitar, correr e aumentar.
+   Conta, a cada evento e a cada fim de mao, o que a caderneta deve somar. */
+static void jogar_partida(PartidaGui *p) {
+    unsigned visto = p->contadorEventos;
+    int estadoAntes = p->estado, resposta = 0;
+    for (int passo = 0; passo < 400000 && p->estado != PARTIDA_FIM_PARTIDA; passo++) {
+        partida_atualizar(p, 0.05f);
+        if (p->contadorEventos != visto) {
+            visto = p->contadorEventos;
+            /* PEDIU e AUMENTOU sao pedidos (truco, seis, doze) de quem fez */
+            if (p->ultimoEvento.tipo == EVENTO_PEDIU || p->ultimoEvento.tipo == EVENTO_AUMENTOU)
+                esperado[p->ultimoEvento.assento].trucos++;
+            if (p->ultimoEvento.tipo == EVENTO_CORREU) esperado[p->ultimoEvento.assento].correu++;
+        }
+        if ((int)p->estado != estadoAntes) {
+            estadoAntes = p->estado;
+            /* a mao acabou: os dois da dupla vencedora ganham uma mao */
+            if (p->estado == PARTIDA_FIM_MAO && (p->duplaVencedoraMao == 0 || p->duplaVencedoraMao == 1)) {
+                esperado[p->duplaVencedoraMao].maos++;
+                esperado[p->duplaVencedoraMao + 2].maos++;
+            }
+        }
+        if (p->tempoNoEstado < partida_trava(p)) continue;
+        if (p->estado == PARTIDA_VEZ_DO_JOGADOR) {
+            if (rand() % 6 == 0 && partida_pode_pedir(p, NULL) && partida_pedir_truco(p)) continue;
+            partida_jogar_carta(p, 0);
+        } else if (p->estado == PARTIDA_RESPOSTA) {
+            RespostaTruco r = (RespostaTruco)(resposta++ % 3);
+            if (r == RESPOSTA_AUMENTAR && !partida_pode_pedir(p, NULL)) r = RESPOSTA_ACEITAR;
+            partida_responder(p, r);
+        } else {
+            partida_confirmar(p);
+        }
+    }
+    CONFERE(p->estado == PARTIDA_FIM_PARTIDA, "a partida nao chegou ao fim");
+    for (int s = 0; s < NUM_JOGADORES; s++) esperado[s].partidas++;
+}
+
+static void conferir_contas(const char *quando) {
+    for (int s = 0; s < NUM_JOGADORES; s++) {
+        FreguesAVL f;
+        int achou = cadgui_consultar(JOGADORES[s], &f);
+        CONFERE(achou == 1, "%s: %s nao esta na caderneta", quando, JOGADORES[s]);
+        if (achou != 1) continue;
+        CONFERE(f.partidas_jogadas == esperado[s].partidas && f.maos_ganhas == esperado[s].maos &&
+                    f.trucos_pedidos == esperado[s].trucos && f.vezes_correu == esperado[s].correu,
+                "%s: %s tem %llu partidas, %llu maos, %llu pedidos, %llu corridas; esperado %llu, %llu, %llu, %llu",
+                quando, JOGADORES[s], f.partidas_jogadas, f.maos_ganhas, f.trucos_pedidos, f.vezes_correu,
+                esperado[s].partidas, esperado[s].maos, esperado[s].trucos, esperado[s].correu);
+    }
+}
+
+static int existe(const char *arquivo) {
+    FILE *f = fopen(arquivo, "r");
+    if (f) fclose(f);
+    return f != NULL;
+}
+
+static void conferir_mural(int quantos) {
+    static FreguesAVL m[64];
+    int n = cadgui_mural(m, 64);
+    CONFERE(n == quantos, "mural com %d fregueses, esperado %d", n, quantos);
+    for (int i = 1; i < n; i++) {
+        int ordem = m[i - 1].maos_ganhas < m[i].maos_ganhas ||
+                    (m[i - 1].maos_ganhas == m[i].maos_ganhas && strcmp(m[i - 1].nome, m[i].nome) < 0);
+        CONFERE(ordem, "mural fora de ordem: %s (%llu) antes de %s (%llu)", m[i - 1].nome, m[i - 1].maos_ganhas,
+                m[i].nome, m[i].maos_ganhas);
+    }
+    for (int s = 0; s < NUM_JOGADORES; s++) {
+        int achou = 0;
+        for (int i = 0; i < n; i++) achou |= strcmp(m[i].nome, JOGADORES[s]) == 0;
+        CONFERE(achou, "mural sem %s", JOGADORES[s]);
+    }
+}
+
+int main(int argc, char **argv) {
+    static PartidaGui partida;
+    const char *arquivo = argc > 1 ? argv[1] : "teste_caderneta.txt";
+    char estragado[300], lido[256];
+    FreguesAVL f;
+    int maosPrimeira[NUM_JOGADORES];
+    srand(4242);
+    /* o arquivo de quem joga se chama caderneta.txt: o teste nunca usa esse */
+    CONFERE(strstr(arquivo, "teste") != NULL, "o arquivo do teste precisa ser so do teste: %s", arquivo);
+    remove(arquivo);
+
+    /* SEM CADERNETA: nada e consultado nem gravado */
+    CONFERE(cadgui_estado() == CADGUI_FECHADA, "a caderneta comeca fechada");
+    CONFERE(cadgui_consultar("Kiko", NULL) == -1 && cadgui_registrar_nome("Kiko") == -1, "sem caderneta, nada muda");
+
+    /* ARQUIVO QUE NAO EXISTE: caderneta vazia (main.c 569) */
+    CONFERE(cadgui_abrir(arquivo) == 1 && cadgui_estado() == CADGUI_ABERTA, "abrir %s (ainda nao existe)", arquivo);
+    CONFERE(cadgui_mural(&f, 1) == 0, "caderneta nova vazia");
+
+    /* NOME NOVO: entra zerado e ja grava */
+    CONFERE(cadgui_consultar("Seu Bigode", NULL) == 0, "Seu Bigode ainda e novo");
+    CONFERE(cadgui_registrar_nome("Seu Bigode") == 1, "Seu Bigode entra");
+    CONFERE(cadgui_consultar("Seu Bigode", &f) == 1 && f.partidas_jogadas == 0 && f.maos_ganhas == 0 &&
+                f.trucos_pedidos == 0 && f.vezes_correu == 0, "Seu Bigode entra zerado");
+    CONFERE(existe(arquivo), "o nome novo ja foi gravado no arquivo");
+    /* NOME REPETIDO: continua como estava */
+    CONFERE(cadgui_registrar_nome("Seu Bigode") == 0, "Seu Bigode repetido nao entra de novo");
+    /* dois fregueses que nao jogam: o empate do mural e alfabetico */
+    CONFERE(cadgui_registrar_nome("Zeca") == 1 && cadgui_registrar_nome("Ana") == 1, "Zeca e Ana entram");
+    /* NOME RECUSADO pelo arquivo (o | separa as colunas) */
+    CONFERE(cadgui_registrar_nome("Bar|ra") == -1 && cadgui_consultar("Bar|ra", NULL) == 0, "nome com | recusado");
+
+    /* PRIMEIRA PARTIDA: o menu manda os nomes e a partida_iniciar cadastra
+       (Seu Bigode ja era; os outros tres entram zerados) */
+    definir_nomes();
+    partida_iniciar(&partida);
+    for (int s = 0; s < NUM_JOGADORES; s++)
+        CONFERE(cadgui_consultar(JOGADORES[s], NULL) == 1, "%s cadastrado no comeco da partida", JOGADORES[s]);
+    jogar_partida(&partida);
+    conferir_contas("primeira partida");
+    for (int s = 0; s < NUM_JOGADORES; s++) maosPrimeira[s] = (int)esperado[s].maos;
+    CONFERE(esperado[0].maos + esperado[1].maos > 0, "a partida teve maos ganhas");
+    CONFERE(esperado[0].trucos + esperado[1].trucos + esperado[2].trucos + esperado[3].trucos > 0, "a partida teve truco");
+    CONFERE(esperado[0].correu + esperado[1].correu + esperado[2].correu + esperado[3].correu > 0, "alguem correu");
+    conferir_mural(6);
+
+    /* GRAVAR E RELER: fecha, abre o mesmo arquivo e os numeros continuam */
+    cadgui_fechar();
+    CONFERE(cadgui_estado() == CADGUI_FECHADA, "fechada");
+    CONFERE(cadgui_abrir(arquivo) == 1, "reabrir %s", arquivo);
+    conferir_contas("depois de reler o arquivo");
+    CONFERE(cadgui_consultar("Zeca", &f) == 1 && f.maos_ganhas == 0, "Zeca continua, zerado");
+
+    /* SEGUNDA PARTIDA (revanche: o clique no fim comeca outra com os mesmos
+       nomes): soma por cima, na mesma caderneta */
+    partida_atualizar(&partida, 1.0f);   /* passa a trava da tela do fim */
+    CONFERE(partida_confirmar(&partida) == 1, "revanche");
+    jogar_partida(&partida);
+    conferir_contas("segunda partida");
+    for (int s = 0; s < NUM_JOGADORES; s++)
+        CONFERE(esperado[s].maos > (unsigned long long)maosPrimeira[s] || esperado[s ^ 1].maos > 0,
+                "a segunda partida somou maos (%s)", JOGADORES[s]);
+    CONFERE(cadgui_consultar("Kiko", &f) == 1 && f.partidas_jogadas == 2, "duas partidas para Kiko");
+    conferir_mural(6);
+    {
+        FreguesAVL m[8];
+        int n = cadgui_mural(m, 8);
+        CONFERE(n >= 2 && strcmp(m[0].nome, "Ana") == 0 && strcmp(m[1].nome, "Zeca") == 0,
+                "Ana e Zeca (0 maos) abrem o mural, nessa ordem");
+    }
+    cadgui_fechar();
+
+    /* ARQUIVO ESTRAGADO: nao abre, nada e gravado, ele fica como estava */
+    snprintf(estragado, sizeof estragado, "%s.estragado", arquivo);
+    {
+        FILE *a = fopen(estragado, "w");
+        if (a) {
+            fputs("# CADERNETA_TRUCO_BAR_DO_PATO\nisto nao e uma linha valida\n", a);
+            fclose(a);
+        }
+    }
+    CONFERE(cadgui_abrir(estragado) == 0 && cadgui_estado() == CADGUI_ILEGIVEL, "arquivo estragado nao abre");
+    CONFERE(cadgui_registrar_nome("Kiko") == -1, "com o arquivo estragado, nada e gravado");
+    partida_iniciar(&partida);   /* uma partida sem caderneta: nao grava */
+    {
+        FILE *a = fopen(estragado, "r");
+        lido[0] = '\0';
+        if (a) {
+            size_t n = fread(lido, 1, sizeof lido - 1, a);
+            lido[n] = '\0';
+            fclose(a);
+        }
+    }
+    CONFERE(strcmp(lido, "# CADERNETA_TRUCO_BAR_DO_PATO\nisto nao e uma linha valida\n") == 0,
+            "o arquivo estragado ficou intacto");
+    cadgui_fechar();
+    partida_encerrar(&partida);
+    remove(estragado);
+    remove(arquivo);
+
+    printf("Teste da caderneta (arquivo %s, apagado no fim)\n", arquivo);
+    printf("  conferencias               : %d\n", conferidos);
+    for (int s = 0; s < NUM_JOGADORES; s++)
+        printf("  %-14s             : %llu partidas, %llu maos, %llu pedidos, %llu corridas\n", JOGADORES[s],
+               esperado[s].partidas, esperado[s].maos, esperado[s].trucos, esperado[s].correu);
+    printf("  erros do teste             : %d\n", erros);
+    printf(erros == 0 ? "TUDO CERTO\n" : "FALHOU\n");
+    return erros == 0 ? 0 : 1;
+}

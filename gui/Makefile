@@ -81,7 +81,11 @@ GABARITO = $(OUT_DIR)/gabarito$(EXE)
 
 # O teste usa so a partida_gui (que nao tem raylib) e os modulos de regra:
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
-TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c
+TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c caderneta_gui.c
+# O teste da caderneta usa um arquivo SO DELE, em output/ (apagado no fim),
+# nunca a caderneta.txt de quem joga.
+TESTE_CADERNETA     = $(OUT_DIR)/teste_caderneta$(EXE)
+TESTE_CADERNETA_SRC = testes/teste_caderneta.c $(filter-out testes/teste_partida.c,$(TESTE_SRC))
 
 .PHONY: all gui terminal run run-teste teste gabarito windows pacote clean
 
@@ -123,9 +127,13 @@ run-teste: $(GRAFICO_TESTE)
 $(TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
 	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) -o $@
 
+$(TESTE_CADERNETA): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) -o $@
+
 # Roda sempre (mesmo sem recompilar): o resultado e o que interessa.
-teste: $(TESTE)
+teste: $(TESTE) $(TESTE_CADERNETA)
 	$(TESTE)
+	$(TESTE_CADERNETA) $(OUT_DIR)/teste_caderneta.txt
 
 # O gabarito usa a mesma geometria do jogo (sem o main_gui.c, que tem o
 # main do jogo) e salva as imagens em ../assets/gabarito/.
@@ -188,5 +196,5 @@ pacote: windows
 	@du -sh $(PACOTE) $(PACOTE).zip
 
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(GABARITO) $(CADERNETA_O)
+	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(TESTE_CADERNETA) $(GABARITO) $(CADERNETA_O)
 	rm -rf $(WIN_DIR) $(PACOTE) $(PACOTE).zip

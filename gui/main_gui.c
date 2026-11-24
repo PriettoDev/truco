@@ -42,6 +42,7 @@
 #include "tema.h"
 #include "ui.h"
 #include "crachas.h"
+#include "caderneta_gui.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -772,6 +773,16 @@ int main(int argc, char **argv) {
     conferir_posicoes();
     conferir_leitura();      /* regra de leitura: tamanho e contraste de todo texto */
     som_iniciar();           /* sons opcionais em assets/sons/; sem eles, silencio */
+    /* A caderneta do bar fica AO LADO do executavel (output/ no Mac,
+       jogo/ no pacote do Windows), e nao na pasta de onde o jogo foi aberto:
+       o Jogar.bat, o Finder e o terminal abrem de lugares diferentes, e a
+       caderneta tem que ser uma so. Abre DEPOIS das conferencias, que jogam
+       partidas inteiras e nao podem gravar nada nela. */
+    {
+        char arquivo[512];
+        snprintf(arquivo, sizeof arquivo, "%scaderneta.txt", GetApplicationDirectory());
+        if (cadgui_abrir(arquivo)) TraceLog(LOG_INFO, "CADERNETA: %s", arquivo);
+    }
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
 
     while (!WindowShouldClose() && jogo.tela != JOGO_SAIR) {
@@ -885,6 +896,7 @@ int main(int argc, char **argv) {
     }
 
     partida_encerrar(&partida);   /* libera o historico (main.c 535) */
+    cadgui_fechar();              /* main.c 621 (progresso-salvo) */
     som_encerrar();
     borrao_encerrar();
     fundo_mesa_encerrar();
