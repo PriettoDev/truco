@@ -11,13 +11,18 @@
 
 #define FIM_ENTRADA ANIMA_FIM_ENTRADA   /* a tela entra por cima da mesa */
 
-/* Um quadro so, na largura toda, com duas abas (ESTATISTICAS e MURAL DO
-   BAR). As estatisticas sao frente a frente: o time azul a esquerda, o nome
-   da estatistica no meio, o vermelho a direita, como no placar. */
-#define FIM_QUADRO    ((Rectangle){ 60, 200, 1800, 700 })
-#define FIM_ABA_LARG  212.0f   /* as duas abas no alto do quadro, entre as colunas dos times */
+/* Um quadro no meio, com duas abas (ESTATISTICAS e MURAL DO BAR), e os
+   avatares do time vencedor INTEIROS nas colunas dos lados, respirando como
+   no VERSUS. As estatisticas sao frente a frente: o time azul a esquerda, o
+   nome da estatistica no meio, o vermelho a direita, como no placar. */
+#define FIM_QUADRO    ((Rectangle){ 330, 200, 1260, 690 })
+#define FIM_AVATAR_L  260.0f   /* 512 x 768 reduzido: 260 x 390 */
+#define FIM_AVATAR_A  390.0f
+#define FIM_AVATAR_PE 800.0f   /* y dos pes, na altura das ultimas linhas */
+#define FIM_LINHAS_TOPO 206.0f /* do alto do quadro ate a primeira linha (abaixo das abas) */
+#define FIM_FOLGA_MAX  60.0f   /* folga maxima entre as linhas */
+#define FIM_ABA_LARG  212.0f   /* as duas abas no meio do quadro, abaixo dos nomes dos times */
 #define FIM_ABA_ALT    56.0f
-#define FIM_LINHA_PASSO 104.0f /* uma linha a cada 104 px: 76 de faixa e 28 de folga */
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
 
@@ -25,20 +30,23 @@ static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
 static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL DO BAR */
 static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
-Rectangle fim_area_revanche(void) { return (Rectangle){ 315, 920, 380, 100 }; }
-Rectangle fim_area_menu(void) { return (Rectangle){ 725, 920, 420, 100 }; }
-Rectangle fim_area_var(void) { return (Rectangle){ 1175, 920, 200, 100 }; }
-Rectangle fim_area_sair(void) { return (Rectangle){ 1405, 920, 200, 100 }; }
+Rectangle fim_area_revanche(void) { return (Rectangle){ 285, 920, 440, 100 }; }
+Rectangle fim_area_menu(void) { return (Rectangle){ 755, 920, 420, 100 }; }
+Rectangle fim_area_var(void) { return (Rectangle){ 1205, 920, 200, 100 }; }
+Rectangle fim_area_sair(void) { return (Rectangle){ 1435, 920, 200, 100 }; }
 Rectangle fim_area_aba(int i) {
     Rectangle q = FIM_QUADRO;
     float meio = q.x + q.width * 0.5f;
-    return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 40.0f, FIM_ABA_LARG, FIM_ABA_ALT };
+    /* numa linha so delas, abaixo dos nomes e pontos dos times (nomes de
+       14 letras nao encostam nelas) */
+    return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 122.0f, FIM_ABA_LARG, FIM_ABA_ALT };
 }
 
+/* No meio de cada coluna lateral (entre a borda da tela e o quadro). */
 Rectangle fim_area_avatar(int k) {
     Rectangle q = FIM_QUADRO;
-    float ax = k == 0 ? TELA_LARGURA * 0.5f - 600.0f : TELA_LARGURA * 0.5f + 600.0f;
-    return (Rectangle){ ax - 65.0f, q.y + 12.0f - 195.0f, 130.0f, 195.0f };
+    float ax = k == 0 ? q.x * 0.5f : q.x + q.width + (TELA_LARGURA - q.x - q.width) * 0.5f;
+    return (Rectangle){ ax - FIM_AVATAR_L * 0.5f, FIM_AVATAR_PE - FIM_AVATAR_A, FIM_AVATAR_L, FIM_AVATAR_A };
 }
 
 Rectangle fim_area_quadro(void) {
@@ -157,7 +165,7 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
     Rectangle q = FIM_QUADRO;
     EstatisticasPartida e;
     char m[2][8], t[2][8], c[2][16], x[2][8];
-    float topo = q.y + 140.0f, fundo = q.y + q.height - 30.0f;
+    float topo = q.y + FIM_LINHAS_TOPO, fundo = q.y + q.height - 34.0f;
     int semTruco;
     estatisticas_calcular(p->historico, &e);
     semTruco = (e.pedidos == 0);
@@ -171,26 +179,31 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
         e.respondeuTime[d] = e.respondeuTime[d] > 0 ? (conta(e.respondeuTime[d], tempo, 2) > 0 ? conta(e.respondeuTime[d], tempo, 2) : 1) : 0;
     }
     cabecalho(p, a);
-    if (e.pedidos == 0) {
-        /* Sem truco: so as duas linhas que valem, centradas na altura que
-           sobra no quadro, e a nota embaixo delas. */
-        float bloco = FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f + 40.0f;
-        float y = topo + (fundo - topo - bloco) * 0.5f;
-        linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
-        linha(y + FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
-              a * aparece(tempo, 1));
-        ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, y + FIM_LINHA_PASSO + FIM_LINHA_ALT + 26.0f,
-                 32.0f, Fade(TEMA_COR_TEXTO_2, a * aparece(tempo, 2)));
-        return;
-    }
     {
-        float y = topo + (fundo - topo - (3 * FIM_LINHA_PASSO + FIM_LINHA_ALT)) * 0.5f;
+        /* As linhas ocupam a altura do quadro abaixo das abas: folga igual
+           entre elas (no maximo FIM_FOLGA_MAX), o bloco centrado. Sem
+           truco, so as duas que valem e a nota embaixo. */
+        int n = semTruco ? 2 : 4;
+        float nota = semTruco ? 26.0f + 40.0f : 0.0f;
+        float folga = (fundo - topo - n * FIM_LINHA_ALT - nota) / (n - 1);
+        float passo, y;
+        if (folga > FIM_FOLGA_MAX) folga = FIM_FOLGA_MAX;
+        passo = FIM_LINHA_ALT + folga;
+        y = topo + (fundo - topo - (n * FIM_LINHA_ALT + (n - 1) * folga + nota)) * 0.5f;
+        if (semTruco) {
+            linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
+            linha(y + passo, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
+                  a * aparece(tempo, 1));
+            ui_texto("Ninguém pediu truco nesta partida", q.x + q.width * 0.5f, y + passo + FIM_LINHA_ALT + 26.0f, 32.0f,
+                     Fade(TEMA_COR_TEXTO_2, a * aparece(tempo, 2)));
+            return;
+        }
         linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
-        linha(y + FIM_LINHA_PASSO, "TRUCOS PEDIDOS", t[0], t[1], a * aparece(tempo, 1));
-        linha(y + 2 * FIM_LINHA_PASSO, "CORRERAM DO TRUCO", taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
+        linha(y + passo, "TRUCOS PEDIDOS", t[0], t[1], a * aparece(tempo, 1));
+        linha(y + 2 * passo, "CORRERAM DO TRUCO", taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
               taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a * aparece(tempo, 2));
-        linha(y + 3 * FIM_LINHA_PASSO, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL,
-              e.maiorMao[1] > 0 ? x[1] : NULL, a * aparece(tempo, 3));
+        linha(y + 3 * passo, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
+              a * aparece(tempo, 3));
     }
 }
 
@@ -212,17 +225,35 @@ void fim_desenhar(const Jogo *j) {
     Rectangle q = FIM_QUADRO;
     if (d != 0 && d != 1) return;
 
-    /* o bar (o mesmo do menu) cobre a mesa */
+    /* o bar (o mesmo do menu, andando de lado devagar) cobre a mesa, mais
+       escuro: o quadro e os avatares e que importam */
     bar_desenhar(t, a, 0);
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.35f * a));
-    /* os avatares do time vencedor sobem de tras do quadro, sob um holofote */
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.5f * a));
+    /* os avatares do time vencedor, inteiros, sobem sob um holofote e
+       depois respiram como no VERSUS (presos pelos pes, cada um num ritmo) */
     for (int k = 0; k < 2; k++) {
-        float ax = k == 0 ? cx - 600.0f : cx + 600.0f;
-        /* cabem inteiros entre o alto da tela e o quadro (pes atras dele) */
-        Rectangle r = { ax - 65.0f, q.y + 12.0f - 195.0f + (1.0f - avatares) * 210.0f, 130.0f, 195.0f };
-        DrawCircleGradient((Vector2){ ax, q.y - 70.0f }, 170.0f, Fade(ColorBrightness(cor_cheia(d), 0.4f), 0.45f * avatares),
-                           Fade(cor_cheia(d), 0.0f));
-        avatar_desenhar(d + 2 * k, r, avatares);
+        Rectangle base = fim_area_avatar(k);
+        Rectangle r = { base.x, base.y + (1.0f - avatares) * 80.0f, base.width, base.height };
+        int s = d + 2 * k;
+        float periodo = ANIMA_ABERTURA_RESPIRA + s * ANIMA_ABERTURA_RESPIRA_PASSO;
+        float inicio = ANIMA_FIM_AVATARES + ANIMA_FIM_AVATARES_DUR;
+        float liga = anima_suave((t - inicio) / 0.3f), fase = (t - inicio) * 2.0f * PI / periodo + s * 1.3f;
+        float sy = 1.0f + ANIMA_ABERTURA_RESPIRA_ESCALA * liga * (0.5f - 0.5f * cosf(fase));
+        float giro = ANIMA_ABERTURA_BALANCO_GRAUS * liga * sinf(fase * 0.5f);
+        Vector2 pe = { r.x + r.width * 0.5f, r.y + r.height };
+        DrawCircleGradient((Vector2){ pe.x, base.y + base.height * 0.45f }, 230.0f,
+                           Fade(ColorBrightness(cor_cheia(d), 0.4f), 0.40f * avatares), Fade(cor_cheia(d), 0.0f));
+        DrawEllipse((int)pe.x, (int)pe.y, 110, 18, Fade(BLACK, 0.45f * avatares));   /* a sombra no chao */
+        rlDrawRenderBatchActive();   /* a matriz nova vale so para este avatar */
+        rlPushMatrix();
+        rlTranslatef(pe.x, pe.y, 0);
+        rlRotatef(giro, 0, 0, 1);
+        rlScalef(1.0f, sy, 1.0f);
+        rlTranslatef(-pe.x, -pe.y, 0);
+        avatar_desenhar(s, r, avatares);
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
+        ui_leitura_elemento(base, "avatar do fim");
     }
     /* FAIXA DO TOPO: o time vencedor cai no lugar e os jogadores. O placar
        final fica no alto das colunas do quadro. */
@@ -237,10 +268,10 @@ void fim_desenhar(const Jogo *j) {
     ui_painel_ex(q, quadro);
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
     desenhar_aba(1, "MURAL DO BAR", quadro);
-    {   /* TAB troca a aba: a dica embaixo das duas */
-        Rectangle ab = fim_area_aba(0);
-        ui_dica("TAB", "trocar aba", (Vector2){ q.x + q.width * 0.5f, ab.y + ab.height + 14.0f + UI_DICA_ALTURA * 0.5f },
-                0.0f, quadro);
+    {   /* TAB troca a aba: a dica logo a direita das duas */
+        Rectangle ab = fim_area_aba(1);
+        float w = ui_dica_largura("TAB", "trocar aba");
+        ui_dica("TAB", "trocar aba", (Vector2){ ab.x + ab.width + 18.0f + w * 0.5f, ab.y + ab.height * 0.5f }, 0.0f, quadro);
     }
     if (aba == 0) aba_estatisticas(p, quadro, t);
     else aba_mural(quadro);
