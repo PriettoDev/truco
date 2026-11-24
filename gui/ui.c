@@ -5,6 +5,7 @@
 #include "ui.h"
 #include "recursos.h"
 #include "som.h"
+#include "anima.h"   /* ritmo do icone de tecla */
 
 #define UI_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes, como no HUD */
 
@@ -215,20 +216,85 @@ void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color 
     /* desligado: cinza e texto apagado, para ninguem achar que travou */
     Color texto = ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f);
     int isentoAntes = textoIsento;
-    /* No quadro de bar, como os paineis: a moldura de madeira e a placa na
-       cor do botao por dentro; com o mouse em cima, a placa clareia e ganha
-       um friso creme. */
-    Rectangle placa = { e.x + UI_BOTAO_MOLDURA, e.y + UI_BOTAO_MOLDURA, e.width - 2 * UI_BOTAO_MOLDURA,
-                        e.height - 2 * UI_BOTAO_MOLDURA };
-    ui_quadro(e, UI_BOTAO_MOLDURA + 2.0f, 1.0f);
-    DrawRectangleRounded(placa, 0.12f, 6, fundo);
-    DrawRectangleGradientV((int)placa.x, (int)placa.y, (int)placa.width, (int)(placa.height * 0.45f),
-                           Fade(WHITE, 0.10f), Fade(WHITE, 0.0f));   /* brilho de cima, para parecer placa */
-    if (d > 0.02f) DrawRectangleRoundedLinesEx(placa, 0.12f, 6, 2.5f, Fade(TEMA_COR_TEXTO, 0.8f * d));
+    /* COR SOLIDA (a moldura de madeira fica so nos paineis): sombra, a placa
+       na cor do botao e um contorno creme que acende com o mouse em cima. */
+    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.35f, 10, Fade(BLACK, 0.4f));
+    DrawRectangleRounded(e, 0.35f, 10, fundo);
+    DrawRectangleRoundedLinesEx(e, 0.35f, 10, 3.0f, Fade(texto, 0.5f + 0.5f * d));
     textoIsento = !ativo;   /* o cinza do desligado e de proposito */
     ui_titulo(rotulo, e.x + e.width * 0.5f, e.y + (e.height - tamanhoTexto * escala) * 0.5f, tamanhoTexto * escala,
               texto);
     textoIsento = isentoAntes;
+}
+
+/* ---------------------------------------------------------------- tecla */
+
+#define TECLA_LETRA_ESCURA ((Color){ 30, 20, 12, 255 })
+#define TECLA_LATERAL      ((Color){ 150, 132, 104, 255 })
+
+static float tecla_tamanho_letra(float altura) {
+    float t = altura * 0.42f;
+    return t < TEMA_TEXTO_MIN ? TEMA_TEXTO_MIN : t;
+}
+
+static int tecla_eh_seta(const char *rotulo) {
+    return (rotulo[0] == '<' || rotulo[0] == '>') && rotulo[1] == '\0';
+}
+
+float ui_tecla_largura(const char *rotulo, float altura) {
+    float w = altura * 1.05f;
+    if (!tecla_eh_seta(rotulo)) {
+        float txt = ui_medir(FONTE_TITULO, rotulo, tecla_tamanho_letra(altura), 1.0f).x + altura * 0.62f;
+        if (txt > w) w = txt;
+    }
+    return w;
+}
+
+float ui_tecla_respiro(float tempo) {
+    return 0.5f + 0.5f * sinf(tempo * 2.0f * PI / ANIMA_TECLA_RESPIRA);
+}
+
+float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float alfa) {
+    float escala = 1.0f + 0.05f * respiro, h = altura * escala, w = ui_tecla_largura(rotulo, altura) * escala;
+    float lado = h * 0.14f;   /* a lateral que aparece embaixo: da a ideia de tecla de verdade */
+    Rectangle corpo = { c.x - w * 0.5f, c.y - (h - lado) * 0.5f, w, h };
+    Rectangle tampo = { corpo.x + 3.0f, corpo.y + 2.0f, corpo.width - 6.0f, corpo.height - lado - 2.0f };
+    if (alfa <= 0.0f) return w;
+    if (respiro > 0.0f)
+        DrawRectangleRounded((Rectangle){ corpo.x - 8 - 6 * respiro, corpo.y - 8 - 6 * respiro, corpo.width + 16 + 12 * respiro,
+                                          corpo.height + 16 + 12 * respiro }, 0.4f, 8,
+                             Fade(TEMA_COR_MOLDURA, (0.10f + 0.22f * respiro) * alfa));
+    DrawRectangleRounded((Rectangle){ corpo.x + 3, corpo.y + 5, corpo.width, corpo.height }, 0.3f, 8, Fade(BLACK, 0.45f * alfa));
+    DrawRectangleRounded(corpo, 0.3f, 8, Fade(TECLA_LATERAL, alfa));
+    DrawRectangleRounded(tampo, 0.3f, 8, Fade(TEMA_COR_TEXTO, alfa));
+    DrawRectangleRoundedLinesEx(corpo, 0.3f, 8, 2.0f, Fade(TECLA_LETRA_ESCURA, 0.6f * alfa));
+    if (tecla_eh_seta(rotulo)) {
+        /* seta desenhada: as fontes de titulo e de texto nao tem U+2190/2192 */
+        float s = tampo.height * 0.26f, x = tampo.x + tampo.width * 0.5f, y = tampo.y + tampo.height * 0.5f;
+        float dir = rotulo[0] == '>' ? 1.0f : -1.0f;
+        Color cor = Fade(TECLA_LETRA_ESCURA, alfa);
+        DrawLineEx((Vector2){ x - dir * s * 1.1f, y }, (Vector2){ x + dir * s * 0.2f, y }, s * 0.55f, cor);
+        if (dir > 0) DrawTriangle((Vector2){ x + s * 1.1f, y }, (Vector2){ x, y - s * 0.8f }, (Vector2){ x, y + s * 0.8f }, cor);
+        else DrawTriangle((Vector2){ x - s * 1.1f, y }, (Vector2){ x, y + s * 0.8f }, (Vector2){ x, y - s * 0.8f }, cor);
+    } else {
+        float t = tecla_tamanho_letra(altura) * escala;
+        ui_titulo(rotulo, tampo.x + tampo.width * 0.5f, tampo.y + (tampo.height - t) * 0.5f, t,
+                  Fade(TECLA_LETRA_ESCURA, alfa));
+    }
+    return w;
+}
+
+float ui_tecla_com_texto(const char *tecla, const char *texto, float cx, float cy, float altura, float respiro,
+                         float alfa, int desenhar) {
+    float tamTexto = tecla_tamanho_letra(altura), folga = altura * 0.28f;
+    float wt = ui_tecla_largura(tecla, altura), wx = ui_medir(FONTE_TEXTO, texto, tamTexto, 1.0f).x;
+    float total = wt + folga + wx, x0 = cx - total * 0.5f;
+    if (desenhar) {
+        ui_tecla(tecla, (Vector2){ x0 + wt * 0.5f, cy }, altura, respiro, alfa);
+        ui_escrever(FONTE_TEXTO, texto, (Vector2){ x0 + wt + folga, cy - tamTexto * 0.5f }, tamTexto, 1.0f,
+                    Fade(TEMA_COR_TEXTO_2, alfa));
+    }
+    return total;
 }
 
 /* Onde o texto do campo comeca e o tamanho da letra: o desenho e o clique

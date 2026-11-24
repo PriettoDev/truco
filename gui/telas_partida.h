@@ -18,14 +18,14 @@
 #define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
 
 
-/* Recado da troca de jogador ("VEZ DE <nome>", retrato e o resumo do
-   ultimo acontecimento), num painel por cima da mesa, que quem chama ja
-   borrou e escureceu (as cartas da mao nunca aparecem: privacidade). tempo
-   = segundos desde que a cobertura abriu; o painel entra em
-   TELAS_TEMPO_ENTRADA e o convite para clicar acende no fim da trava (quando
-   a camera termina de girar). resumo pode ser NULL. */
+/* Recado da troca de jogador: so o retrato, "VEZ DE" e o nome, num painel
+   por cima da mesa, que quem chama ja borrou e escureceu (as cartas da mao
+   nunca aparecem: privacidade). Embaixo, a tecla ESPACO respirando (a
+   instrucao sem frase). tempo = segundos desde que a cobertura abriu; o
+   painel entra em TELAS_TEMPO_ENTRADA e a tecla acende no fim da trava
+   (quando a camera termina de girar). */
 #define TELAS_TEMPO_ENTRADA 0.3f
-void telas_cobertura(int assento, const char *nome, const char *resumo, Color corResumo, float tempo, float trava);
+void telas_cobertura(int assento, const char *nome, float tempo, float trava);
 
 /* "Rodada: <nome do time>" na cor do time, ou "Empate", durante a
    apuracao. resultado: dupla interna 0/1 ou EMPATE. tempo = segundos desde
@@ -58,8 +58,8 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
 /* Painel do ESC: "Voltar ao menu?", com SIM e NAO (o main_gui guarda o
    destaque dos botoes). Fundo opaco: nenhuma carta aparece. */
 #define TELAS_SAIDA_PAINEL ((Rectangle){ 610, 310, 700, 470 })
-#define TELAS_SAIDA_SIM    ((Rectangle){ 690, 590, 250, 92 })
-#define TELAS_SAIDA_NAO    ((Rectangle){ 980, 590, 250, 92 })
+#define TELAS_SAIDA_SIM    ((Rectangle){ 690, 560, 250, 92 })
+#define TELAS_SAIDA_NAO    ((Rectangle){ 980, 560, 250, 92 })
 void telas_painel_saida(const UiBotao *sim, const UiBotao *nao);
 
 /* Manilha jogada: um aviso curto com o nome dela (ZAP, COPAS, ESPADILHA,

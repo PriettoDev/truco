@@ -71,10 +71,18 @@ static void painel_da_troca(float a) {
     ui_painel_ex(PAINEL_TROCA, a);
 }
 
-void telas_cobertura(int assento, const char *nome, const char *resumo, Color corResumo, float tempo, float trava) {
+/* A tecla ESPACO no pe do painel: acende com o convite (fim da trava) e
+   respira para chamar o olho. */
+#define COBERTURA_TECLA_Y 900.0f
+static void tecla_para_continuar(float tempo, float trava, float a) {
+    float c = convite(tempo, trava);
+    ui_tecla("ESPAÇO", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, 80.0f, c * ui_tecla_respiro(tempo), a * c);
+}
+
+void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
     const FonteId texto = FONTE_TEXTO;
     /* Entra aos poucos (TELAS_TEMPO_ENTRADA), por cima da mesa que borra e
-       gira por baixo (main_gui.c). O convite so acende quando a camera
+       gira por baixo (main_gui.c). A tecla so acende quando a camera
        chega, junto com o fim da trava. */
     float a = entrada(tempo);
 
@@ -83,10 +91,7 @@ void telas_cobertura(int assento, const char *nome, const char *resumo, Color co
     personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
     texto_centro(texto, "VEZ DE", 670.0f, 40.0f, com_alfa(COR_MOLDURA, a));
     ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, 714.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
-    if (resumo != NULL && resumo[0] != '\0')
-        ui_texto_que_cabe(resumo, TELA_LARGURA * 0.5f, 836.0f, 40.0f, PAINEL_TROCA.width - 60.0f, com_alfa(corResumo, a));
-    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
-                 Fade(COR_MOLDURA, a * convite(tempo, trava)));
+    tecla_para_continuar(tempo, trava, a);
 }
 
 void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo) {
@@ -138,8 +143,10 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
             ui_texto_que_cabe(TextFormat("%s correram do truco", correram), cx, faixa.y + 216.0f, 34.0f, 1700.0f,
                               TEMA_COR_TEXTO_2);
     }
-    texto_centro(texto, "clique ou ESPAÇO para continuar", faixa.y + 262.0f, 34.0f,
-                 Fade(COR_MOLDURA, convite(tempo, trava)));
+    {
+        float c = convite(tempo, trava);
+        ui_tecla("ESPAÇO", (Vector2){ cx, faixa.y + 280.0f }, 62.0f, c * ui_tecla_respiro(tempo), c);
+    }
 }
 
 /* ----------------------------------------------------------------- truco */
@@ -314,9 +321,7 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, con
                        PAINEL_TROCA.width - 60.0f, com_alfa(COR_TRUCO_TEXTO, a));
     texto_centro(texto, "VEZ DE", 650.0f, 40.0f, com_alfa(COR_MOLDURA, a));
     ui_titulo_que_cabe(nomeResponde, TELA_LARGURA * 0.5f, 694.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
-    texto_centro(texto, "responder", 820.0f, 46.0f, com_alfa(COR_MOLDURA, a));
-    texto_centro(texto, "clique ou ESPAÇO para ver suas cartas", 904.0f, 40.0f,
-                 Fade(COR_MOLDURA, a * convite(tempo, trava)));
+    tecla_para_continuar(tempo, trava, a);
 }
 
 /* ------------------------------------------------------------- ESC */
@@ -329,8 +334,9 @@ void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
              TEMA_COR_TEXTO);
     ui_botao_desenhar(sim, TELAS_SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
     ui_botao_desenhar(nao, TELAS_SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
-    ui_texto("ESC também fecha", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 56.0f, 28.0f,
-             TEMA_COR_TEXTO_2);
+    /* ESC fecha: a tecla com a palavra, sem frase */
+    ui_tecla_com_texto("ESC", "fechar", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 66.0f,
+                       UI_TECLA_ALTURA, 0.0f, 1.0f, 1);
 }
 
 /* ------------------------------------------------------------ manilha */

@@ -28,7 +28,7 @@ static int sobreBotao;
 
 #define TOPO_BORDA 16.0f   /* moldura dos tres paineis */
 #define PLACAR_MEIO 140.0f /* a coluna do VALE */
-#define PLACAR_TRILHA 12   /* marcas da trilha: os pontos para vencer */
+#define PLACAR_PONTOS 88.0f /* os pontos de cada time, o maior numero da linha do topo */
 
 static Rectangle por_dentro(Rectangle r) {
     return (Rectangle){ r.x + TOPO_BORDA, r.y + TOPO_BORDA, r.width - 2 * TOPO_BORDA, r.height - 2 * TOPO_BORDA };
@@ -184,25 +184,8 @@ static void arte_do_time(int dupla, Rectangle r, float tempo) {
     }
 }
 
-/* A trilha de 12 marcas, cheia ate os pontos do time, comecando do lado
-   da arte. */
-static void trilha(int pontos, Rectangle r, int daDireita, Color cor) {
-    float passo = r.width / PLACAR_TRILHA, w = passo - 4.0f;
-    for (int k = 0; k < PLACAR_TRILHA; k++) {
-        int i = daDireita ? PLACAR_TRILHA - 1 - k : k;
-        Rectangle m = { r.x + i * passo + 2.0f, r.y, w, r.height };
-        if (k < pontos) {   /* cheia: clara, com borda creme */
-            DrawRectangleRounded(m, 0.35f, 4, ColorBrightness(cor, 0.65f));
-            DrawRectangleRoundedLinesEx(m, 0.35f, 4, 2.0f, TEMA_COR_TEXTO);
-        } else {            /* vazia: um buraco escuro */
-            DrawRectangleRounded(m, 0.35f, 4, Fade((Color){ 10, 8, 6, 255 }, 0.6f));
-            DrawRectangleRoundedLinesEx(m, 0.35f, 4, 1.5f, Fade(TEMA_COR_TEXTO_2, 0.3f));
-        }
-    }
-}
-
 /* Uma metade: o nome atravessando em cima; embaixo a arte na ponta de
-   fora, os pontos grandes e a trilha. */
+   fora e os pontos grandes (sem trilha: o numero sozinho le de longe). */
 /* A metade de cada time dentro do placar. */
 static Rectangle metade_rect(int dupla) {
     Rectangle in = por_dentro(HUD_PLACAR);
@@ -231,9 +214,8 @@ static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
     ui_giz_que_cabe(FONTE_TITULO, d->times[dupla] ? d->times[dupla] : "", h.x + h.width * 0.5f, h.y + 2.0f, 40.0f,
                     h.width - 16.0f, TEMA_COR_TEXTO);
     arte_do_time(dupla, arte, d->tempo);
-    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), col.x + col.width * 0.5f, col.y - 6.0f, 60.0f,
+    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), col.x + col.width * 0.5f, col.y - 4.0f, PLACAR_PONTOS,
            TEMA_COR_TEXTO);
-    trilha(d->pontos[dupla], (Rectangle){ col.x - 4.0f, col.y + col.height - 26.0f, col.width + 8.0f, 20.0f }, direita, cor);
 }
 
 /* "VALE 1 -> 3?" enquanto o pedido nao foi respondido, pulsando. A seta
@@ -329,15 +311,20 @@ static void manilhas_em_ordem(Carta vira, Carta saida[4]) {
 }
 
 /* Guia das cartas mais fortes, na altura da linha do topo: a vira a
-   esquerda com a plaquinha VIRA por cima do pe dela, e as 4 manilhas com o
-   numero (1a a 4a) num selo no alto de cada uma. */
+   esquerda com a plaquinha VIRA por cima do pe dela e as 4 manilhas, quase
+   do tamanho dela, da mais forte para a mais fraca (a ordem e a leitura:
+   sem selos nem rotulos). */
+#define GUIA_VIRA_L    66.0f
+#define GUIA_MANILHA_L 60.0f
+#define GUIA_PASSO     68.0f
+#define GUIA_SEPARA    30.0f   /* entre a vira e a primeira manilha, com o risco no meio */
 static void desenhar_cartas_fortes(const HudDados *d) {
     Rectangle r = HUD_CARTAS_FORTES, in = por_dentro(r);
-    const float lv = 66.0f, av = lv * DESENHO_CARTA_PROPORCAO;    /* vira */
-    const float lm = 56.0f, am = lm * DESENHO_CARTA_PROPORCAO;    /* manilhas */
-    const float passo = lm + 12.0f;
+    const float lv = GUIA_VIRA_L, av = lv * DESENHO_CARTA_PROPORCAO;
+    const float lm = GUIA_MANILHA_L, am = lm * DESENHO_CARTA_PROPORCAO;
+    const float total = lv + GUIA_SEPARA + 3.0f * GUIA_PASSO + lm;
     float base = in.y + in.height - 2.0f, yv = base - av, ym = base - am;
-    float xv = in.x + 14.0f, xm = xv + lv + 34.0f;
+    float xv = in.x + (in.width - total) * 0.5f, xm = xv + lv + GUIA_SEPARA;
     Rectangle placa = { xv - 4.0f, base - 32.0f, lv + 8.0f, 32.0f };
     Carta manilhas[4];
 
@@ -350,17 +337,11 @@ static void desenhar_cartas_fortes(const HudDados *d) {
     DrawRectangleRoundedLinesEx(placa, 0.4f, 6, 2.0f, TEMA_COR_MOLDURA);
     ui_titulo("VIRA", placa.x + placa.width * 0.5f, placa.y + 2.0f, 28.0f, TEMA_COR_MOLDURA);
     /* Separador entre a vira e as manilhas: a vira nao e uma delas. */
-    DrawLineEx((Vector2){ xm - 17.0f, yv + 4.0f }, (Vector2){ xm - 17.0f, base }, 2.0f, Fade(TEMA_COR_TEXTO_2, 0.5f));
+    DrawLineEx((Vector2){ xm - GUIA_SEPARA * 0.5f, yv + 4.0f }, (Vector2){ xm - GUIA_SEPARA * 0.5f, base }, 2.0f,
+               Fade(TEMA_COR_TEXTO_2, 0.5f));
 
     manilhas_em_ordem(d->vira, manilhas);
-    for (int i = 0; i < 4; i++) {
-        float x = xm + i * passo;
-        Vector2 selo = { x + lm * 0.5f, ym - 2.0f };
-        carta_virando(manilhas[i], (Rectangle){ x, ym, lm, am }, d->viraVersos);
-        DrawCircleV(selo, 17.0f, (Color){ 26, 20, 16, 255 });
-        DrawCircleLinesV(selo, 17.0f, TEMA_COR_MOLDURA);
-        ui_titulo(TextFormat("%dª", i + 1), selo.x + 1.0f, selo.y - 14.0f, 26.0f, TEMA_COR_TEXTO);
-    }
+    for (int i = 0; i < 4; i++) carta_virando(manilhas[i], (Rectangle){ xm + i * GUIA_PASSO, ym, lm, am }, d->viraVersos);
 }
 
 /* ---------------------------------------------------------------- botoes */
@@ -418,13 +399,10 @@ static void botao_de_decisao(const Botao *b, int tecla, const char *linha, float
     Rectangle e = { r.x + r.width * (1.0f - escala) * 0.5f, r.y + r.height * (1.0f - escala) * 0.5f, r.width * escala,
                     r.height * escala };
     Vector2 selo;
-    placa = (Rectangle){ e.x + UI_BOTAO_MOLDURA, e.y + UI_BOTAO_MOLDURA, e.width - 2 * UI_BOTAO_MOLDURA,
-                         e.height - 2 * UI_BOTAO_MOLDURA };
-    ui_quadro(e, UI_BOTAO_MOLDURA + 2.0f, 1.0f);
-    DrawRectangleRounded(placa, 0.12f, 6, b->ativo ? ColorBrightness(b->cor, 0.25f * dest) : UI_COR_DESLIGADO);
-    DrawRectangleGradientV((int)placa.x, (int)placa.y, (int)placa.width, (int)(placa.height * 0.45f), Fade(WHITE, 0.10f),
-                           Fade(WHITE, 0.0f));
-    if (dest > 0.02f) DrawRectangleRoundedLinesEx(placa, 0.12f, 6, 2.5f, Fade(TEMA_COR_TEXTO, 0.8f * dest));
+    placa = e;   /* cor solida, como todos os botoes (ui_botao_desenhar) */
+    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.3f, 10, Fade(BLACK, 0.4f));
+    DrawRectangleRounded(placa, 0.3f, 10, b->ativo ? ColorBrightness(b->cor, 0.25f * dest) : UI_COR_DESLIGADO);
+    DrawRectangleRoundedLinesEx(placa, 0.3f, 10, 3.0f, Fade(TEMA_COR_TEXTO, 0.5f + 0.5f * dest));
     selo = (Vector2){ placa.x + 34.0f, placa.y + placa.height * 0.5f };
     DrawCircleV(selo, 22.0f, (Color){ 26, 20, 16, 255 });
     DrawCircleLinesV(selo, 22.0f, TEMA_COR_MOLDURA);

@@ -86,7 +86,7 @@ static void tela_hud_resposta(void) {
 
 static void tela_cobertura(void) {
     mesa_de_fundo();
-    telas_cobertura(1, NOMES[1], "Patos do Brejo levou a rodada", TEMA_COR_TEXTO_B, 5.0f, 0.0f);
+    telas_cobertura(1, NOMES[1], 5.0f, 0.0f);
 }
 
 static void tela_rodada(void) {

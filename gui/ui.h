@@ -21,7 +21,7 @@ typedef struct {
 #define UI_COR_BOTAO_JOGAR  ((Color){  36, 112,  58, 255 })   /* escuro o bastante para o creme passar no contraste */
 #define UI_COR_BOTAO_SAIR   ((Color){ 110,  84,  70, 255 })
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
-#define UI_BOTAO_MOLDURA    9.0f   /* a madeira em volta dos botoes e dos campos */
+#define UI_BOTAO_MOLDURA    9.0f   /* a madeira em volta dos campos (os botoes sao de cor solida) */
 
 /* O fundo das telas cheias (menu, fim): o boteco no escuro e uma luz no
    meio, como a da mesa. alfa para entrar por cima da mesa. */
@@ -74,6 +74,23 @@ void ui_texto_que_cabe(const char *texto, float cx, float y, float tamanho, floa
 int ui_botao_atualizar(UiBotao *b, Rectangle r, int ativo, Vector2 mouse, int clique, float dt);
 void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color cor, float tamanhoTexto, int ativo);
 int ui_sobre(Rectangle r, Vector2 mouse);
+
+/* TECLA: o icone de uma tecla do teclado, desenhado em codigo (a lateral
+   escura embaixo e o tampo creme com o nome em letra escura), no lugar das
+   frases de instrucao ("clique ou ESPACO..."). rotulo "<" e ">" desenham as
+   setas. centro = o meio do tampo; altura = a da tecla inteira (a letra e
+   ~42% dela, nunca abaixo de TEMA_TEXTO_MIN). respiro de 0 a 1 (0 = parada;
+   quem chama faz o seno, para cada tela escolher o ritmo): cresce um pouco e
+   ganha um brilho em volta. Devolve a largura desenhada. */
+#define UI_TECLA_ALTURA 66.0f
+float ui_tecla(const char *rotulo, Vector2 centro, float altura, float respiro, float alfa);
+float ui_tecla_largura(const char *rotulo, float altura);
+/* O respiro padrao das teclas (0 a 1), pelo relogio da tela. */
+float ui_tecla_respiro(float tempo);
+/* Tecla seguida de uma palavra curta ("[TAB] campo"), centradas em cx;
+   devolve a largura do conjunto. So mede, sem desenhar, se desenhar = 0. */
+float ui_tecla_com_texto(const char *tecla, const char *texto, float cx, float cy, float altura, float respiro,
+                         float alfa, int desenhar);
 
 /* Campo de texto: rotulo pequeno em cima, caixa, texto e o cursor piscando
    na posicao 'cursor' (em bytes, nomes.h) quando esta em foco (tempo =

@@ -211,11 +211,6 @@ static float intensidade_do_realce(void) {
     return 0.8f + 0.2f * cosf((t - 0.2f) * 2.0f * PI * 1.5f);
 }
 
-/* usada em texto (resumo, anuncio): o tom claro da regra de leitura */
-static Color cor_do_time(int dupla) {
-    return tema_cor_texto_da_dupla(dupla);
-}
-
 /* "Seu Bigode e Tonhao": dupla interna d = assentos d e d+2. */
 static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
     snprintf(saida, (size_t)tamanho, "%s e %s", partida_nome(dupla), partida_nome(dupla + 2));
@@ -292,47 +287,9 @@ static void destaque_da_vira(MesaTela *m) {
 static float giroCamera;               /* angulo da camera na tela, em graus */
 static float giroDe, giroPara, giroTempo, giroDuracao;
 static int giroVisto = -1;             /* assento para onde a camera vai (ou esta) */
-static char resumo[128];               /* o ultimo acontecimento, para o "VEZ DE" */
-static Color corResumo;                /* na cor do time, quando cita uma dupla */
-static unsigned eventoVisto;
 
 static int em_cobertura(void) {
     return partida.estado == PARTIDA_COBERTURA || partida.estado == PARTIDA_COBERTURA_RESPOSTA;
-}
-
-static void nome_da_carta(Carta c, char *saida, int tamanho) {
-    static const char *const VALORES[NUM_VALORES] = { "4", "5", "6", "7", "dama", "valete", "rei", "ás", "2", "3" };
-    static const char *const NAIPES[NUM_NAIPES] = { "ouros", "espadas", "copas", "paus" };
-    snprintf(saida, (size_t)tamanho, "%s de %s", VALORES[c.valor], NAIPES[c.naipe]);
-}
-
-/* Uma frase com o que acabou de acontecer, tirada do que a partida ja
-   guarda (a fila de eventos chega com os trofeus). Montada ao abrir a
-   cobertura, para nao mudar no meio dela. */
-static void montar_resumo(void) {
-    char carta[32];
-    corResumo = TEMA_COR_TEXTO;
-    if (partida.contadorEventos != eventoVisto && partida.ultimoEvento.tipo == EVENTO_ACEITOU) {
-        snprintf(resumo, sizeof resumo, "%s aceitou: a mão vale %d", partida_nome(partida.ultimoEvento.assento),
-                 partida.ultimoEvento.valor);
-    } else if (partida.qtdNaMesa > 0) {
-        const CartaNaMesa *ultima = &partida.naMesa[partida.qtdNaMesa - 1];
-        nome_da_carta(ultima->carta, carta, (int)sizeof carta);
-        snprintf(resumo, sizeof resumo, "%s jogou %s", partida_nome(ultima->assento), carta);
-    } else if (partida.mao.rodada_atual > 0) {
-        int r = partida.mao.resultados[partida.mao.rodada_atual - 1];
-        if (r == EMPATE) {
-            snprintf(resumo, sizeof resumo, "A rodada empatou");
-        } else {
-            /* o time na cor dele, como no placar e na plaquinha */
-            snprintf(resumo, sizeof resumo, "%s levou a rodada", partida_nome_do_time(r));
-            corResumo = cor_do_time(r);
-        }
-    } else {
-        nome_da_carta(partida.mesa.vira, carta, (int)sizeof carta);
-        snprintf(resumo, sizeof resumo, "Mão nova: a vira é %s", carta);
-    }
-    eventoVisto = partida.contadorEventos;
 }
 
 /* Uma vez por quadro, depois da partida andar. */
@@ -365,19 +322,16 @@ static void atualizar_troca(int estadoAntes, float dt) {
             giroDuracao = 0.0f;
         }
     }
-    if (partida.estado == PARTIDA_COBERTURA && (int)partida.estado != estadoAntes) montar_resumo();
 }
 
 /* Partida nova (JOGAR no menu): o que a tela guarda da anterior volta ao
-   comeco, para nada dela aparecer na nova (camera, vira, resumo, mao). */
+   comeco, para nada dela aparecer na nova (camera, vira, mao). */
 static void reiniciar_tela_da_partida(void) {
     giroVisto = -1;
     giroDuracao = 0.0f;
     animacaoVira = VIRA_PARADA;
     tempoVira = 0.0f;
     viraRevelada = 1;
-    resumo[0] = '\0';
-    eventoVisto = partida.contadorEventos;
     desenho_mao_atualizar(0, (Vector2){ -1000.0f, -1000.0f }, 1.0f);
 }
 
@@ -657,7 +611,7 @@ static void desenhar_telas(void) {
 
     switch (partida.estado) {
     case PARTIDA_COBERTURA:
-        telas_cobertura(visto, partida_nome(visto), resumo, corResumo, tempo_da_troca(),
+        telas_cobertura(visto, partida_nome(visto), tempo_da_troca(),
                         partida_trava(&partida) - partida.atrasoGiro);
         break;
     case PARTIDA_APURANDO:

@@ -135,6 +135,7 @@
 #define ANIMA_HUD_ORDEM           0.25f   /* o destaque da ORDEM DA RODADA desliza para quem joga agora */
 #define ANIMA_HUD_RESPIRA         2.6f    /* periodo do brilho que respira (destaque e arte dos times) */
 #define ANIMA_HUD_PULSO           0.8f    /* periodo do VALE pulsando no pedido */
+#define ANIMA_TECLA_RESPIRA       1.6f    /* periodo do icone de tecla respirando (ui_tecla) */
 
 /* Menu: o fundo anda devagar dentro da folga (periodos diferentes em x e y,
    para o caminho nao se repetir logo) e o neon falha de vez em quando. */
