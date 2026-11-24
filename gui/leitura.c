@@ -15,6 +15,7 @@
 #include "tela_abertura.h"
 #include "tela_var.h"
 #include "rodada.h"   /* EMPATE */
+#include "caderneta_gui.h"
 
 #define MAX_VISTOS 400
 
@@ -119,8 +120,37 @@ static void tela_saida(void) {
     telas_painel_saida(&b, &b);
 }
 
+/* CADERNETA DE EXEMPLO, so em memoria (arquivo vazio: caderneta_salvar
+   recusa, nada vai para o disco), montada com as funcoes publicas da
+   arvore: dois jogadores da conferencia ja sao fregueses (o menu mostra
+   "freguês · N mãos" e "novo") e o mural tem mais linhas do que cabem (a
+   barra de rolagem e o rodape tambem sao conferidos). So vale enquanto o
+   menu e o mural sao desenhados: as partidas da conferencia nao a usam. */
+static Caderneta exemplo;
+static void montar_exemplo(void) {
+    static const char *const OUTROS[] = { "Zé do Bandolim", "Aparecida Dias", "Joãozinho Neto", "Raimundo Nonato",
+                                          "Valdemar Couto", "Iracema Sousa", "Severino Lopes" };
+    int n = (int)(sizeof OUTROS / sizeof OUTROS[0]);
+    exemplo = (Caderneta){ 0 };
+    exemplo.raiz = arvore_avl_criar();
+    if (exemplo.raiz == NULL) return;
+    for (int i = 0; i < n + 2; i++) {
+        const char *nome = i < n ? OUTROS[i] : NOMES[(i - n) * 2];
+        FreguesAVL *f;
+        if (arvore_avl_inserir(exemplo.raiz, nome) != 1) continue;
+        f = arvore_avl_buscar_mutavel(exemplo.raiz, nome);
+        f->partidas_jogadas = 10ull + (unsigned)i * 7u;
+        f->maos_ganhas = 100ull + (unsigned)((i * 37) % 900);   /* 3 algarismos: o pior caso da coluna */
+        f->trucos_pedidos = 20ull + (unsigned)i * 3u;
+        f->vezes_correu = (unsigned)i * 2u;
+        exemplo.quantidade++;
+    }
+}
+
 static void tela_menu(void) {
+    Caderneta *antes = cadgui_usar(&exemplo);
     menu_desenhar(&jogo);
+    cadgui_usar(antes);
 }
 
 static void tela_abertura(void) {
@@ -165,9 +195,13 @@ static void tela_var_oito_fichas(void) {
 }
 
 static void tela_fim_mural(void) {
+    Caderneta *antes = cadgui_usar(&exemplo);
     fim_mostrar_aba(1);
+    fim_rolar_mural(1);   /* rolado uma linha: o rodape "2 a 7 de 9" aparece */
     fim_desenhar(&jogo);
+    fim_rolar_mural(-1);
     fim_mostrar_aba(0);
+    cadgui_usar(antes);
 }
 
 /* ---------------------------------------------------- a medida */
@@ -296,6 +330,7 @@ int conferir_leitura(void) {
     int achou = 0, total = 0, qtdTelas = 0;
     char times[2][NOME_TAMANHO], jogadores[4][NOME_TAMANHO];
 
+    montar_exemplo();
     jogo_iniciar(&jogo, &partida);
     for (int t = 0; t < 2; t++) snprintf(jogo.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s", TIMES[t]);
     snprintf(jogo.campo[CAMPO_ASSENTO_0], NOME_TAMANHO, "%s", NOMES[0]);
@@ -326,6 +361,7 @@ int conferir_leitura(void) {
     for (int t = 0; t < 2; t++) snprintf(times[t], NOME_TAMANHO, "%s", partida_time_padrao(t));
     for (int s = 0; s < 4; s++) snprintf(jogadores[s], NOME_TAMANHO, "%s", partida_nome_padrao(s));
     partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
+    caderneta_destruir(&exemplo);
     UnloadRenderTexture(rt);
 
     TraceLog(problemasQuadros ? LOG_WARNING : LOG_INFO,

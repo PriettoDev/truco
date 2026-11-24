@@ -6,6 +6,8 @@
 #include "estatisticas.h"
 #include "anima.h"
 #include "bar.h"
+#include "caderneta_gui.h"
+#include <string.h>
 #include "rlgl.h"
 #include <math.h>
 
@@ -28,6 +30,17 @@
 
 static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
 static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL DO BAR */
+
+/* MURAL: tabela dos fregueses da caderneta. A rolagem e de linha inteira
+   (nada fica cortado na borda: a conferencia de quadros continua valendo)
+   e a copia so e refeita quando a caderneta grava (cadgui_versao). */
+#define MURAL_LINHAS   6
+#define MURAL_LINHA_ALT 62.0f
+#define MURAL_CAB_ALT   44.0f
+#define MURAL_MAX      10000   /* o limite da caderneta (CADERNETA_LIMITE) */
+static FreguesAVL mural[MURAL_MAX];
+static int muralQtd, muralRolagem;
+static unsigned muralVersao = (unsigned)-1;
 static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
 Rectangle fim_area_revanche(void) { return (Rectangle){ 285, 920, 440, 100 }; }
@@ -70,6 +83,18 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
     if (abaDaPartida != j->partidas) {
         abaDaPartida = j->partidas;
         aba = 0;
+        muralRolagem = 0;
+    }
+    /* a rolagem do mural: roda do mouse sobre o quadro, setas e Page Up/Down */
+    if (pode && aba == 1) {
+        float roda = GetMouseWheelMove();
+        int passo = 0;
+        if (ui_sobre(fim_area_quadro(), mouse) && roda != 0.0f) passo = roda > 0 ? -1 : 1;
+        if (IsKeyPressed(KEY_DOWN) || IsKeyPressedRepeat(KEY_DOWN)) passo = 1;
+        if (IsKeyPressed(KEY_UP) || IsKeyPressedRepeat(KEY_UP)) passo = -1;
+        if (IsKeyPressed(KEY_PAGE_DOWN)) passo = MURAL_LINHAS;
+        if (IsKeyPressed(KEY_PAGE_UP)) passo = -MURAL_LINHAS;
+        fim_rolar_mural(passo);
     }
     for (int i = 0; i < 2; i++) {
         if (ui_botao_atualizar(&botaoAba[i], fim_area_aba(i), pode && aba != i, mouse, clique, dt)) aba = i;
@@ -208,11 +233,96 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
     }
 }
 
-/* Reservado: a caderneta e o mural sao modulos dos colegas, que ainda nao
-   existem. */
-static void aba_mural(float a) {
+static void atualizar_mural(void) {
+    if (muralVersao == cadgui_versao()) return;
+    muralVersao = cadgui_versao();
+    muralQtd = cadgui_mural(mural, MURAL_MAX);
+}
+
+int fim_mural_quantos(void) {
+    atualizar_mural();
+    return muralQtd;
+}
+
+void fim_rolar_mural(int passo) {
+    int max;
+    atualizar_mural();
+    max = muralQtd > MURAL_LINHAS ? muralQtd - MURAL_LINHAS : 0;
+    muralRolagem += passo;
+    if (muralRolagem > max) muralRolagem = max;
+    if (muralRolagem < 0) muralRolagem = 0;
+}
+
+/* O assento de quem esta nesta partida com esse nome (a chave da
+   caderneta e o nome exato), ou -1. */
+static int assento_na_partida(const char *nome) {
+    for (int s = 0; s < 4; s++)
+        if (strcmp(partida_nome(s), nome) == 0) return s;
+    return -1;
+}
+
+/* As colunas: o freguês (retrato e nome) e as quatro contas da caderneta,
+   centradas. A mao mais cara e a taxa de correu da partida ficam na aba
+   ESTATISTICAS, tiradas do historico. */
+static const float MURAL_COL_X[4] = { 640.0f, 810.0f, 980.0f, 1140.0f };   /* do x do quadro */
+static const char *const MURAL_COL_NOME[4] = { "PARTIDAS", "MÃOS GANHAS", "TRUCOS", "CORREU" };
+
+/* MURAL DO BAR: a caderneta inteira, da menor para a maior quantidade de
+   maos ganhas (a ordem e so da tela; a caderneta segue alfabetica). Quem
+   esta nesta partida aparece com o retrato e a faixa na cor do time. */
+static void aba_mural(const PartidaGui *p, float a, float tempo) {
     Rectangle q = FIM_QUADRO;
-    ui_texto("aguardando a caderneta", q.x + q.width * 0.5f, q.y + q.height * 0.5f, 40.0f, Fade(TEMA_COR_TEXTO_2, a));
+    float x0 = q.x + 40.0f, largura = q.width - 110.0f;
+    float topo = q.y + FIM_LINHAS_TOPO - 6.0f, y;
+    int n;
+    cabecalho(p, a);
+    if (cadgui_estado() != CADGUI_ABERTA) {
+        ui_texto(cadgui_estado() == CADGUI_ILEGIVEL ? "A caderneta.txt não pôde ser lida" : "Sem caderneta nesta mesa",
+                 q.x + q.width * 0.5f, q.y + q.height * 0.55f, 36.0f, Fade(TEMA_COR_TEXTO_2, a));
+        return;
+    }
+    n = fim_mural_quantos();
+    if (n == 0) {
+        ui_texto("Ninguém na caderneta ainda", q.x + q.width * 0.5f, q.y + q.height * 0.55f, 36.0f,
+                 Fade(TEMA_COR_TEXTO_2, a));
+        return;
+    }
+    fim_rolar_mural(0);   /* a caderneta pode ter encolhido: a rolagem volta para dentro */
+
+    /* cabecalho das colunas e, a direita, quais linhas aparecem */
+    ui_escrever(FONTE_TEXTO, "FREGUÊS", (Vector2){ x0 + 16.0f, topo + 8.0f }, 28.0f, 1.0f, Fade(TEMA_COR_TEXTO_2, a));
+    for (int c = 0; c < 4; c++)
+        ui_texto(MURAL_COL_NOME[c], q.x + MURAL_COL_X[c], topo + 8.0f, 28.0f, Fade(TEMA_COR_TEXTO_2, a));
+    DrawRectangle((int)x0, (int)(topo + MURAL_CAB_ALT - 4.0f), (int)largura, 2, Fade(TEMA_COR_MOLDURA, 0.6f * a));
+
+    y = topo + MURAL_CAB_ALT + 4.0f;
+    for (int k = 0; k < MURAL_LINHAS && muralRolagem + k < n; k++) {
+        const FreguesAVL *f = &mural[muralRolagem + k];
+        int s = assento_na_partida(f->nome);
+        float u = a * aparece(tempo, k < 4 ? k : 3);   /* entram como as linhas das estatisticas */
+        Rectangle faixa = { x0, y + 3.0f, largura, MURAL_LINHA_ALT - 6.0f };
+        float meio = y + MURAL_LINHA_ALT * 0.5f;
+        unsigned long long v[4] = { f->partidas_jogadas, f->maos_ganhas, f->trucos_pedidos, f->vezes_correu };
+        if (s >= 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(ColorBrightness(cor_cheia(s % 2), -0.45f), 0.85f * u));
+        else if (k % 2 == 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(BLACK, 0.22f * u));
+        if (s >= 0) retrato_desenhar_ex(s, f->nome, (Vector2){ x0 + 38.0f, meio }, 22.0f, 3.0f, u);
+        ui_escrever(FONTE_TEXTO, f->nome, (Vector2){ x0 + 76.0f, meio - 17.0f }, 34.0f, 1.0f, Fade(TEMA_COR_TEXTO, u));
+        for (int c = 0; c < 4; c++)
+            ui_titulo(TextFormat("%llu", v[c]), q.x + MURAL_COL_X[c], meio - 22.0f, 44.0f, Fade(TEMA_COR_TEXTO, u));
+        y += MURAL_LINHA_ALT;
+    }
+
+    /* a barra de rolagem, so quando nao cabe tudo */
+    if (n > MURAL_LINHAS) {
+        Rectangle trilho = { q.x + q.width - 56.0f, topo + MURAL_CAB_ALT + 8.0f, 10.0f, MURAL_LINHAS * MURAL_LINHA_ALT - 8.0f };
+        float alt = trilho.height * MURAL_LINHAS / n, livre = trilho.height - alt;
+        float pos = livre * muralRolagem / (float)(n - MURAL_LINHAS);
+        DrawRectangleRounded(trilho, 1.0f, 6, Fade(BLACK, 0.35f * a));
+        DrawRectangleRounded((Rectangle){ trilho.x, trilho.y + pos, trilho.width, alt < 24.0f ? 24.0f : alt }, 1.0f, 6,
+                             Fade(TEMA_COR_MOLDURA, a));
+        ui_escrever(FONTE_TEXTO, TextFormat("%d a %d de %d", muralRolagem + 1, muralRolagem + MURAL_LINHAS, n),
+                    (Vector2){ x0 + 16.0f, y + 4.0f }, 26.0f, 1.0f, Fade(TEMA_COR_TEXTO_2, a));
+    }
 }
 
 void fim_desenhar(const Jogo *j) {
@@ -270,7 +380,7 @@ void fim_desenhar(const Jogo *j) {
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
     desenhar_aba(1, "MURAL DO BAR", quadro);
     if (aba == 0) aba_estatisticas(p, quadro, t);
-    else aba_mural(quadro);
+    else aba_mural(p, quadro, t);
     rlPopMatrix();
 
     ui_botao_com_dica(&botaoRevanche, fim_area_revanche(), "REVANCHE", "ENTER", UI_COR_BOTAO_JOGAR, 46.0f, ativo(j));

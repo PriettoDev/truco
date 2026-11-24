@@ -196,6 +196,26 @@ int main(void) {
     /* depois da conferencia (que devolve o sorteio ao relogio): sempre a
        mesma partida, capturas comparaveis */
     srand(7);
+    {   /* A CADERNETA da captura, na pasta das capturas (nunca a do jogo):
+           dois dos nomes padrao ja sao fregueses (o menu mostra "freguês" e
+           "novo") e mais seis de outras noites, para o mural ter mais linhas
+           do que cabem. As partidas daqui gravam nela como no jogo. */
+        static const char *const FREGUESES[] = { "Seu Bigode", "Tonhão", "Zé do Bandolim", "Aparecida Dias",
+                                                 "Joãozinho Neto", "Raimundo Nonato", "Iracema Sousa", "Valdemar" };
+        remove("captura_caderneta.txt");
+        if (cadgui_abrir("captura_caderneta.txt")) {
+            /* a caderneta aberta (cadgui_usar devolve a que estava; volta logo) */
+            Caderneta *c = cadgui_usar(NULL);
+            cadgui_usar(c);
+            for (int i = 0; i < (int)(sizeof FREGUESES / sizeof FREGUESES[0]); i++) {
+                CadernetaDelta d = { FREGUESES[i], 3u + (unsigned)i, 9u + (unsigned)((i * 13) % 40),
+                                     (unsigned)(i * 3 % 11), (unsigned)(i % 4) };
+                cadgui_registrar_nome(FREGUESES[i]);
+                caderneta_aplicar(c, &d, 1);   /* as contas das outras noites */
+            }
+            cadgui_usar(c);   /* a versao muda: o mural refaz a copia */
+        }
+    }
 
     {   /* o menu: como abre, e editando o nome de um jogador */
         jogo_iniciar(&jogo, &partida);
@@ -454,6 +474,24 @@ int main(void) {
             if (corridas >= 2 && e.valor >= 6) break;   /* truco aceito e corridas: tudo aparece */
         }
         capturar_fim(CAPTURA_PREFIXO "_34_fim_truco_e_corrida.png");
+        {   /* o MURAL DO BAR com a caderneta da captura: no topo e rolado */
+            fim_mostrar_aba(1);
+            for (int q = 0; q < 2; q++) {
+                tela_comecar_desenho();
+                fim_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_mural.png");
+            fim_rolar_mural(fim_mural_quantos());
+            for (int q = 0; q < 2; q++) {
+                tela_comecar_desenho();
+                fim_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_mural_rolado.png");
+            fim_rolar_mural(-fim_mural_quantos());
+            fim_mostrar_aba(0);
+        }
         {   /* o VAR da partida que acabou: a ultima rodada e uma com a
                negociacao do truco */
             jogo_soltar_entrada(&jogo, 0);
@@ -475,6 +513,7 @@ int main(void) {
             }
         }
     }
+    cadgui_fechar();
     fundo_mesa_encerrar();
     borrao_encerrar();
     cartas_mesa_encerrar();
