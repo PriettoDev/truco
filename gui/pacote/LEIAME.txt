@@ -1,0 +1,24 @@
+TRUCO NO BAR DO PATO
+Trabalho de AED - SENAI CIMATEC
+
+COMO JOGAR
+- Dê dois cliques em Jogar.bat (ou abra jogo\truco_gui.exe).
+- A versão de terminal (a entrega do edital) é jogo\truco.exe: abra pelo
+  Prompt de Comando ou dando dois cliques.
+- Não separe as pastas: o jogo procura as imagens, fontes e sons em
+  assets\, ao lado da pasta jogo\.
+
+TECLAS
+- Menu: TAB troca de campo, ENTER joga.
+- Partida: clique na carta para jogar; ESPAÇO passa as telas de troca
+  e o fim da mão; 1, 2 e 3 respondem ao truco; ESC volta ao menu.
+- VAR: setas esquerda e direita, ESC fecha.
+- Fim de partida: ENTER revanche, TAB troca a aba.
+- M liga e desliga o som. F11 entra e sai da tela cheia.
+
+SE NÃO ABRIR
+- O Windows pode avisar "O Windows protegeu o computador" porque o
+  executável não é assinado: clique em "Mais informações" e
+  "Executar assim mesmo".
+- O jogo precisa de OpenGL 3.3 (qualquer placa de vídeo dos últimos
+  dez anos, com o driver instalado).

@@ -206,8 +206,10 @@ static void preparar_mesa(PartidaGui *p) {
 
     for (int i = 0; i < NUM_JOGADORES; i++) {
         char nome[30];
-        /* jogador_criar pede char[] (nao const): copia o nome antes. */
-        snprintf(nome, sizeof(nome), "%s", NOMES[i]);
+        /* jogador_criar pede char[] (nao const): copia o nome antes. A
+           precisao limita a copia: o gcc do MinGW nao ve que NOMES[i] cabe
+           e avisaria de truncamento */
+        snprintf(nome, sizeof(nome), "%.*s", (int)sizeof(nome) - 1, NOMES[i]);
         p->mesa.jogadores[i] = jogador_criar(nome, i % 2 + 1, i);
         if (!inserirMesa(&p->mesa.ordem, &p->mesa.jogadores[i])) falhou(p, "inserirMesa");
     }
@@ -690,7 +692,8 @@ int partida_mao_visivel(const PartidaGui *p) {
 int partida_estado_salvavel(const PartidaGui *p, EstadoPartidaSalvo *e) {
     if (p->estado != PARTIDA_FIM_MAO && p->estado != PARTIDA_RECOLHENDO && p->estado != PARTIDA_FIM_PARTIDA)
         return 0;
-    for (int d = 0; d < 2; d++) snprintf(e->times[d], NOME_TAMANHO, "%s", TIMES[d]);
+    /* a precisao, como em preparar_mesa: so para o gcc ver que cabe */
+    for (int d = 0; d < 2; d++) snprintf(e->times[d], NOME_TAMANHO, "%.*s", NOME_TAMANHO - 1, TIMES[d]);
     for (int s = 0; s < NUM_JOGADORES; s++) snprintf(e->jogadores[s], NOME_TAMANHO, "%s", p->mesa.jogadores[s].nome);
     e->pontos[0] = p->mesa.pontosDupla1;
     e->pontos[1] = p->mesa.pontosDupla2;

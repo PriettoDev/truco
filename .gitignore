@@ -66,3 +66,5 @@ output/
 *output/
 # Configuracao local do editor (clangd), especifica de cada maquina
 .clangd
+# Bibliotecas de fora baixadas localmente (raylib para Windows, etc.)
+terceiros/

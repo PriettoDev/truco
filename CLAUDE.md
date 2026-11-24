@@ -434,6 +434,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   FALHA em gui/partida_gui.c, no fim da mão) e a caderneta/mural (aba
   MURAL DO BAR em gui/tela_fim.c). Esperam arte e sons: a lista final em
   assets/gabarito/LEIAME.md (os substitutos em código ficam até lá).
-- Windows: compilar do Mac precisa do mingw-w64 (não instalado em
-  24/11/2026) e da raylib para Windows; o F11 e a tela cheia ainda não
-  foram testados num Windows.
+- Windows: make -C gui windows compila do Mac (mingw-w64 do Homebrew e a
+  raylib 6.2 win64_mingw-w64 em terceiros/, ignorada pelo git), sem avisos;
+  make -C gui pacote monta output/TrucoNoBarDoPato (jogo/, assets/,
+  Jogar.bat, LEIAME.txt) e o .zip. Nunca rodou num Windows de verdade:
+  janela, Retina/DPI, F11, fontes, sons e o terminal ainda a conferir lá.

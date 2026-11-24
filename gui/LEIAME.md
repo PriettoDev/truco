@@ -16,10 +16,17 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | `make -C gui teste` | compila e roda o teste automático (não precisa da raylib nem de janela) |
 | `make -C gui run-teste ARGS='--placar 11 11'` | o jogo com os atalhos de teste: começa em 11 x 11, para chegar logo ao fim de partida (só neste build) |
 | `make -C gui gabarito` | gera o gabarito da arte em `assets/gabarito/` |
+| `make -C gui windows` | do Mac, gera `output/windows/truco_gui.exe` e `truco.exe` (sem mexer no build do Mac) |
+| `make -C gui pacote` | monta `output/TrucoNoBarDoPato/` (o `.exe`, `assets/`, `Jogar.bat` e `LEIAME.txt`) e o `.zip` dela |
 | `make -C gui clean` | apaga os executáveis |
 
 - **macOS:** `brew install raylib`. Feito isso, os comandos acima funcionam sem configuração.
-- **Windows:** compile no shell do MSYS2 ou do w64devkit, com a raylib em
+- **Windows, a partir do Mac:** `brew install mingw-w64` e a raylib 6.2
+  oficial para Windows em `terceiros/` (ignorada pelo git):
+  `gh release download 6.2 -R raysan5/raylib -p 'raylib-6.2_win64_mingw-w64.zip'`
+  e descompactar lá. O `.exe` é estático (não precisa de DLL ao lado) e
+  abre sem o console; `make -C gui windows COM_CONSOLE=1` mostra o log.
+- **Windows, num Windows:** compile no shell do MSYS2 ou do w64devkit, com a raylib em
   `C:/raylib/raylib`, ou indique outro lugar com
   `make RAYLIB_INC=... RAYLIB_LIB=...`. Com `make SEM_CONSOLE=1`, a janela
   preta do console não aparece.

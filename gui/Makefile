@@ -9,6 +9,9 @@
 #                      ARGS='--placar 11 11' (comeca com 11 x 11)
 #   make teste      -> compila e roda os testes automaticos (sem raylib)
 #   make gabarito   -> gera o gabarito da arte em assets/gabarito/
+#   make windows    -> do Mac, o .exe para Windows (output/windows/)
+#   make pacote     -> a pasta para levar ao Windows: o .exe, assets/ e o
+#                      LEIAME.txt (output/TrucoNoBarDoPato e o .zip dela)
 #   make clean      -> apaga os executaveis
 #
 # Windows: rode no shell do MSYS2 ou do w64devkit (precisa de sh e mkdir -p).
@@ -64,7 +67,7 @@ GABARITO = $(OUT_DIR)/gabarito$(EXE)
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
 TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c
 
-.PHONY: all gui terminal run run-teste teste gabarito clean
+.PHONY: all gui terminal run run-teste teste gabarito windows pacote clean
 
 all: gui
 
@@ -113,5 +116,56 @@ $(GABARITO): $(MODULOS) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
 gabarito: $(GABARITO)
 	$(GABARITO)
 
+# ------------------------------------------------------------- Windows
+# Compilacao cruzada do Mac para o Windows, sem mexer no build do Mac:
+# outro compilador, outra raylib e outra pasta de saida. Precisa de
+#   brew install mingw-w64
+# e da raylib oficial para Windows na MESMA versao do Mac (6.2), em
+# ../terceiros/ (ignorada pelo git):
+#   gh release download 6.2 -R raysan5/raylib -p 'raylib-6.2_win64_mingw-w64.zip'
+# -static leva junto a libgcc e a winpthread: o .exe roda num Windows
+# limpo, sem DLL nenhuma ao lado. -mwindows esconde a janela preta do
+# console (para ver o log das conferencias: make windows COM_CONSOLE=1).
+WIN_CC      = x86_64-w64-mingw32-gcc
+WIN_RAYLIB ?= ../terceiros/raylib-6.2_win64_mingw-w64
+WIN_DIR     = $(OUT_DIR)/windows
+WIN_GRAFICO = $(WIN_DIR)/truco_gui.exe
+WIN_TERMINAL = $(WIN_DIR)/truco.exe
+WIN_LDLIBS  = -static -lraylib -lopengl32 -lgdi32 -lwinmm
+ifneq ($(COM_CONSOLE),1)
+    WIN_LDLIBS += -mwindows
+endif
+
+windows: $(WIN_GRAFICO) $(WIN_TERMINAL)
+
+$(WIN_DIR):
+	mkdir -p $@
+
+$(WIN_GRAFICO): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(WIN_DIR)
+	@command -v $(WIN_CC) >/dev/null || { echo "Falta o mingw-w64: brew install mingw-w64"; exit 1; }
+	@test -f $(WIN_RAYLIB)/lib/libraylib.a || { echo "Falta a raylib para Windows em $(WIN_RAYLIB) (veja o comentario no Makefile)"; exit 1; }
+	$(WIN_CC) $(CFLAGS) -I$(SRC_DIR) -I$(WIN_RAYLIB)/include $(MODULOS) $(GUI_SRC) -L$(WIN_RAYLIB)/lib $(WIN_LDLIBS) -o $@
+
+# O terminal (a entrega do edital) tambem, igual ao do Mac: so os .c de src/.
+$(WIN_TERMINAL): $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/*.h) | $(WIN_DIR)
+	$(WIN_CC) $(CFLAGS) $(SRC_DIR)/*.c -static -o $@
+
+# A pasta para levar ao Windows. O jogo procura os recursos em
+# <pasta do .exe>/../assets/ (recursos.c, som.c), entao o .exe vai em
+# jogo/ e os recursos em assets/, um ao lado do outro. Sem o gabarito e os
+# LEIAME (so servem para fazer a arte) e com o Jogar.bat na raiz.
+PACOTE = $(OUT_DIR)/TrucoNoBarDoPato
+
+pacote: windows
+	rm -rf $(PACOTE) $(PACOTE).zip
+	mkdir -p $(PACOTE)/jogo
+	cp $(WIN_GRAFICO) $(WIN_TERMINAL) $(PACOTE)/jogo/
+	rsync -a --exclude gabarito --exclude LEIAME.md --exclude .DS_Store ../assets/ $(PACOTE)/assets/
+	cp pacote/LEIAME.txt $(PACOTE)/LEIAME.txt
+	printf '@echo off\r\ncd /d "%%~dp0jogo"\r\nstart "" truco_gui.exe\r\n' > $(PACOTE)/Jogar.bat
+	cd $(OUT_DIR) && zip -qr TrucoNoBarDoPato.zip TrucoNoBarDoPato
+	@du -sh $(PACOTE) $(PACOTE).zip
+
 clean:
 	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(GABARITO)
+	rm -rf $(WIN_DIR) $(PACOTE) $(PACOTE).zip
