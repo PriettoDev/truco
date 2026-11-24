@@ -11,7 +11,11 @@ B=$(brew --prefix raylib)
 GUI=$(ls "$RAIZ"/gui/*.c | grep -v main_gui.c)
 MOD=$(ls "$RAIZ"/src/*.c | grep -v /main.c)
 mkdir -p "$PASTA"
-gcc -Wall -std=c99 -O2 "$@" -I"$RAIZ/gui" -I"$RAIZ/src" -I"$B/include" "$RAIZ/gui/ferramentas/captura_mesa.c" \
+# TEMPORARIO, como no gui/Makefile: sai quando o autor corrigir o
+# src/caderneta.c (no Mac ele chama _commit e _fileno, que so existem no
+# Windows). So o caderneta.c usa esses dois nomes.
+CADERNETA_TEMP="-D_commit=fsync -D_fileno=fileno"
+gcc -Wall -std=c99 -O2 $CADERNETA_TEMP "$@" -I"$RAIZ/gui" -I"$RAIZ/src" -I"$B/include" "$RAIZ/gui/ferramentas/captura_mesa.c" \
     $GUI $MOD -L"$B/lib" -lraylib -o "$RAIZ/output/captura_mesa"
 cd "$PASTA"
 "$RAIZ/output/captura_mesa" 2>&1 | grep -E "CONFERENCIA|CAPTURA" || true

@@ -29,6 +29,22 @@ MODULOS   = $(filter-out $(SRC_DIR)/main.c,$(wildcard $(SRC_DIR)/*.c))
 GUI_SRC   = $(wildcard *.c)
 CABECALHOS = $(wildcard *.h) $(wildcard $(SRC_DIR)/*.h)
 
+# TEMPORARIO: sai quando o autor da caderneta corrigir src/caderneta.c.
+# No bloco que nao e Windows, ele chama _commit e _fileno, que so existem
+# no Windows: no Mac e no Linux o arquivo nao compila. Sem mexer no arquivo
+# (src/ e dos colegas), os builds da interface que nao sao Windows compilam
+# so o caderneta.c, separado, trocando os dois nomes pelos equivalentes
+# POSIX (fsync e fileno; o unistd.h ele ja inclui). Os outros modulos
+# compilam como sempre. O "make terminal" fica como os colegas deixaram.
+CADERNETA_C    = $(SRC_DIR)/caderneta.c
+MODULOS_RESTO  = $(filter-out $(CADERNETA_C),$(MODULOS))
+CADERNETA_O    = $(OUT_DIR)/obj/caderneta.o
+ifeq ($(OS),Windows_NT)
+    CADERNETA_FLAGS =
+else
+    CADERNETA_FLAGS = -D_commit=fsync -D_fileno=fileno
+endif
+
 ifeq ($(OS),Windows_NT)
     EXE        = .exe
     # Caminho padrao do instalador oficial da raylib para Windows.
@@ -79,11 +95,16 @@ terminal: $(TERMINAL)
 $(TERMINAL): $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/*.h) | $(OUT_DIR)
 	$(CC) $(CFLAGS) $(SRC_DIR)/*.c -o $@
 
-$(GRAFICO): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GRAFICO): $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 $(OUT_DIR):
 	mkdir -p $@
+
+# TEMPORARIO (ver CADERNETA_FLAGS acima): o caderneta.c sozinho.
+$(CADERNETA_O): $(CADERNETA_C) $(SRC_DIR)/caderneta.h $(SRC_DIR)/arvore_avl.h
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(CADERNETA_FLAGS) -c $(CADERNETA_C) -o $@
 
 run: $(GRAFICO)
 	$(GRAFICO)
@@ -93,14 +114,14 @@ run: $(GRAFICO)
 # O executavel de entrega (truco_gui) nao tem esse codigo.
 ARGS ?=
 
-$(GRAFICO_TESTE): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -DMODO_TESTE -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GRAFICO_TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -DMODO_TESTE -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 run-teste: $(GRAFICO_TESTE)
 	$(GRAFICO_TESTE) $(ARGS)
 
-$(TESTE): $(MODULOS) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS) $(TESTE_SRC) -o $@
+$(TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) -o $@
 
 # Roda sempre (mesmo sem recompilar): o resultado e o que interessa.
 teste: $(TESTE)
@@ -110,8 +131,8 @@ teste: $(TESTE)
 # main do jogo) e salva as imagens em ../assets/gabarito/.
 GABARITO_SRC = ferramentas/gabarito.c $(filter-out main_gui.c,$(GUI_SRC))
 
-$(GABARITO): $(MODULOS) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GABARITO_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GABARITO): $(MODULOS_RESTO) $(CADERNETA_O) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GABARITO_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 gabarito: $(GABARITO)
 	$(GABARITO)
@@ -167,5 +188,5 @@ pacote: windows
 	@du -sh $(PACOTE) $(PACOTE).zip
 
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(GABARITO)
+	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(GABARITO) $(CADERNETA_O)
 	rm -rf $(WIN_DIR) $(PACOTE) $(PACOTE).zip
