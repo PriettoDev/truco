@@ -171,7 +171,7 @@ static void arte_do_time(int dupla, Rectangle r, float tempo) {
     {
         float raio = r.width * 0.46f;
         Vector2 p[10];
-        DrawCircleV((Vector2){ c.x + 2, c.y + 3 }, raio, Fade(BLACK, 0.4f));
+        ui_sombra_circulo(c, raio, TEMA_SOMBRA_PECA_DY, TEMA_SOMBRA_PECA_ESPALHA * 0.7f, TEMA_SOMBRA_PECA_OPAC);
         DrawCircleGradient(c, raio, ColorBrightness(cor, 0.25f), ColorBrightness(cor, -0.35f));
         DrawRing(c, raio - 5.0f, raio, 0, 360, 48, TEMA_COR_MOLDURA);
         for (int k = 0; k < 10; k++) {   /* estrela de 5 pontas */
@@ -261,13 +261,10 @@ static void meio_do_placar(const HudDados *d, Rectangle m) {
 static void desenhar_placar(const HudDados *d) {
     Rectangle r = HUD_PLACAR, in = por_dentro(r);
     float metade = (in.width - PLACAR_MEIO) * 0.5f;
-    /* Sombra macia e larga: o placar fica na frente da ponta da garrafa
-       (assentos 0 e 1) e tem de parecer uma placa por cima do cenario. */
-    for (int k = 0; k < 6; k++) {
-        float e = 4.0f + 5.0f * k;
-        DrawRectangleRounded((Rectangle){ r.x - e * 0.5f, r.y + 6.0f, r.width + e, r.height + e * 0.8f }, 0.12f, 8,
-                             Fade(BLACK, 0.07f));
-    }
+    /* Sombra de painel grande (alem da do quadro): o placar fica na frente
+       da ponta da garrafa (assentos 0 e 1) e tem de parecer uma placa por
+       cima do cenario. */
+    ui_sombra_painel(r, 1.0f);
     ui_quadro(r, TOPO_BORDA, 1.0f);
     /* time azul SEMPRE a esquerda, vermelho a direita */
     metade_do_time(d, 0, (Rectangle){ in.x, in.y, metade, in.height });
@@ -331,6 +328,7 @@ static void desenhar_cartas_fortes(const HudDados *d) {
     /* O painel acompanha a vira da mesa: vira de costas quando ela entra no
        monte (fim da mao) e de face quando ela pousa na distribuicao. */
     carta_virando(d->vira, (Rectangle){ xv, yv, lv, av }, d->viraVersos);
+    ui_sombra_peca(placa, 1.0f);
     DrawRectangleRounded(placa, 0.4f, 6, (Color){ 26, 20, 16, 255 });
     DrawRectangleRoundedLinesEx(placa, 0.4f, 6, 2.0f, TEMA_COR_MOLDURA);
     ui_titulo("VIRA", placa.x + placa.width * 0.5f, placa.y + 2.0f, 28.0f, TEMA_COR_MOLDURA);
@@ -396,14 +394,9 @@ static void desenhar_resposta(const HudDados *d, const Botao *b, int total) {
     int n = total - 1;   /* o ultimo e o VAR: fora do grupo e sem tecla */
     Rectangle g = { b[0].area.x, b[0].area.y, b[0].area.width, b[n - 1].area.y + b[n - 1].area.height - b[0].area.y };
     float p = respira(d->tempo, 0.0f);
-    /* tres camadas de halo dourado (a de dentro mais forte), sem moldura:
-       um brilho que se ve de longe sem virar mais uma caixa; o halo de
-       fora para antes do VAR que fica acima do grupo */
-    for (int k = 2; k >= 0; k--) {
-        float e = 8.0f + 11.0f * k + 7.0f * p;
-        DrawRectangleRounded((Rectangle){ g.x - e, g.y - e, g.width + 2 * e, g.height + 2 * e }, 0.12f, 10,
-                             Fade(TEMA_COR_MOLDURA, (0.22f + 0.22f * p) * (1.0f - 0.28f * k)));
-    }
+    /* um halo macio dourado claro, aditivo (clareia a madeira, nao a
+       cobre), respirando: ve-se de longe sem virar mais uma caixa */
+    ui_brilho(g, TEMA_HALO_ESPALHA, TEMA_HALO_COR, TEMA_HALO_MIN + (TEMA_HALO_MAX - TEMA_HALO_MIN) * p);
     for (int i = 0; i < n; i++) botao_de_resposta(&b[i], i + 1, destaque[b[i].acao]);
     {
         UiBotao estado = { destaque[b[n].acao] };
@@ -457,12 +450,11 @@ void hud_desenhar(const HudDados *dados) {
     }
     for (int i = 0; i < n; i++) {
         UiBotao estado = { destaque[b[i].acao] };   /* o mesmo botao de todas as telas (ui.c) */
-        /* PEDIR TRUCO pulsa de leve quando o pedido e possivel */
+        /* PEDIR TRUCO disponivel: o halo da resposta, mais fraco */
         if (b[i].acao == HUD_PEDIR_TRUCO && b[i].ativo) {
             float p = respira(dados->tempo, 0.0f);
-            Rectangle g = { b[i].area.x - 4 - 5 * p, b[i].area.y - 4 - 5 * p, b[i].area.width + 8 + 10 * p,
-                            b[i].area.height + 8 + 10 * p };
-            DrawRectangleRounded(g, 0.2f, 8, Fade((Color){ 255, 140, 60, 255 }, 0.15f + 0.25f * p));
+            ui_brilho(b[i].area, TEMA_HALO_ESPALHA * 0.8f, TEMA_HALO_COR,
+                      TEMA_HALO_PEDIR_MIN + (TEMA_HALO_PEDIR_MAX - TEMA_HALO_PEDIR_MIN) * p);
         }
         ui_botao_desenhar(&estado, b[i].area, b[i].rotulo, b[i].cor, b[i].tamanhoTexto, b[i].ativo);
     }

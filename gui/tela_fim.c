@@ -99,6 +99,7 @@ static void desenhar_aba(int i, const char *rotulo, float a) {
     float d = botaoAba[i].destaque;
     Color fundo = escolhida ? TEMA_COR_MOLDURA : ColorBrightness((Color){ 52, 44, 36, 255 }, 0.3f * d);
     Color texto = escolhida ? (Color){ 30, 20, 12, 255 } : TEMA_COR_TEXTO;
+    ui_sombra_peca(r, a);
     DrawRectangleRounded(r, 0.3f, 8, Fade(fundo, a));
     if (!escolhida) DrawRectangleRoundedLinesEx(r, 0.3f, 8, 2.0f, Fade(TEMA_COR_MOLDURA, a));
     ui_titulo_que_cabe(rotulo, r.x + r.width * 0.5f, r.y + (r.height - 30.0f) * 0.5f, 30.0f, r.width - 16.0f, Fade(texto, a));

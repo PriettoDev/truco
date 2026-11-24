@@ -6,6 +6,7 @@
 #include "recursos.h"
 #include "som.h"
 #include "anima.h"   /* ritmo do icone de tecla */
+#include "rlgl.h"    /* triangulos com cor por vertice (sombra redonda) */
 
 #define UI_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes, como no HUD */
 
@@ -86,11 +87,10 @@ static Texture2D quadro_provisorio(void) {
 /* Desenha a textura em 9 fatias: fw e fh sao a fatia NA IMAGEM, borda e a
    largura dela NA TELA. Cantos sem deformar, bordas esticando no
    comprimento, o meio nos dois sentidos. */
-static void nove_fatias(Texture2D t, float fw, float fh, Rectangle r, float borda, float alfa) {
+static void nove_fatias_tinta(Texture2D t, float fw, float fh, Rectangle r, float borda, Color tinta) {
     float b = borda, metade = (r.width < r.height ? r.width : r.height) * 0.5f;
     float sx[4] = { 0, fw, t.width - fw, (float)t.width }, sy[4] = { 0, fh, t.height - fh, (float)t.height };
     float dx[4], dy[4];
-    Color tinta = Fade(WHITE, alfa);
     if (b > metade) b = metade;
     dx[0] = r.x; dx[1] = r.x + b; dx[2] = r.x + r.width - b; dx[3] = r.x + r.width;
     dy[0] = r.y; dy[1] = r.y + b; dy[2] = r.y + r.height - b; dy[3] = r.y + r.height;
@@ -101,13 +101,120 @@ static void nove_fatias(Texture2D t, float fw, float fh, Rectangle r, float bord
                            tinta);
 }
 
+static void nove_fatias(Texture2D t, float fw, float fh, Rectangle r, float borda, float alfa) {
+    nove_fatias_tinta(t, fw, fh, r, borda, Fade(WHITE, alfa));
+}
+
+/* ------------------------------------------------------ sombra e brilho */
+
+/* A textura da sombra: um quadrado branco cuja opacidade e a de um
+   retangulo arredondado borrado. SOMBRA_FATIA px de cada lado sao a
+   fatia: metade fora da borda da forma (onde esmaece ate zero) e metade
+   dentro (onde chega ao cheio); o canto e um quarto de circulo do raio de
+   meia fatia. Branca para servir as duas coisas: tingida de preto e a
+   sombra, de dourado (aditiva) e o halo. Gerada uma vez, como o quadro
+   provisorio. */
+#define SOMBRA_FATIA 32
+static Texture2D textura_sombra(void) {
+    static Texture2D t;
+    static int pronto = 0;
+    const int n = 2 * SOMBRA_FATIA + 2;
+    const float meia = SOMBRA_FATIA * 0.5f;
+    Image img;
+    if (pronto) return t;
+    img = GenImageColor(n, n, BLANK);
+    for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++) {
+            /* distancia ate o "esqueleto" (o miolo menos o raio do canto) */
+            float px = x + 0.5f, py = y + 0.5f;
+            float qx = fmaxf(0.0f, SOMBRA_FATIA - fminf(px, n - px)), qy = fmaxf(0.0f, SOMBRA_FATIA - fminf(py, n - py));
+            float s = (sqrtf(qx * qx + qy * qy) - meia) / meia;   /* -1 no cheio, 0 na borda, +1 no fim */
+            float u = fminf(1.0f, fmaxf(0.0f, (s + 1.0f) * 0.5f));
+            /* esmaece sem degrau: suave nas duas pontas (smoothstep) */
+            float a = 1.0f - u * u * (3.0f - 2.0f * u);
+            ImageDrawPixel(&img, x, y, (Color){ 255, 255, 255, (unsigned char)(255.0f * a + 0.5f) });
+        }
+    t = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
+    pronto = 1;
+    return t;
+}
+
+/* A forma r, espalhando e (metade fora, metade dentro da borda: a fatia na
+   tela e 2e). Forma pequena: o espalhamento encolhe para caber. */
+static void sombra_tingida(Rectangle r, float e, Color tinta) {
+    float limite = fminf(r.width, r.height) * 0.5f;
+    if (e > limite) e = limite;
+    if (e < 1.0f || tinta.a == 0) return;
+    nove_fatias_tinta(textura_sombra(), (float)SOMBRA_FATIA, (float)SOMBRA_FATIA,
+                      (Rectangle){ r.x - e, r.y - e, r.width + 2.0f * e, r.height + 2.0f * e }, 2.0f * e, tinta);
+}
+
+void ui_sombra(Rectangle r, float deslocamento, float espalhamento, float opacidade) {
+    if (opacidade <= 0.0f) return;
+    sombra_tingida((Rectangle){ r.x, r.y + deslocamento, r.width, r.height }, espalhamento, Fade(BLACK, opacidade));
+}
+
+void ui_sombra_tecla(Rectangle r, float alfa) {
+    ui_sombra(r, TEMA_SOMBRA_TECLA_DY, TEMA_SOMBRA_TECLA_ESPALHA, TEMA_SOMBRA_TECLA_OPAC * alfa);
+}
+
+void ui_sombra_peca(Rectangle r, float alfa) {
+    ui_sombra(r, TEMA_SOMBRA_PECA_DY, TEMA_SOMBRA_PECA_ESPALHA, TEMA_SOMBRA_PECA_OPAC * alfa);
+}
+
+void ui_sombra_painel(Rectangle r, float alfa) {
+    ui_sombra(r, TEMA_SOMBRA_PAINEL_DY, TEMA_SOMBRA_PAINEL_ESPALHA, TEMA_SOMBRA_PAINEL_OPAC * alfa);
+}
+
+void ui_sombra_circulo(Vector2 c, float raio, float deslocamento, float espalhamento, float opacidade) {
+    /* aneis com a opacidade por vertice, na mesma curva da textura: cheia
+       ate raio - e, metade na borda, zero em raio + e */
+    const int passos = 8, lados = 48;
+    float e = fminf(espalhamento, raio);
+    if (opacidade <= 0.0f) return;
+    c.y += deslocamento;
+    DrawCircleV(c, raio - e, Fade(BLACK, opacidade));
+    rlBegin(RL_TRIANGLES);
+    for (int k = 0; k < passos; k++) {
+        float r0 = raio - e + 2.0f * e * k / passos, r1 = raio - e + 2.0f * e * (k + 1) / passos;
+        float u0 = (float)k / passos, u1 = (float)(k + 1) / passos;
+        unsigned char a0 = (unsigned char)(255.0f * opacidade * (1.0f - u0 * u0 * (3.0f - 2.0f * u0)));
+        unsigned char a1 = (unsigned char)(255.0f * opacidade * (1.0f - u1 * u1 * (3.0f - 2.0f * u1)));
+        for (int i = 0; i < lados; i++) {
+            float g0 = 2.0f * PI * i / lados, g1 = 2.0f * PI * (i + 1) / lados;
+            Vector2 f0 = { c.x + cosf(g0) * r1, c.y + sinf(g0) * r1 }, d0 = { c.x + cosf(g0) * r0, c.y + sinf(g0) * r0 };
+            Vector2 f1 = { c.x + cosf(g1) * r1, c.y + sinf(g1) * r1 }, d1 = { c.x + cosf(g1) * r0, c.y + sinf(g1) * r0 };
+            /* mesma ordem dos vertices do DrawRing da raylib (frente para a tela) */
+            rlColor4ub(0, 0, 0, a1); rlVertex2f(f0.x, f0.y);
+            rlColor4ub(0, 0, 0, a0); rlVertex2f(d0.x, d0.y);
+            rlColor4ub(0, 0, 0, a0); rlVertex2f(d1.x, d1.y);
+            rlColor4ub(0, 0, 0, a0); rlVertex2f(d1.x, d1.y);
+            rlColor4ub(0, 0, 0, a1); rlVertex2f(f1.x, f1.y);
+            rlColor4ub(0, 0, 0, a1); rlVertex2f(f0.x, f0.y);
+        }
+    }
+    rlEnd();
+}
+
+void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade) {
+    if (intensidade <= 0.0f) return;
+    /* aditivo: a luz soma a madeira (clareia), nunca a cobre de dourado */
+    BeginBlendMode(BLEND_ADDITIVE);
+    sombra_tingida(r, espalhamento, Fade(cor, intensidade));
+    EndBlendMode();
+}
+
 static void anotar_quadro(Rectangle r, float borda);
 
 void ui_quadro(Rectangle r, float borda, float alfa) {
     Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio();
-    /* sombra no que esta atras, para o quadro descolar da mesa */
+    /* sombra macia no que esta atras, para o quadro descolar da mesa (os
+       grandes mais forte) */
     anotar_quadro(r, borda);
-    DrawRectangleRounded((Rectangle){ r.x + 6, r.y + 8, r.width, r.height }, 0.04f, 6, Fade(BLACK, 0.35f * alfa));
+    if (r.height >= TEMA_SOMBRA_PAINEL_ALTURA) ui_sombra_painel(r, alfa);
+    else ui_sombra_peca(r, alfa);
     /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
        fatias de 128) */
     nove_fatias(t, (float)t.width * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO,
@@ -272,7 +379,7 @@ void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color 
     int isentoAntes = textoIsento;
     /* COR SOLIDA (a moldura de madeira fica so nos paineis): sombra, a placa
        na cor do botao e um contorno creme que acende com o mouse em cima. */
-    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.35f, 10, Fade(BLACK, 0.4f));
+    ui_sombra_peca(e, 1.0f);
     DrawRectangleRounded(e, 0.35f, 10, fundo);
     DrawRectangleRoundedLinesEx(e, 0.35f, 10, 3.0f, Fade(texto, 0.5f + 0.5f * d));
     ui_leitura_elemento(e, rotulo[0] ? rotulo : "botao");
@@ -316,11 +423,9 @@ float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float
     Rectangle tampo = { corpo.x + 3.0f, corpo.y + 2.0f, corpo.width - 6.0f, corpo.height - lado - 2.0f };
     if (alfa <= 0.0f) return w;
     ui_leitura_elemento(corpo, "tecla");
-    if (respiro > 0.0f)
-        DrawRectangleRounded((Rectangle){ corpo.x - 8 - 6 * respiro, corpo.y - 8 - 6 * respiro, corpo.width + 16 + 12 * respiro,
-                                          corpo.height + 16 + 12 * respiro }, 0.4f, 8,
-                             Fade(TEMA_COR_MOLDURA, (0.10f + 0.22f * respiro) * alfa));
-    DrawRectangleRounded((Rectangle){ corpo.x + 3, corpo.y + 5, corpo.width, corpo.height }, 0.3f, 8, Fade(BLACK, 0.45f * alfa));
+    /* respirando: o halo macio em volta (a mesma peca do brilho do truco) */
+    if (respiro > 0.0f) ui_brilho(corpo, 10.0f + 8.0f * respiro, TEMA_HALO_COR, (0.15f + 0.30f * respiro) * alfa);
+    ui_sombra_tecla(corpo, alfa);
     DrawRectangleRounded(corpo, 0.3f, 8, Fade(TECLA_LATERAL, alfa));
     /* sem contorno escuro: a tecla clara com a sombra embaixo ja se le sozinha */
     DrawRectangleRounded(tampo, 0.3f, 8, Fade(TEMA_COR_TEXTO, alfa));

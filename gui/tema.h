@@ -41,6 +41,36 @@
 #define TEMA_COR_MOLDURA  ((Color){ 214, 170,  80, 255 })   /* dourado */
 #define TEMA_COR_PAINEL   ((Color){  18,  14,  12, 225 })
 
+/* --------------------------------------------------- sombras e brilhos */
+
+/* SOMBRA MACIA das pecas de interface (ui_sombra, ui.c): so para baixo
+   (a luz vem de cima, nada para o lado), espalhando e esmaecendo ate zero.
+   Tres pesos: a tecla e a mais leve (e pequena e fica dentro de botoes e
+   paineis), as pecas medias (botoes, campos, crachas, fichas, abas,
+   plaquinhas e os paineis do topo) e os paineis grandes, que descolam
+   mais do fundo. As sombras de contato das cartas e dos objetos da mesa
+   sao outra coisa e ficam no cartas_mesa.c e no objetos_mesa.c. */
+#define TEMA_SOMBRA_TECLA_DY       4.0f
+#define TEMA_SOMBRA_TECLA_ESPALHA 10.0f
+#define TEMA_SOMBRA_TECLA_OPAC     0.25f
+#define TEMA_SOMBRA_PECA_DY        5.0f
+#define TEMA_SOMBRA_PECA_ESPALHA  12.0f
+#define TEMA_SOMBRA_PECA_OPAC      0.30f
+#define TEMA_SOMBRA_PAINEL_DY      6.0f
+#define TEMA_SOMBRA_PAINEL_ESPALHA 14.0f
+#define TEMA_SOMBRA_PAINEL_OPAC    0.35f
+#define TEMA_SOMBRA_PAINEL_ALTURA 300.0f   /* quadro a partir desta altura = painel grande */
+
+/* HALO da resposta ao truco (ui_brilho, mistura aditiva: ilumina a
+   madeira em vez de escurecer). Respira entre o minimo e o maximo; no
+   PEDIR TRUCO disponivel o mesmo halo, mais fraco. */
+#define TEMA_HALO_COR           ((Color){ 255, 214, 130, 255 })   /* dourado claro */
+#define TEMA_HALO_ESPALHA       30.0f
+#define TEMA_HALO_MIN           0.20f
+#define TEMA_HALO_MAX           0.45f
+#define TEMA_HALO_PEDIR_MIN     0.08f
+#define TEMA_HALO_PEDIR_MAX     0.20f
+
 /* ---------------------------------------------------------- mesa e fundo */
 
 #define TEMA_FUNDO_ESCURO   ((Color){  20,  13,  10, 255 })   /* cantos do boteco */

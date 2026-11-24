@@ -15,6 +15,7 @@ void ficha_desenhar(int assento, const char *nome, const char *palavra, TipoFich
     Color fundo = tipo == FICHA_PEDIDO ? (Color){ 112, 34, 18, 255 }
                                        : (tipo == FICHA_ACEITOU ? (Color){ 26, 84, 44, 255 } : (Color){ 84, 64, 54, 255 });
     if (alfa <= 0.0f) return;
+    ui_sombra_peca(f, alfa);
     DrawRectangleRounded(f, 0.5f, 10, Fade(fundo, alfa));
     DrawRectangleRoundedLinesEx(f, 0.5f, 10, 2.5f, Fade(tema_cor_da_dupla(assento), alfa));
     ui_leitura_elemento(f, palavra);

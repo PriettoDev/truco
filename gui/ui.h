@@ -32,6 +32,21 @@ void ui_fundo(float alfa);
    as mesmas fatias: madeira na borda e lousa escura no meio. 'borda' e a
    largura da moldura na tela, em px. */
 void ui_quadro(Rectangle r, float borda, float alfa);
+/* SOMBRA MACIA: a peca unica de toda sombra da interface. A sombra de um
+   retangulo arredondado deslocada 'deslocamento' px para baixo, que
+   comeca na borda dele e esmaece de forma continua ate zero em
+   'espalhamento' px (sem shader: uma textura pequena borrada, gerada uma
+   vez em codigo, desenhada em 9 fatias). 'opacidade' e a do miolo. Os
+   pesos padrao ficam em tema.h (TEMA_SOMBRA_*), pelos atalhos abaixo. */
+void ui_sombra(Rectangle r, float deslocamento, float espalhamento, float opacidade);
+void ui_sombra_tecla(Rectangle r, float alfa);
+void ui_sombra_peca(Rectangle r, float alfa);
+void ui_sombra_painel(Rectangle r, float alfa);
+/* A mesma sombra para um circulo (retratos, escudos). */
+void ui_sombra_circulo(Vector2 centro, float raio, float deslocamento, float espalhamento, float opacidade);
+/* HALO: a mesma tecnica da sombra, na cor dada e em mistura aditiva (soma
+   luz ao que esta atras), em volta de r, sem deslocamento. */
+void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade);
 #define UI_QUADRO_BORDA 22.0f   /* a dos paineis */
 
 /* Os paineis das telas: o quadro com a borda padrao. */

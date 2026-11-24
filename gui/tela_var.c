@@ -121,6 +121,7 @@ static void cabecalho(const RegistroRodada *r, float cx) {
         ui_titulo(TextFormat("%d", r->valorMao), chip.x + chip.width * 0.5f, chip.y + 32.0f, 52.0f, CHIP_ESCURO);
         desenho_carta_face(r->vira, v);
         ui_leitura_elemento(v, "vira do VAR");
+        ui_sombra_peca(placa, 1.0f);
         DrawRectangleRounded(placa, 0.4f, 6, (Color){ 26, 20, 16, 255 });
         DrawRectangleRoundedLinesEx(placa, 0.4f, 6, 2.0f, TEMA_COR_MOLDURA);
         ui_titulo("VIRA", placa.x + placa.width * 0.5f, placa.y + 3.0f, 28.0f, TEMA_COR_MOLDURA);

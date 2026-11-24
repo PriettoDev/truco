@@ -63,6 +63,7 @@ void crachas_desenhar(float giro, const char *const nomes[4]) {
         largura_do_nome(nomes[s], &tamanho);
         m = MeasureTextEx(f, nomes[s], tamanho, 1.0f);
         fundo.a = (unsigned char)(fundo.a * alfa);
+        ui_sombra_peca(r, alfa);
         DrawRectangleRounded(r, 0.5f, 8, fundo);
         DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.5f, Fade(cor, alfa));
         retrato_desenhar_ex(s, nomes[s], (Vector2){ r.x + 6.0f + CRACHA_RETRATO_RAIO, r.y + r.height * 0.5f },

@@ -338,6 +338,7 @@ void cartas_mesa_desenhar_rotulo_vira(float giro, int abre, unsigned semente, in
     Rectangle r = cartas_mesa_area_rotulo_vira(giro, abre, semente, camadas);
     float tam = 26.0f, esp = 3.0f;   /* o minimo de leitura (tema.h) */
     Vector2 med = ui_medir(FONTE_TITULO, "VIRA", tam, esp);
+    ui_sombra_peca(r, 1.0f);
     DrawRectangleRounded(r, 0.5f, 8, TEMA_COR_PAINEL);
     DrawRectangleRoundedLinesEx(r, 0.5f, 8, 2.0f, TEMA_COR_MOLDURA);
     ui_escrever(FONTE_TITULO, "VIRA", (Vector2){ r.x + (r.width - med.x) * 0.5f, r.y + (r.height - med.y) * 0.5f }, tam,

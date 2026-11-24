@@ -412,7 +412,7 @@ void telas_aviso_manilha(int naipe, Vector2 base, float tempo) {
     escala = 0.6f + 0.4f * bate(fminf(1.0f, entra));
     m = ui_medir(FONTE_TITULO, nome, 46.0f * escala, 1.0f);
     r = (Rectangle){ base.x - m.x * 0.5f - 26.0f, base.y - m.y - 20.0f, m.x + 52.0f, m.y + 16.0f };
-    DrawRectangleRounded((Rectangle){ r.x + 4, r.y + 6, r.width, r.height }, 0.4f, 8, Fade(BLACK, 0.4f * a));
+    ui_sombra_peca(r, a);
     DrawRectangleRounded(r, 0.4f, 8, Fade((Color){ 34, 22, 12, 255 }, a));
     DrawRectangleRoundedLinesEx(r, 0.4f, 8, 3.0f, Fade(TEMA_COR_MOLDURA, a));
     ui_titulo(nome, base.x, r.y + 8.0f, 46.0f * escala, Fade(TEMA_COR_MOLDURA, a));

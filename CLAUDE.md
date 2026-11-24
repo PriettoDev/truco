@@ -310,7 +310,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
   lugar de toda frase de instrução, igual em todas as telas (JOGAR e
   REVANCHE com ENTER, NÃO do ESC com ESC, FECHAR do VAR com ESC; o TAB
-  funciona no menu e no fim sem ser anunciado); a FICHA de um lance (ficha.c); texto só por
+  funciona no menu e no fim sem ser anunciado); a SOMBRA MACIA (ui_sombra:
+  textura borrada gerada em código, em 9 fatias, só para baixo; pesos
+  TEMA_SOMBRA_* em tema.h: tecla, peça e painel grande) em toda peça de
+  interface, e o HALO (ui_brilho, a mesma textura em mistura aditiva,
+  dourado claro) na resposta ao truco e no PEDIR TRUCO disponível; a FICHA de um lance (ficha.c); texto só por
   ui_escrever. REGRA DE LEITURA: nenhum texto abaixo de 26 px, contraste de
   pelo menos 4,5:1 contra o fundo real e nada desbotado (texto secundário
   em TEMA_COR_TEXTO_2; times em tema_cor_texto_da_dupla). gui/leitura.c
@@ -338,8 +342,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
   longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).
   Resposta: três botões sólidos (ACEITAR, PEDIR MAIS, CORRER) com as
-  teclas 1, 2, 3 dentro e só um brilho dourado suave que respira em
-  volta (sem moldura), e o VAR acima deles; nada escurece a tela.
+  teclas 1, 2, 3 dentro e só um halo dourado claro, aditivo, que respira
+  de 20% a 45% em volta (sem moldura), e o VAR acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
