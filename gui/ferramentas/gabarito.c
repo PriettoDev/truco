@@ -519,7 +519,7 @@ static void tela_anuncio(void) {
     dados_do_hud(&d);
     mesa_de_exemplo();
     hud_desenhar(&d);
-    telas_anuncio_pedido(3, NOMES_TELAS[3], 12, "DOZE", 1.15f);
+    telas_anuncio_pedido(3, 12, "DOZE", (Vector2){ 260, 430 }, crachas_area(3, 0.0f, NOMES_TELAS[3], NULL), 1.15f);
     area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; aqui no doze (1,36 vez)");
     area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 1, 1,18 e 1,36 vez");
     area((Rectangle){ 0, 814, 1920, 206 }, 0, "faixa de quem pediu (do jogo)", "retrato pN, nome em fonte de titulo na cor do time, PEDIU");

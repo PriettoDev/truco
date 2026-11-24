@@ -155,24 +155,24 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
    passar na regra de leitura */
 static const Color COR_TRUCO_TEXTO = { 255, 136, 84, 255 };
 
-/* ANUNCIO DO PEDIDO em tres partes, cada uma com imagem opcional e
-   provisorio: (1) o ESTOURO de quadrinho atras (ui/grito_fundo.png), (2) a
-   PALAVRA (ui/grito_truco.png, grito_seis.png, grito_doze.png) e (3) a
-   FAIXA embaixo com o retrato e o NOME de quem pediu, em fonte de titulo
-   na cor do time, e "PEDIU". O letreiro bate primeiro; a faixa entra logo
-   depois. Tres niveis crescentes (truco, seis, doze): tamanho, tremor,
-   clarao, particulas e duracao do efeito (tudo dentro dos 1,2 s do estado,
-   que e ritmo da partida e nao muda). */
+/* ANUNCIO DO PEDIDO: (1) o ESTOURO de quadrinho atras (ui/grito_fundo.png),
+   girando devagar e pulsando, e (2) a PALAVRA (ui/grito_truco.png,
+   grito_seis.png, grito_doze.png). Quem pediu aparece sem texto: a palavra
+   nasce pequena no lugar dele e voa ate o centro, e o cracha dele pisca na
+   cor do time. ESCALADA bem marcada (tudo dentro dos 1,2 s do estado, que
+   e ritmo da partida e nao muda): TRUCO bate uma vez com tremor curto; SEIS
+   e maior, treme mais e solta faiscas; DOZE e o maior, com estouro duplo
+   (dois aneis), clarao e tremor longo. */
 typedef struct {
-    float escala, tremor, tremorDur, clarao, efeito;
-    int particulas;
+    float escala, tremor, tremorDur, clarao;
+    int faiscas, aneis;
 } NivelPedido;
 
 static NivelPedido nivel_do_pedido(int valor) {
     static const NivelPedido NIVEIS[3] = {
-        { 1.00f,  8.0f, 0.35f, 0.35f, 0.60f,  30 },   /* truco */
-        { 1.18f, 16.0f, 0.55f, 0.55f, 0.85f,  60 },   /* seis  */
-        { 1.36f, 28.0f, 0.80f, 0.80f, 1.10f, 110 },   /* doze  */
+        { 1.00f,  9.0f, 0.22f, 0.00f,   0, 0 },   /* truco: so a batida */
+        { 1.25f, 20.0f, 0.50f, 0.00f,  70, 0 },   /* seis: maior, treme mais, faiscas */
+        { 1.50f, 34.0f, 0.85f, 0.85f, 120, 2 },   /* doze: o maior, dois aneis, clarao, tremor longo */
     };
     return NIVEIS[valor >= 12 ? 2 : (valor >= 6 ? 1 : 0)];
 }
@@ -183,14 +183,14 @@ static RecursoId grito_do_valor(int valor) {
 
 Vector2 telas_tremor_do_pedido(int valor, float tempo) {
     NivelPedido n = nivel_do_pedido(valor);
-    float k;
-    if (tempo < 0.0f || tempo > n.tremorDur) return (Vector2){ 0, 0 };
-    k = 1.0f - tempo / n.tremorDur;
-    return (Vector2){ sinf(tempo * 83.0f) * n.tremor * k, cosf(tempo * 71.0f) * n.tremor * 0.6f * k };
+    float t = tempo - ANIMA_PEDIDO_VOO, k;   /* treme a partir da batida */
+    if (t < 0.0f || t > n.tremorDur) return (Vector2){ 0, 0 };
+    k = 1.0f - t / n.tremorDur;
+    return (Vector2){ sinf(t * 83.0f) * n.tremor * k, cosf(t * 71.0f) * n.tremor * 0.6f * k };
 }
 
-/* "Volta para tras" no fim da entrada: entra grande, passa um pouco do
-   tamanho e assenta. */
+/* "Volta para tras" no fim da entrada: passa um pouco do tamanho e
+   assenta. */
 static float bate(float u) {
     const float c = 1.9f;
     if (u >= 1.0f) return 1.0f;
@@ -200,6 +200,8 @@ static float bate(float u) {
 }
 
 #define PEDIDO_CENTRO ((Vector2){ 960.0f, 380.0f })
+#define PEDIDO_PALAVRA 200.0f   /* tamanho da letra da palavra no truco */
+#define PEDIDO_ESTOURO 420.0f   /* raio do estouro no truco */
 
 Rectangle telas_area_grito(int valor, int fundo) {
     NivelPedido n = nivel_do_pedido(valor);
@@ -209,8 +211,8 @@ Rectangle telas_area_grito(int valor, int fundo) {
 
 static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
     if (recurso_existe(REC_GRITO_FUNDO)) {
-        float w = 1400.0f * raio / 420.0f, h = 900.0f * raio / 420.0f;
-        recurso_desenhar(REC_GRITO_FUNDO, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
+        float w = 1400.0f * raio / PEDIDO_ESTOURO, h = 900.0f * raio / PEDIDO_ESTOURO;
+        recurso_desenhar_girado(REC_GRITO_FUNDO, c, (Vector2){ w, h }, giro * RAD2DEG, Fade(WHITE, a));
         return;
     }
     {
@@ -237,7 +239,7 @@ static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
 static void palavra(int valor, const char *nomeValor, Vector2 c, float tam, float a) {
     RecursoId id = grito_do_valor(valor);
     if (recurso_existe(id)) {
-        float w = 1000.0f * tam / 200.0f, h = 360.0f * tam / 200.0f;
+        float w = 1000.0f * tam / PEDIDO_PALAVRA, h = 360.0f * tam / PEDIDO_PALAVRA;
         recurso_desenhar(id, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
         return;
     }
@@ -258,55 +260,72 @@ static void palavra(int valor, const char *nomeValor, Vector2 c, float tam, floa
     }
 }
 
-static void particulas(int quantas, float u, float alcance) {
+/* Faiscas do seis e do doze: saem do centro na batida, rapidas e freando,
+   e caem um pouco. */
+static void faiscas(int quantas, float u, float alcance) {
     for (int i = 0; i < quantas; i++) {
         float ang = i * 2.399963f, vel = 0.45f + 0.55f * ((i * 37) % 23) / 23.0f;
-        float d = alcance * vel * (1.0f - (1.0f - u) * (1.0f - u));   /* sai rapido e freia */
+        float d = alcance * vel * (1.0f - (1.0f - u) * (1.0f - u));
         Vector2 p = { PEDIDO_CENTRO.x + cosf(ang) * d, PEDIDO_CENTRO.y + sinf(ang) * d * 0.7f + 140.0f * u * u };
         Color cor = (i % 3 == 0) ? WHITE : (i % 3 == 1 ? (Color){ 255, 200, 60, 255 } : (Color){ 255, 110, 40, 255 });
         float lado = 6.0f + (i % 4) * 2.0f;
-        DrawRectanglePro((Rectangle){ p.x, p.y, lado, lado * 0.6f }, (Vector2){ lado * 0.5f, lado * 0.3f },
-                         u * 720.0f + i * 40.0f, Fade(cor, 1.0f - u));
+        DrawRectanglePro((Rectangle){ p.x, p.y, lado * 2.2f, lado * 0.5f }, (Vector2){ lado * 1.1f, lado * 0.25f },
+                         ang * RAD2DEG, Fade(cor, 1.0f - u));
     }
 }
 
-void telas_anuncio_pedido(int assento, const char *nomePediu, int valor, const char *nomeValor, float tempo) {
+/* Um anel do estouro duplo, abrindo e sumindo. */
+static void anel(float u, float raioFinal) {
+    float r;
+    if (u <= 0.0f || u >= 1.0f) return;
+    r = raioFinal * (0.25f + 0.75f * (1.0f - (1.0f - u) * (1.0f - u)));
+    DrawRing(PEDIDO_CENTRO, r - 14.0f * (1.0f - u) - 3.0f, r, 0, 360, 96, Fade((Color){ 255, 236, 180, 255 }, 0.9f * (1.0f - u)));
+}
+
+void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2 origem, Rectangle cracha,
+                          float tempo) {
     NivelPedido n = nivel_do_pedido(valor);
-    float entra = tempo / 0.18f, tamPalavra = 200.0f * n.escala, tamNome = tamPalavra * 0.55f;
-    float faixaU = anima_suave((tempo - 0.12f) / 0.22f), u = tempo / n.efeito;
+    float voo = anima_suave(tempo / ANIMA_PEDIDO_VOO);   /* 0 na origem, 1 no centro */
+    float t = tempo - ANIMA_PEDIDO_VOO;                    /* desde a batida */
+    float tamFinal = PEDIDO_PALAVRA * n.escala, tam;
+    Vector2 c = { origem.x + (PEDIDO_CENTRO.x - origem.x) * voo, origem.y + (PEDIDO_CENTRO.y - origem.y) * voo };
     Color corTime = tema_cor_da_dupla(assento);
-    Vector2 c = PEDIDO_CENTRO;
-    if (entra > 1.0f) entra = 1.0f;
 
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.70f * fminf(1.0f, tempo / 0.08f)));
-    /* (1) o estouro, (2) a palavra: batem primeiro */
-    estouro(c, 420.0f * n.escala * (0.4f + 0.6f * bate(entra)), tempo * 0.25f, fminf(1.0f, entra * 2.0f), valor);
-    if (u < 1.0f) particulas(n.particulas, u, 900.0f * n.escala);
-    palavra(valor, nomeValor, c, tamPalavra * (1.0f + 0.6f * (1.0f - bate(entra))), fminf(1.0f, entra * 3.0f));
-
-    /* (3) a faixa de quem pediu, por cima do veu, subindo logo depois */
-    if (faixaU > 0.0f) {
-        float altura = tamNome + 56.0f, y = 1080.0f - altura - 60.0f + (1.0f - faixaU) * (altura + 80.0f);
-        Rectangle faixa = { 0, y, TELA_LARGURA, altura };
-        const char *pediu = "PEDIU";
-        float wPediu = ui_medir(FONTE_TITULO, pediu, tamNome * 0.6f, 1.0f).x;
-        float wNome = ui_medir(FONTE_TITULO, nomePediu, tamNome, 1.0f).x, livre = TELA_LARGURA - 200.0f - wPediu - 160.0f;
-        float raio = altura * 0.36f, total, x0;
-        if (wNome > livre) wNome = livre;
-        total = raio * 2.0f + 30.0f + wNome + 30.0f + wPediu;
-        x0 = (TELA_LARGURA - total) * 0.5f;
-        DrawRectangleRec(faixa, ColorBrightness(corTime, -0.62f));
-        DrawRectangle(0, (int)y, TELA_LARGURA, 6, corTime);
-        DrawRectangle(0, (int)(y + altura - 6), TELA_LARGURA, 6, corTime);
-        retrato_desenhar_ex(assento, nomePediu, (Vector2){ x0 + raio, y + altura * 0.5f }, raio, 5.0f, 1.0f);
-        ui_titulo_que_cabe(nomePediu, x0 + raio * 2.0f + 30.0f + wNome * 0.5f, y + (altura - tamNome) * 0.5f, tamNome,
-                           livre, tema_cor_texto_da_dupla(assento % 2));
-        ui_titulo(pediu, x0 + total - wPediu * 0.5f, y + (altura - tamNome * 0.6f) * 0.5f + tamNome * 0.12f,
-                  tamNome * 0.6f, TEMA_COR_MOLDURA);
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.62f * fminf(1.0f, tempo / 0.12f)));
+    /* o cracha de quem pediu pisca na cor do time, por cima do veu */
+    if (cracha.width > 0.0f) {
+        /* so contornos (o nome continua a vista): um aro forte e um halo
+           largo, acendendo e apagando */
+        float p = 0.5f + 0.5f * cosf(tempo * 2.0f * PI / ANIMA_PEDIDO_PISCA);
+        Rectangle g = { cracha.x - 6, cracha.y - 6, cracha.width + 12, cracha.height + 12 };
+        Rectangle h = { cracha.x - 16, cracha.y - 16, cracha.width + 32, cracha.height + 32 };
+        DrawRectangleRoundedLinesEx(h, 0.6f, 8, 12.0f, Fade(ColorBrightness(corTime, 0.4f), 0.15f + 0.35f * p));
+        DrawRectangleRoundedLinesEx(g, 0.5f, 8, 6.0f, Fade(ColorBrightness(corTime, 0.6f), 0.35f + 0.65f * p));
     }
-    /* o clarao da batida, mais forte a cada nivel */
-    if (tempo < n.efeito * 0.3f)
-        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(WHITE, n.clarao * (1.0f - tempo / (n.efeito * 0.3f))));
+    if (t < 0.0f) {
+        /* VOANDO: a palavra cresce do tamanho inicial ate o cheio, com um
+           rastro de luz na cor do time */
+        tam = tamFinal * (ANIMA_PEDIDO_TAM_INICIO + (1.0f - ANIMA_PEDIDO_TAM_INICIO) * voo);
+        DrawCircleGradient(c, tam * 0.9f, Fade(ColorBrightness(corTime, 0.4f), 0.55f), Fade(corTime, 0.0f));
+        palavra(valor, nomeValor, c, tam, fminf(1.0f, tempo / 0.06f));
+        return;
+    }
+    {
+        /* BATEU: o estouro aparece com a batida, depois gira devagar e
+           pulsa atras da palavra; a palavra passa do tamanho e assenta */
+        float b = bate(t / ANIMA_PEDIDO_BATIDA);
+        float pulso = 1.0f + 0.05f * sinf(t * 2.0f * PI / ANIMA_PEDIDO_PULSO);
+        float raio = PEDIDO_ESTOURO * n.escala * (0.4f + 0.6f * b) * pulso;
+        estouro(c, raio, t * ANIMA_PEDIDO_GIRO, fminf(1.0f, t / 0.06f + 0.3f), valor);
+        if (n.aneis >= 1) anel(t / ANIMA_PEDIDO_ANEL, 760.0f);
+        if (n.aneis >= 2) anel((t - ANIMA_PEDIDO_ANEL2) / ANIMA_PEDIDO_ANEL, 980.0f);
+        if (n.faiscas > 0 && t < 0.7f) faiscas(n.faiscas, t / 0.7f, 900.0f * n.escala);
+        tam = tamFinal * (1.0f + 0.25f * (1.0f - b));
+        palavra(valor, nomeValor, c, tam, 1.0f);
+        /* o clarao da batida (so o doze) */
+        if (n.clarao > 0.0f && t < 0.25f)
+            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(WHITE, n.clarao * (1.0f - t / 0.25f)));
+    }
 }
 
 void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, const char *nomePediu,

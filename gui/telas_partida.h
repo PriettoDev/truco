@@ -41,11 +41,16 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
 
 /* --- truco. nomeValor vem de partida_nome_do_valor ("TRUCO", "SEIS"...). */
 
-/* "TRUCO!" grande por cima da mesa, com o nome de quem pediu. tempo =
-   segundos de anuncio (a palavra entra crescendo). */
-void telas_anuncio_pedido(int assento, const char *nomePediu, int valor, const char *nomeValor, float tempo);
-/* O tremor da tela inteira no anuncio (cresce com o nivel do pedido). */
-Rectangle telas_area_grito(int valor, int fundo);   /* palavra (fundo 0) ou estouro (fundo 1), parados */
+/* ANUNCIO do pedido: so o estouro e a palavra. A palavra nasce pequena em
+   'origem' (o cracha de quem pediu ou, se ele esta na camera, a mao) e voa
+   ate o centro, onde bate; o cracha (se cracha.width > 0) pisca na cor do
+   time enquanto isso. tempo = segundos de anuncio. */
+void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2 origem, Rectangle cracha,
+                          float tempo);
+/* palavra (fundo 0) ou estouro (fundo 1), ja parados no centro */
+Rectangle telas_area_grito(int valor, int fundo);
+/* O tremor da tela inteira no anuncio (comeca na batida e cresce com o
+   nivel do pedido). */
 Vector2 telas_tremor_do_pedido(int valor, float tempo);
 
 /* Passa o computador para quem responde: "<quem pediu> pediu TRUCO!" e

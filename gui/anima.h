@@ -37,6 +37,25 @@
 #define ANIMA_ABERTURA_NOMES_DUR 0.35f
 #define ANIMA_ABERTURA_CORTE     0.25f   /* escurece no fim e corta para a distribuicao */
 #define ANIMA_ABERTURA_PARALAXE  9.0f    /* periodo da deriva lenta das camadas */
+/* Depois de entrar, cada avatar respira: escala vertical de ~2% e um
+   balanco leve, cada um num ritmo (periodo base + passo por avatar). */
+#define ANIMA_ABERTURA_RESPIRA       1.9f
+#define ANIMA_ABERTURA_RESPIRA_PASSO 0.23f
+#define ANIMA_ABERTURA_RESPIRA_ESCALA 0.02f
+#define ANIMA_ABERTURA_BALANCO_GRAUS 1.2f
+
+/* Anuncio do pedido de truco (telas_partida.c), dentro dos 1,2 s do
+   estado: a palavra nasce pequena no lugar de quem pediu e voa ate o
+   centro, onde bate. A escalada (tamanho, tremor, faiscas, estouro duplo,
+   clarao) fica na tabela NIVEIS de telas_partida.c. */
+#define ANIMA_PEDIDO_VOO         0.32f   /* do cracha (ou da mao) ao centro */
+#define ANIMA_PEDIDO_TAM_INICIO  0.22f   /* a palavra nasce com 22% do tamanho */
+#define ANIMA_PEDIDO_BATIDA      0.16f   /* a palavra assenta depois de bater */
+#define ANIMA_PEDIDO_PISCA       0.24f   /* periodo do cracha de quem pediu piscando */
+#define ANIMA_PEDIDO_GIRO        0.35f   /* giro do estouro, em radianos por segundo (devagar) */
+#define ANIMA_PEDIDO_PULSO       0.50f   /* periodo do estouro pulsando atras da palavra */
+#define ANIMA_PEDIDO_ANEL        0.45f   /* cada anel do estouro duplo (doze) se abre nesse tempo */
+#define ANIMA_PEDIDO_ANEL2       0.14f   /* o segundo anel sai depois do primeiro */
 
 /* Troca de jogador: o borrao entra e sai (main_gui.c). */
 #define ANIMA_BORRAR             0.30f

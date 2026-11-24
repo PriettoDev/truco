@@ -344,11 +344,14 @@ int main(void) {
         if (partida_pedir_truco(&partida)) {
             for (int nivel = 0; nivel < 3; nivel++) {
                 char nome[48];
-                passar(0.05f, LONGE);
+                passar(0.18f, LONGE);
+                snprintf(nome, sizeof nome, "37_anuncio_%s_voo", NIVEL[nivel]);
+                capturar(nome, LONGE);
+                passar(0.22f, LONGE);
                 snprintf(nome, sizeof nome, "37_anuncio_%s_batida", NIVEL[nivel]);
                 capturar(nome, LONGE);
-                passar(0.40f, LONGE);
-                snprintf(nome, sizeof nome, "37_anuncio_%s_faixa", NIVEL[nivel]);
+                passar(0.35f, LONGE);
+                snprintf(nome, sizeof nome, "37_anuncio_%s_depois", NIVEL[nivel]);
                 capturar(nome, LONGE);
                 for (int i = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
                     quadro(1.0f / 60.0f, LONGE);
@@ -368,6 +371,17 @@ int main(void) {
         telas_aviso_manilha(PAUS, (Vector2){ 960.0f, 600.0f }, 0.5f);
         tela_terminar_desenho();
         TakeScreenshot(CAPTURA_PREFIXO "_42_manilha_zap.png");
+        /* o anuncio saindo do cracha (quando quem pediu nao esta na camera):
+           a palavra no meio do voo e o cracha piscando */
+        for (int vez = 0; vez < 2; vez++) {   /* dois quadros: a captura le o quadro anterior ao ultimo */
+            float alfa;
+            tela_comecar_desenho();
+            desenhar_cena();
+            Rectangle cr = crachas_area(1, giroCamera, partida_nome(1), &alfa);
+            telas_anuncio_pedido(1, 6, "SEIS", (Vector2){ cr.x + cr.width * 0.5f, cr.y + cr.height * 0.5f }, cr, 0.24f);
+            tela_terminar_desenho();
+        }
+        TakeScreenshot(CAPTURA_PREFIXO "_37_anuncio_do_cracha.png");
     }
     /* Recolhimento: joga ate o fim da mao, clica e captura 4 momentos. */
     outroVisto = -1;

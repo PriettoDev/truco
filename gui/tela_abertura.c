@@ -82,7 +82,9 @@ static void listras(float entra, Vector2 p) {
 }
 
 static void desenhar_fundo(float t) {
-    Vector2 p = paralaxe(t, 0.5f);
+    /* o fundo fica PARADO (so a frente deriva): o movimento fica com os
+       avatares respirando */
+    Vector2 p = { 0.0f, 0.0f };
     float entra = trecho(t, 0.0f, ANIMA_ABERTURA_LADOS);
     ClearBackground((Color){ 8, 6, 6, 255 });
     if (recurso_existe(REC_ABERTURA_FUNDO)) {
@@ -140,7 +142,25 @@ static void desenhar_avatares(float t) {
         float fora = (s % 2 == 0) ? -(a.x + a.width + 40.0f) : (TELA_LARGURA - a.x + 40.0f);
         Rectangle r = { a.x + fora * (1.0f - e), a.y, a.width, a.height };
         holofote(a, tema_cor_da_dupla(s), e);
-        avatar_desenhar(s, r, 1.0f);
+        {
+            /* depois de entrar, RESPIRA: estica ~2% na vertical e balanca de
+               leve, presos pelos pes, cada um num ritmo (nao respiram juntos) */
+            float periodo = ANIMA_ABERTURA_RESPIRA + s * ANIMA_ABERTURA_RESPIRA_PASSO;
+            float fim = ANIMA_ABERTURA_AVATAR0 + (s / 2) * ANIMA_ABERTURA_AVATAR_ATRASO + ANIMA_ABERTURA_AVATAR;
+            float liga = trecho(t, fim, 0.3f), fase = (t - fim) * 2.0f * PI / periodo + s * 1.3f;
+            float sy = 1.0f + ANIMA_ABERTURA_RESPIRA_ESCALA * liga * (0.5f - 0.5f * cosf(fase));
+            float giro = ANIMA_ABERTURA_BALANCO_GRAUS * liga * sinf(fase * 0.5f);
+            Vector2 pe = { r.x + r.width * 0.5f, r.y + r.height };
+            rlDrawRenderBatchActive();   /* a matriz nova vale so para este avatar */
+            rlPushMatrix();
+            rlTranslatef(pe.x, pe.y, 0);
+            rlRotatef(giro, 0, 0, 1);
+            rlScalef(1.0f, sy, 1.0f);
+            rlTranslatef(-pe.x, -pe.y, 0);
+            avatar_desenhar(s, r, 1.0f);
+            rlDrawRenderBatchActive();
+            rlPopMatrix();
+        }
     }
 }
 

@@ -614,8 +614,18 @@ static void desenhar_telas(void) {
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
-        telas_anuncio_pedido(partida.assentoPediu, partida_nome(partida.assentoPediu), partida.mao.aposta.pedido, valor,
-                             partida.tempoNoEstado);
+        {
+            /* a palavra nasce no lugar de quem pediu: o cracha dele, ou a mao
+               (na borda de baixo), se e ele quem esta na camera */
+            float alfa;
+            int s = partida.assentoPediu;
+            Rectangle cracha = crachas_area(s, giroCamera, partida_nome(s), &alfa);
+            Rectangle mao = desenho_area_mao(3);
+            Vector2 origem = { mao.x + mao.width * 0.5f, mao.y + mao.height * 0.5f };
+            if (alfa > 0.5f) origem = (Vector2){ cracha.x + cracha.width * 0.5f, cracha.y + cracha.height * 0.5f };
+            else cracha = (Rectangle){ 0 };
+            telas_anuncio_pedido(s, partida.mao.aposta.pedido, valor, origem, cracha, partida.tempoNoEstado);
+        }
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
