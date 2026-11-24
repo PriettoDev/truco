@@ -43,7 +43,7 @@ Rectangle var_area_proxima(void) {
     Rectangle q = VAR_QUADRO, a = var_area_anterior();
     return (Rectangle){ q.x + q.width - VAR_BORDA - 24.0f - VAR_SETA.x, a.y, VAR_SETA.x, VAR_SETA.y };
 }
-Rectangle var_area_fechar(void) { return (Rectangle){ 960.0f - 170.0f, 900.0f, 340.0f, 96.0f }; }
+Rectangle var_area_fechar(void) { return (Rectangle){ 960.0f - 190.0f, 900.0f, 380.0f, 96.0f }; }
 
 void var_atualizar(Jogo *j, Vector2 mouse, float dt) {
     int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && jogo_aceita_entrada(j);
@@ -234,15 +234,15 @@ static void linha_do_tempo(const RegistroRodada *r, float cx) {
 
 /* ------------------------------------------------------- navegacao */
 
-/* Seta grande lateral: um botao com o triangulo desenhado, e a tecla da
-   seta embaixo dele. */
+/* Seta grande lateral: um botao com o triangulo desenhado, e a dica da
+   tecla de seta (so a tecla: o botao ja diz) embaixo dele. */
 static void seta_lateral(const UiBotao *b, Rectangle r, int direita, int ativo, float tempo) {
     float cx = r.x + r.width * 0.5f, cy = r.y + r.height * 0.5f, s = r.width * 0.26f * (1.0f + 0.05f * b->destaque);
     Color cor = ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f);
     ui_botao_desenhar(b, r, "", (Color){ 84, 64, 54, 255 }, 30.0f, ativo);
     if (direita) DrawTriangle((Vector2){ cx + s, cy }, (Vector2){ cx - s * 0.7f, cy - s * 1.2f }, (Vector2){ cx - s * 0.7f, cy + s * 1.2f }, cor);
     else DrawTriangle((Vector2){ cx - s, cy }, (Vector2){ cx + s * 0.7f, cy + s * 1.2f }, (Vector2){ cx + s * 0.7f, cy - s * 1.2f }, cor);
-    if (ativo) ui_tecla(direita ? ">" : "<", (Vector2){ cx, r.y + r.height + 56.0f }, 62.0f, 0.0f, 1.0f);
+    if (ativo) ui_dica(direita ? ">" : "<", NULL, (Vector2){ cx, r.y + r.height + 20.0f + UI_DICA_ALTURA * 0.5f }, 0.0f, 1.0f);
     (void)tempo;
 }
 
@@ -288,9 +288,5 @@ void var_desenhar(const Jogo *j) {
 
     seta_lateral(&botaoAnterior, var_area_anterior(), 0, voltarVar(j->varAtual) != NULL, j->tempo);
     seta_lateral(&botaoProxima, var_area_proxima(), 1, avancarVar(j->varAtual) != NULL, j->tempo);
-    ui_botao_desenhar(&botaoFechar, var_area_fechar(), "FECHAR", UI_COR_BOTAO_JOGAR, 44.0f, 1);
-    {
-        Rectangle f = var_area_fechar();
-        ui_tecla("ESC", (Vector2){ f.x + f.width + 70.0f, f.y + f.height * 0.5f }, 62.0f, 0.0f, 1.0f);
-    }
+    ui_botao_com_dica(&botaoFechar, var_area_fechar(), "FECHAR", "ESC", UI_COR_BOTAO_JOGAR, 44.0f, 1);
 }

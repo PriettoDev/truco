@@ -150,13 +150,12 @@ void menu_desenhar(const Jogo *j) {
     ui_titulo("x", TELA_LARGURA * 0.5f, 520.0f, 90.0f, TEMA_COR_MOLDURA);
     ui_botao_desenhar(&botaoJogar, menu_area_jogar(), "JOGAR", UI_COR_BOTAO_JOGAR, 62.0f, 1);
     ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 36.0f, 1);
-    /* os atalhos como teclas desenhadas (ui_tecla), cada uma com uma palavra */
+    /* os atalhos como dicas de tecla (ui_dica), lado a lado no pe da tela */
     {
-        const float y = 1036.0f, folga = 70.0f, h = 62.0f;
-        float w1 = ui_tecla_com_texto("TAB", "próximo campo", 0, y, h, 0.0f, 1.0f, 0);
-        float w2 = ui_tecla_com_texto("ENTER", "jogar", 0, y, h, 0.0f, 1.0f, 0);
+        const float y = 1034.0f, folga = 30.0f;
+        float w1 = ui_dica_largura("TAB", "próximo campo"), w2 = ui_dica_largura("ENTER", "jogar");
         float x0 = TELA_LARGURA * 0.5f - (w1 + folga + w2) * 0.5f;
-        ui_tecla_com_texto("TAB", "próximo campo", x0 + w1 * 0.5f, y, h, 0.0f, 1.0f, 1);
-        ui_tecla_com_texto("ENTER", "jogar", x0 + w1 + folga + w2 * 0.5f, y, h, 0.0f, 1.0f, 1);
+        ui_dica("TAB", "próximo campo", (Vector2){ x0 + w1 * 0.5f, y }, 0.0f, 1.0f);
+        ui_dica("ENTER", "jogar", (Vector2){ x0 + w1 + folga + w2 * 0.5f, y }, 0.0f, 1.0f);
     }
 }

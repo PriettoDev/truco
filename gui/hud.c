@@ -380,21 +380,11 @@ static int montar_botoes(const HudDados *d, Botao b[QTD_BOTOES]) {
     return n;
 }
 
-/* Botao da resposta: o botao solido de todas as telas, com a tecla (1, 2,
-   3) desenhada na ponta esquerda e o rotulo no espaco que sobra. */
-#define RESPOSTA_TECLA 66.0f
+/* Botao da resposta: o botao solido com atalho (ui.c), a dica da tecla 1,
+   2 ou 3 na ponta esquerda. */
 static void botao_de_resposta(const Botao *b, int tecla, float dest) {
     UiBotao estado = { dest };
-    Rectangle r = b->area;
-    float escala = 1.0f + 0.05f * dest, xTecla = r.x + 20.0f + RESPOSTA_TECLA * 0.5f;
-    float xTexto = xTecla + RESPOSTA_TECLA * 0.5f + 10.0f, wTexto = r.x + r.width - 16.0f - xTexto;
-    float tam = b->tamanhoTexto * escala;
-    ui_botao_desenhar(&estado, r, "", b->cor, b->tamanhoTexto, b->ativo);
-    ui_tecla(TextFormat("%d", tecla), (Vector2){ r.x + r.width * 0.5f + (xTecla - r.x - r.width * 0.5f) * escala,
-                                                 r.y + r.height * 0.5f }, RESPOSTA_TECLA * escala, 0.0f,
-             b->ativo ? 1.0f : 0.45f);
-    ui_titulo_que_cabe(b->rotulo, xTexto + wTexto * 0.5f, r.y + (r.height - tam) * 0.5f, tam, wTexto,
-                       b->ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f));
+    ui_botao_com_dica(&estado, b->area, b->rotulo, TextFormat("%d", tecla), b->cor, b->tamanhoTexto, b->ativo);
 }
 
 /* Os botoes da resposta com um brilho suave que respira em volta do grupo:

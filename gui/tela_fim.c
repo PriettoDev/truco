@@ -237,11 +237,16 @@ void fim_desenhar(const Jogo *j) {
     ui_painel_ex(q, quadro);
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
     desenhar_aba(1, "MURAL DO BAR", quadro);
+    {   /* TAB troca a aba: a dica embaixo das duas */
+        Rectangle ab = fim_area_aba(0);
+        ui_dica("TAB", "trocar aba", (Vector2){ q.x + q.width * 0.5f, ab.y + ab.height + 14.0f + UI_DICA_ALTURA * 0.5f },
+                0.0f, quadro);
+    }
     if (aba == 0) aba_estatisticas(p, quadro, t);
     else aba_mural(quadro);
     rlPopMatrix();
 
-    ui_botao_desenhar(&botaoRevanche, fim_area_revanche(), "REVANCHE", UI_COR_BOTAO_JOGAR, 50.0f, ativo(j));
+    ui_botao_com_dica(&botaoRevanche, fim_area_revanche(), "REVANCHE", "ENTER", UI_COR_BOTAO_JOGAR, 46.0f, ativo(j));
     ui_botao_desenhar(&botaoMenu, fim_area_menu(), "MENU PRINCIPAL", UI_COR_BOTAO_SAIR, 46.0f, ativo(j));
     ui_botao_desenhar(&botaoVar, fim_area_var(), "VAR", (Color){ 40, 70, 120, 255 }, 50.0f, ativo(j));
     ui_botao_desenhar(&botaoSair, fim_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 50.0f, ativo(j));

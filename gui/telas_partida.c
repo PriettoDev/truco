@@ -71,12 +71,12 @@ static void painel_da_troca(float a) {
     ui_painel_ex(PAINEL_TROCA, a);
 }
 
-/* A tecla ESPACO no pe do painel: acende com o convite (fim da trava) e
+/* A dica ESPACO no pe do painel: acende com o convite (fim da trava) e
    respira para chamar o olho. */
 #define COBERTURA_TECLA_Y 900.0f
 static void tecla_para_continuar(float tempo, float trava, float a) {
     float c = convite(tempo, trava);
-    ui_tecla("ESPAÇO", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, 80.0f, c * ui_tecla_respiro(tempo), a * c);
+    ui_dica("ESPAÇO", "ver a mão", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
 }
 
 void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
@@ -145,7 +145,7 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
     }
     {
         float c = convite(tempo, trava);
-        ui_tecla("ESPAÇO", (Vector2){ cx, faixa.y + 280.0f }, 62.0f, c * ui_tecla_respiro(tempo), c);
+        ui_dica("ESPAÇO", "continuar", (Vector2){ cx, faixa.y + 278.0f }, c * ui_tecla_respiro(tempo), c);
     }
 }
 
@@ -353,9 +353,9 @@ void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
              TEMA_COR_TEXTO);
     ui_botao_desenhar(sim, TELAS_SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
     ui_botao_desenhar(nao, TELAS_SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
-    /* ESC fecha: a tecla com a palavra, sem frase */
-    ui_tecla_com_texto("ESC", "fechar", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 66.0f,
-                       UI_TECLA_ALTURA, 0.0f, 1.0f, 1);
+    /* ESC fecha: a dica, sem frase */
+    ui_dica("ESC", "fechar", (Vector2){ TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 66.0f },
+            0.0f, 1.0f);
 }
 
 /* ------------------------------------------------------------ manilha */

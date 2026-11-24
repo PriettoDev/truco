@@ -340,17 +340,53 @@ float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float
     return w;
 }
 
-float ui_tecla_com_texto(const char *tecla, const char *texto, float cx, float cy, float altura, float respiro,
-                         float alfa, int desenhar) {
-    float tamTexto = tecla_tamanho_letra(altura), folga = altura * 0.28f;
-    float wt = ui_tecla_largura(tecla, altura), wx = ui_medir(FONTE_TEXTO, texto, tamTexto, 1.0f).x;
-    float total = wt + folga + wx, x0 = cx - total * 0.5f;
-    if (desenhar) {
-        ui_tecla(tecla, (Vector2){ x0 + wt * 0.5f, cy }, altura, respiro, alfa);
-        ui_escrever(FONTE_TEXTO, texto, (Vector2){ x0 + wt + folga, cy - tamTexto * 0.5f }, tamTexto, 1.0f,
-                    Fade(TEMA_COR_TEXTO_2, alfa));
-    }
-    return total;
+/* ----------------------------------------------------------------- dica */
+
+#define DICA_FUNDO  ((Color){ 22, 17, 13, 255 })
+#define DICA_MARGEM 9.0f    /* da pilula ate a tecla, igual nos tres lados */
+#define DICA_FOLGA  14.0f   /* entre a tecla e a acao */
+
+static int tem_acao(const char *acao) {
+    return acao != NULL && acao[0] != '\0';
+}
+
+float ui_dica_largura(const char *tecla, const char *acao) {
+    float w = DICA_MARGEM * 2.0f + ui_tecla_largura(tecla, UI_DICA_TECLA);
+    if (tem_acao(acao)) w += DICA_FOLGA + ui_medir(FONTE_TEXTO, acao, UI_DICA_LETRA, 1.0f).x + 8.0f;
+    return w;
+}
+
+float ui_dica(const char *tecla, const char *acao, Vector2 c, float respiro, float alfa) {
+    float w = ui_dica_largura(tecla, acao), wt = ui_tecla_largura(tecla, UI_DICA_TECLA);
+    Rectangle p = { c.x - w * 0.5f, c.y - UI_DICA_ALTURA * 0.5f, w, UI_DICA_ALTURA };
+    /* a tecla desce a lateral (14% da altura) abaixo do centro do tampo:
+       sobe metade disso para o corpo inteiro ficar no meio da pilula */
+    Vector2 ct = { p.x + DICA_MARGEM + wt * 0.5f, c.y - UI_DICA_TECLA * 0.07f };
+    if (alfa <= 0.0f) return w;
+    ui_leitura_elemento(p, "dica");
+    DrawRectangleRounded(p, 0.5f, 10, Fade(DICA_FUNDO, 0.88f * alfa));
+    DrawRectangleRoundedLinesEx(p, 0.5f, 10, 2.0f, Fade(TEMA_COR_TEXTO, 0.22f * alfa));
+    ui_tecla(tecla, ct, UI_DICA_TECLA, respiro, alfa);
+    if (tem_acao(acao))
+        ui_escrever(FONTE_TEXTO, acao, (Vector2){ p.x + DICA_MARGEM + wt + DICA_FOLGA, c.y - UI_DICA_LETRA * 0.55f },
+                    UI_DICA_LETRA, 1.0f, Fade(TEMA_COR_TEXTO, alfa));
+    return w;
+}
+
+void ui_botao_com_dica(const UiBotao *b, Rectangle r, const char *rotulo, const char *tecla, Color cor,
+                       float tamanhoTexto, int ativo) {
+    float escala = 1.0f + 0.05f * b->destaque, wd = ui_dica_largura(tecla, NULL);
+    float xd = r.x + 14.0f + wd * 0.5f, xTexto = xd + wd * 0.5f + 8.0f, wTexto = r.x + r.width - 14.0f - xTexto;
+    float tam = tamanhoTexto * escala;
+    int isentoAntes = textoIsento;
+    ui_botao_desenhar(b, r, "", cor, tamanhoTexto, ativo);
+    textoIsento = !ativo;   /* desligado: o cinza e de proposito (tecla e rotulo) */
+    /* a dica acompanha o crescimento do botao (a mola do destaque) */
+    ui_dica(tecla, NULL, (Vector2){ r.x + r.width * 0.5f + (xd - r.x - r.width * 0.5f) * escala, r.y + r.height * 0.5f },
+            0.0f, ativo ? 1.0f : 0.45f);
+    ui_titulo_que_cabe(rotulo, xTexto + wTexto * 0.5f, r.y + (r.height - tam) * 0.5f, tam, wTexto,
+                       ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f));
+    textoIsento = isentoAntes;
 }
 
 /* Onde o texto do campo comeca e o tamanho da letra: o desenho e o clique

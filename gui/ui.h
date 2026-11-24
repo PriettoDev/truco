@@ -95,10 +95,22 @@ float ui_tecla(const char *rotulo, Vector2 centro, float altura, float respiro, 
 float ui_tecla_largura(const char *rotulo, float altura);
 /* O respiro padrao das teclas (0 a 1), pelo relogio da tela. */
 float ui_tecla_respiro(float tempo);
-/* Tecla seguida de uma palavra curta ("[TAB] campo"), centradas em cx;
-   devolve a largura do conjunto. So mede, sem desenhar, se desenhar = 0. */
-float ui_tecla_com_texto(const char *tecla, const char *texto, float cx, float cy, float altura, float respiro,
-                         float alfa, int desenhar);
+/* DICA DE TECLA: a peca unica de todo atalho do jogo. Uma pilula escura
+   com borda discreta, a tecla desenhada a esquerda e a acao a direita
+   ("[TAB] proximo campo"); acao NULL ou "" = so a tecla, quando a acao e
+   obvia (o botao do lado ja diz). A tecla tem SEMPRE a mesma altura
+   (UI_DICA_TECLA) e a acao a mesma letra (UI_DICA_LETRA, acima do minimo
+   de leitura), em qualquer tela. centro = o meio da pilula; respiro como
+   em ui_tecla. Devolve a largura da pilula. */
+#define UI_DICA_TECLA  54.0f
+#define UI_DICA_ALTURA 72.0f
+#define UI_DICA_LETRA  28.0f
+float ui_dica_largura(const char *tecla, const char *acao);
+float ui_dica(const char *tecla, const char *acao, Vector2 centro, float respiro, float alfa);
+/* Botao com atalho: o botao solido de sempre com a dica (so a tecla) na
+   ponta esquerda e o rotulo no espaco que sobra. */
+void ui_botao_com_dica(const UiBotao *b, Rectangle r, const char *rotulo, const char *tecla, Color cor,
+                       float tamanhoTexto, int ativo);
 
 /* Campo de texto: rotulo pequeno em cima, caixa, texto e o cursor piscando
    na posicao 'cursor' (em bytes, nomes.h) quando esta em foco (tempo =
