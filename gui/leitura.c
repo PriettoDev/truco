@@ -143,6 +143,27 @@ static void tela_var_com_truco(void) {
     jogo_fechar_var(&jogo);
 }
 
+/* O pior caso da linha do tempo: 8 fichas (o maximo do historico), numa
+   copia da rodada (a lista da partida nao muda). */
+static void tela_var_oito_fichas(void) {
+    static const TipoEventoAposta TIPOS[VAR_MAX_EVENTOS] = { VAR_PEDIU_TRUCO, VAR_PEDIU_SEIS, VAR_PEDIU_DOZE, VAR_ACEITOU,
+                                                             VAR_PEDIU_TRUCO, VAR_PEDIU_SEIS, VAR_PEDIU_DOZE, VAR_CORREU };
+    tp_no copia;
+    jogo_abrir_var(&jogo);
+    copia = *jogo.varAtual;
+    copia.info.qtdEventos = VAR_MAX_EVENTOS;
+    for (int k = 0; k < VAR_MAX_EVENTOS; k++) {
+        copia.info.eventos[k].tipo = TIPOS[k];
+        copia.info.eventos[k].indiceJogador = k % 4;
+        copia.info.eventos[k].dupla = k % 2 + 1;
+        copia.info.eventos[k].valorAnterior = 1;
+        copia.info.eventos[k].valorSolicitado = TIPOS[k] == VAR_PEDIU_TRUCO ? 3 : (TIPOS[k] == VAR_PEDIU_SEIS ? 6 : 12);
+    }
+    jogo.varAtual = &copia;
+    var_desenhar(&jogo);
+    jogo_fechar_var(&jogo);
+}
+
 static void tela_fim_mural(void) {
     fim_mostrar_aba(1);
     fim_desenhar(&jogo);
@@ -159,6 +180,8 @@ static float canal(float c) {
 static float luminancia(float r, float g, float b) {
     return 0.2126f * canal(r) + 0.7152f * canal(g) + 0.0722f * canal(b);
 }
+
+static int conferidosQuadros, problemasQuadros;   /* a conferencia dos quadros, somada em todas as telas */
 
 static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(void), float *menorTam,
                          float *menorContraste, int *total) {
@@ -219,6 +242,12 @@ static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(
     }
     UnloadImageColors(px);
     UnloadImage(img);
+    /* nada sai do quadro em que esta (texto e elementos) */
+    {
+        int q = ui_conferir_quadros(vistos, qtd, nome, &conferidosQuadros);
+        problemasQuadros += q;
+        achou += q;
+    }
     return achou;
 }
 
@@ -285,6 +314,8 @@ int conferir_leitura(void) {
     qtdTelas++;
     achou += conferir_tela(rt, "fim de partida com truco", tela_fim, &menorTam, &menorContraste, &total);
     achou += conferir_tela(rt, "VAR (com a negociacao do truco)", tela_var_com_truco, &menorTam, &menorContraste, &total);
+    achou += conferir_tela(rt, "VAR (8 fichas na negociacao)", tela_var_oito_fichas, &menorTam, &menorContraste, &total);
+    qtdTelas++;
     jogar_ate_o_fim(0);
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
     achou += conferir_tela(rt, "fim de partida, aba do mural", tela_fim_mural, &menorTam, &menorContraste, &total);
@@ -297,6 +328,9 @@ int conferir_leitura(void) {
     partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
     UnloadRenderTexture(rt);
 
+    TraceLog(problemasQuadros ? LOG_WARNING : LOG_INFO,
+             "CONFERENCIA: quadros: %d textos e elementos em %d telas; %d saem do quadro em que estao", conferidosQuadros,
+             qtdTelas, problemasQuadros);
     TraceLog(achou ? LOG_WARNING : LOG_INFO,
              "CONFERENCIA: leitura: %d textos em %d telas; menor letra %.1f px (minimo %.0f), menor contraste %.1f:1 "
              "(minimo %.1f); %d problemas",

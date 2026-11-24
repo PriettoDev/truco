@@ -1,6 +1,7 @@
 #include "retrato.h"
 #include "recursos.h"
 #include "tema.h"
+#include "ui.h"   /* a conferencia dos quadros ve o retrato */
 
 /* As DUAS primeiras letras do nome (com nomes livres, a inicial sozinha se
    repete: tres "J" na mesa). Letras inteiras, mesmo acentuadas ("Zé" tem 3
@@ -46,6 +47,8 @@ void retrato_desenhar_ex(int assento, const char *nome, Vector2 centro, float ra
 
     if (alfa <= 0.0f) return;
     if (alfa > 1.0f) alfa = 1.0f;
+    ui_leitura_elemento((Rectangle){ centro.x - raio - anel, centro.y - raio - anel, 2 * (raio + anel), 2 * (raio + anel) },
+                        "retrato");
     if (anel > 0.0f) DrawCircleV(centro, raio + anel, com_alfa(dupla, alfa));
     if (recurso_existe(id)) {
         /* A arte vem recortada em circulo (fundo transparente): o fundo

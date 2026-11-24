@@ -61,6 +61,14 @@ typedef struct {
 } UiTextoVisto;
 void ui_leitura_anotar(UiTextoVisto *vistos, int max, int *qtd);
 void ui_leitura_ocultar(int ocultar);
+/* CONFERENCIA DOS QUADROS: enquanto anota, cada quadro desenhado
+   (ui_quadro) e cada elemento (botao, tecla, retrato e o que a tela
+   registrar aqui: cartas, fichas, setas) ficam guardados. Depois,
+   ui_conferir_quadros acusa todo texto ou elemento que encosta num quadro
+   sem caber inteiro dentro de nenhum dos quadros em que encosta (vazou pela
+   moldura). Devolve os problemas e soma em *conferidos o que olhou. */
+void ui_leitura_elemento(Rectangle r, const char *nome);
+int ui_conferir_quadros(const UiTextoVisto *vistos, int qtd, const char *tela, int *conferidos);
 /* Texto centralizado em cx, com o topo em y. */
 void ui_titulo(const char *texto, float cx, float y, float tamanho, Color cor);
 void ui_texto(const char *texto, float cx, float y, float tamanho, Color cor);

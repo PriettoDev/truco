@@ -101,9 +101,12 @@ static void nove_fatias(Texture2D t, float fw, float fh, Rectangle r, float bord
                            tinta);
 }
 
+static void anotar_quadro(Rectangle r, float borda);
+
 void ui_quadro(Rectangle r, float borda, float alfa) {
     Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio();
     /* sombra no que esta atras, para o quadro descolar da mesa */
+    anotar_quadro(r, borda);
     DrawRectangleRounded((Rectangle){ r.x + 6, r.y + 8, r.width, r.height }, 0.04f, 6, Fade(BLACK, 0.35f * alfa));
     /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
        fatias de 128) */
@@ -124,11 +127,62 @@ void ui_painel(Rectangle r) {
 static UiTextoVisto *vistos;
 static int vistosMax, *vistosQtd, ocultarTexto, textoIsento;
 
+/* Os quadros e elementos da tela que esta sendo anotada. */
+#define UI_MAX_QUADROS   48
+#define UI_MAX_ELEMENTOS 256
+static struct { Rectangle r; float borda; } quadros[UI_MAX_QUADROS];
+static struct { Rectangle r; char nome[40]; } elementos[UI_MAX_ELEMENTOS];
+static int qtdQuadros, qtdElementos;
+
 void ui_leitura_anotar(UiTextoVisto *v, int max, int *qtd) {
     vistos = v;
     vistosMax = max;
     vistosQtd = qtd;
     if (qtd) *qtd = 0;
+    if (v) qtdQuadros = qtdElementos = 0;   /* tela nova */
+}
+
+void ui_leitura_elemento(Rectangle r, const char *nome) {
+    if (!vistos || qtdElementos >= UI_MAX_ELEMENTOS) return;
+    elementos[qtdElementos].r = r;
+    snprintf(elementos[qtdElementos].nome, sizeof elementos[qtdElementos].nome, "%s", nome);
+    qtdElementos++;
+}
+
+static void anotar_quadro(Rectangle r, float borda) {
+    if (!vistos || qtdQuadros >= UI_MAX_QUADROS) return;
+    quadros[qtdQuadros].r = r;
+    quadros[qtdQuadros].borda = borda;
+    qtdQuadros++;
+}
+
+/* Cabe dentro do quadro: a moldura conta ate a metade (o texto pode chegar
+   perto da madeira, nunca passar por cima dela), 1 px de folga no
+   arredondamento. */
+static int cabe_no_quadro(Rectangle c, Rectangle q, float borda) {
+    float m = borda * 0.5f - 1.0f;
+    return c.x >= q.x + m && c.y >= q.y + m && c.x + c.width <= q.x + q.width - m && c.y + c.height <= q.y + q.height - m;
+}
+
+static int vazou(Rectangle c, const char *nome, const char *tela) {
+    int encosta = 0;
+    for (int k = 0; k < qtdQuadros; k++) {
+        if (!CheckCollisionRecs(c, quadros[k].r)) continue;
+        encosta = 1;
+        if (cabe_no_quadro(c, quadros[k].r, quadros[k].borda)) return 0;
+    }
+    if (encosta)
+        TraceLog(LOG_WARNING, "CONFERENCIA: quadros: \"%s\" sai do quadro em %s (%.0f,%.0f %.0fx%.0f)", nome, tela, c.x, c.y,
+                 c.width, c.height);
+    return encosta;
+}
+
+int ui_conferir_quadros(const UiTextoVisto *v, int qtd, const char *tela, int *conferidos) {
+    int achou = 0;
+    for (int i = 0; i < qtd; i++) achou += vazou(v[i].caixa, v[i].texto, tela);
+    for (int i = 0; i < qtdElementos; i++) achou += vazou(elementos[i].r, elementos[i].nome, tela);
+    if (conferidos) *conferidos += qtd + qtdElementos;
+    return achou;
 }
 
 void ui_leitura_ocultar(int ocultar) {
@@ -221,6 +275,7 @@ void ui_botao_desenhar(const UiBotao *b, Rectangle r, const char *rotulo, Color 
     DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.35f, 10, Fade(BLACK, 0.4f));
     DrawRectangleRounded(e, 0.35f, 10, fundo);
     DrawRectangleRoundedLinesEx(e, 0.35f, 10, 3.0f, Fade(texto, 0.5f + 0.5f * d));
+    ui_leitura_elemento(e, rotulo[0] ? rotulo : "botao");
     textoIsento = !ativo;   /* o cinza do desligado e de proposito */
     ui_titulo(rotulo, e.x + e.width * 0.5f, e.y + (e.height - tamanhoTexto * escala) * 0.5f, tamanhoTexto * escala,
               texto);
@@ -260,6 +315,7 @@ float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float
     Rectangle corpo = { c.x - w * 0.5f, c.y - (h - lado) * 0.5f, w, h };
     Rectangle tampo = { corpo.x + 3.0f, corpo.y + 2.0f, corpo.width - 6.0f, corpo.height - lado - 2.0f };
     if (alfa <= 0.0f) return w;
+    ui_leitura_elemento(corpo, "tecla");
     if (respiro > 0.0f)
         DrawRectangleRounded((Rectangle){ corpo.x - 8 - 6 * respiro, corpo.y - 8 - 6 * respiro, corpo.width + 16 + 12 * respiro,
                                           corpo.height + 16 + 12 * respiro }, 0.4f, 8,
