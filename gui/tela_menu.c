@@ -5,6 +5,9 @@
 #include "retrato.h"
 #include "bar.h"
 #include "anima.h"
+#include "caderneta_gui.h"
+#include "nomes.h"
+#include <stdio.h>
 #include <math.h>
 #include "raymath.h"   /* Vector2Distance */
 
@@ -109,6 +112,33 @@ static void desenhar_pato(float t) {
     }
 }
 
+/* O sinal da caderneta, discreto, na linha do rotulo do campo e encostado
+   na direita: "novo" (o nome ainda nao esta na caderneta: entra zerado no
+   JOGAR) ou "freguês · N mãos" (ja e da casa; as contas continuam). Vale o
+   nome que vai mesmo para a mesa: o campo arrumado como no JOGAR (sem
+   espacos nas pontas, vazio vira o nome padrao). Sem caderneta, nada. */
+static void desenhar_sinal(Rectangle r, const char *campo, int assento) {
+    char nome[NOME_TAMANHO], texto[48];
+    FreguesAVL f;
+    int achou;
+    Color cor;
+    snprintf(nome, sizeof nome, "%s", campo);
+    nome_arrumar(nome, partida_nome_padrao(assento));
+    achou = cadgui_consultar(nome, &f);
+    if (achou < 0) return;
+    if (achou) {
+        snprintf(texto, sizeof texto, "freguês · %llu %s", f.maos_ganhas, f.maos_ganhas == 1 ? "mão" : "mãos");
+        cor = TEMA_COR_MOLDURA;   /* o dourado da casa */
+    } else {
+        snprintf(texto, sizeof texto, "novo");
+        cor = TEMA_COR_TEXTO_2;
+    }
+    {
+        float w = ui_medir(FONTE_TEXTO, texto, 28.0f, 1.0f).x;
+        ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + r.width - 4.0f - w, r.y - 36.0f }, 28.0f, 1.0f, cor);
+    }
+}
+
 static void desenhar_coluna(const Jogo *j, int time) {
     static const char *const ROTULOS[3] = { "Nome do time", "Jogador 1", "Jogador 2" };
     Rectangle c = coluna(time);
@@ -127,6 +157,7 @@ static void desenhar_coluna(const Jogo *j, int time) {
                                 MENU_RETRATO_RAIO, 4.0f, 1.0f);
         }
         ui_campo(r, ROTULOS[linha], j->campo[campo], j->foco == campo, j->cursor, j->tempo, cor);
+        if (linha > 0) desenhar_sinal(r, j->campo[campo], jogo_assento_do_campo(campo));
     }
 }
 
