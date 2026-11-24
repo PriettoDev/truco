@@ -42,7 +42,8 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Sempre | M | liga e desliga o som |
 | Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
 
-Cada atalho aparece na tela como uma dica de tecla (`ui_dica` em `ui.c`).
+Cada atalho aparece na tela só como a tecla desenhada (`ui_dica` em `ui.c`),
+dentro do botão quando há botão. O TAB funciona sem ser anunciado.
 
 ## O que os testes garantem
 

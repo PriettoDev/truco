@@ -305,10 +305,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   NOVO caindo no JOGAR do menu).
 - Peças únicas (ui.c): o QUADRO DE BAR (ui/quadro.png em 9 fatias, ou
   madeira e lousa em código) só nos painéis e campos; BOTÕES de cor
-  sólida; a DICA DE TECLA (ui_dica: pílula escura, a tecla de 54 px e a
-  ação em 28 px, ou só a tecla quando o botão já diz; ui_botao_com_dica
-  põe a dica dentro do botão) no lugar de toda frase de instrução, igual
-  em todas as telas; a FICHA de um lance (ficha.c); texto só por
+  sólida; a DICA DE TECLA (ui_dica: só a tecla de 54 px, clara, com a
+  sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
+  botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
+  lugar de toda frase de instrução, igual em todas as telas (JOGAR e
+  REVANCHE com ENTER, NÃO do ESC com ESC, FECHAR do VAR com ESC; o TAB
+  funciona no menu e no fim sem ser anunciado); a FICHA de um lance (ficha.c); texto só por
   ui_escrever. REGRA DE LEITURA: nenhum texto abaixo de 26 px, contraste de
   pelo menos 4,5:1 contra o fundo real e nada desbotado (texto secundário
   em TEMA_COR_TEXTO_2; times em tema_cor_texto_da_dupla). gui/leitura.c
@@ -336,14 +338,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
   longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).
   Resposta: três botões sólidos (ACEITAR, PEDIR MAIS, CORRER) com as
-  dicas 1, 2, 3 e um brilho dourado forte que respira em volta, e o VAR
-  acima deles; nada escurece a tela.
+  teclas 1, 2, 3 dentro e só um brilho dourado suave que respira em
+  volta (sem moldura), e o VAR acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
 - FIM (tela_fim.c): o bar escurecido andando de lado, os avatares do
   vencedor inteiros (260 x 390) nas colunas dos lados, respirando como no
-  VERSUS, e no meio o quadro com os nomes e pontos, as abas (dica TAB)
+  VERSUS, e no meio o quadro com os nomes e pontos, as abas (o TAB troca)
   ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
   pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
   e MURAL DO BAR ("aguardando a caderneta"), as linhas com folga igual na

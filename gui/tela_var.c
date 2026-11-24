@@ -236,7 +236,7 @@ static void seta_lateral(const UiBotao *b, Rectangle r, int direita, int ativo, 
     ui_botao_desenhar(b, r, "", (Color){ 84, 64, 54, 255 }, 30.0f, ativo);
     if (direita) DrawTriangle((Vector2){ cx + s, cy }, (Vector2){ cx - s * 0.7f, cy - s * 1.2f }, (Vector2){ cx - s * 0.7f, cy + s * 1.2f }, cor);
     else DrawTriangle((Vector2){ cx - s, cy }, (Vector2){ cx + s * 0.7f, cy + s * 1.2f }, (Vector2){ cx + s * 0.7f, cy - s * 1.2f }, cor);
-    if (ativo) ui_dica(direita ? ">" : "<", NULL, (Vector2){ cx, r.y + r.height + 20.0f + UI_DICA_ALTURA * 0.5f }, 0.0f, 1.0f);
+    if (ativo) ui_dica(direita ? ">" : "<", (Vector2){ cx, r.y + r.height + 20.0f + UI_DICA_TECLA * 0.5f }, 0.0f, 1.0f);
     (void)tempo;
 }
 

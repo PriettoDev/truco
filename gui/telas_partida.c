@@ -77,7 +77,7 @@ static void painel_da_troca(float a) {
 #define COBERTURA_TECLA_Y 900.0f
 static void tecla_para_continuar(float tempo, float trava, float a) {
     float c = convite(tempo, trava);
-    ui_dica("ESPAÇO", "ver a mão", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
+    ui_dica("ESPAÇO", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
 }
 
 /* VEZ DE: o retrato grande, "VEZ DE" em dourado na fonte de titulo e o
@@ -154,7 +154,7 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
     }
     {
         float c = convite(tempo, trava);
-        ui_dica("ESPAÇO", "continuar", (Vector2){ cx, faixa.y + 278.0f }, c * ui_tecla_respiro(tempo), c);
+        ui_dica("ESPAÇO", (Vector2){ cx, faixa.y + 278.0f }, c * ui_tecla_respiro(tempo), c);
     }
 }
 
@@ -384,10 +384,8 @@ void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
     ui_texto("A partida em andamento será perdida.", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + 184.0f, 38.0f,
              TEMA_COR_TEXTO);
     ui_botao_desenhar(sim, TELAS_SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
-    ui_botao_desenhar(nao, TELAS_SAIDA_NAO, "NÃO", UI_COR_BOTAO_JOGAR, 46.0f, 1);
-    /* ESC fecha: a dica, sem frase */
-    ui_dica("ESC", "fechar", (Vector2){ TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + TELAS_SAIDA_PAINEL.height - 66.0f },
-            0.0f, 1.0f);
+    /* ESC fecha o painel, que e o mesmo que o NAO: a tecla vai dentro dele */
+    ui_botao_com_dica(nao, TELAS_SAIDA_NAO, "NÃO", "ESC", UI_COR_BOTAO_JOGAR, 46.0f, 1);
 }
 
 /* ------------------------------------------------------------ manilha */

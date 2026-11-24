@@ -268,11 +268,6 @@ void fim_desenhar(const Jogo *j) {
     ui_painel_ex(q, quadro);
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
     desenhar_aba(1, "MURAL DO BAR", quadro);
-    {   /* TAB troca a aba: a dica logo a direita das duas */
-        Rectangle ab = fim_area_aba(1);
-        float w = ui_dica_largura("TAB", "trocar aba");
-        ui_dica("TAB", "trocar aba", (Vector2){ ab.x + ab.width + 18.0f + w * 0.5f, ab.y + ab.height * 0.5f }, 0.0f, quadro);
-    }
     if (aba == 0) aba_estatisticas(p, quadro, t);
     else aba_mural(quadro);
     rlPopMatrix();

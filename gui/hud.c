@@ -383,8 +383,8 @@ static int montar_botoes(const HudDados *d, Botao b[QTD_BOTOES]) {
     return n;
 }
 
-/* Botao da resposta: o botao solido com atalho (ui.c), a dica da tecla 1,
-   2 ou 3 na ponta esquerda. */
+/* Botao da resposta: o botao solido com atalho (ui.c), a tecla 1, 2 ou 3
+   na ponta esquerda. */
 static void botao_de_resposta(const Botao *b, int tecla, float dest) {
     UiBotao estado = { dest };
     ui_botao_com_dica(&estado, b->area, b->rotulo, TextFormat("%d", tecla), b->cor, b->tamanhoTexto, b->ativo);
@@ -396,17 +396,14 @@ static void desenhar_resposta(const HudDados *d, const Botao *b, int total) {
     int n = total - 1;   /* o ultimo e o VAR: fora do grupo e sem tecla */
     Rectangle g = { b[0].area.x, b[0].area.y, b[0].area.width, b[n - 1].area.y + b[n - 1].area.height - b[0].area.y };
     float p = respira(d->tempo, 0.0f);
-    /* tres camadas de halo dourado (a de dentro mais forte) e um aro claro
-       que acende junto: ve-se de longe, mesmo sobre a madeira clara; o
-       halo de fora para antes do VAR que fica acima do grupo */
+    /* tres camadas de halo dourado (a de dentro mais forte), sem moldura:
+       um brilho que se ve de longe sem virar mais uma caixa; o halo de
+       fora para antes do VAR que fica acima do grupo */
     for (int k = 2; k >= 0; k--) {
         float e = 8.0f + 11.0f * k + 7.0f * p;
         DrawRectangleRounded((Rectangle){ g.x - e, g.y - e, g.width + 2 * e, g.height + 2 * e }, 0.12f, 10,
                              Fade(TEMA_COR_MOLDURA, (0.22f + 0.22f * p) * (1.0f - 0.28f * k)));
     }
-    DrawRectangleRoundedLinesEx((Rectangle){ g.x - 7.0f - 3.0f * p, g.y - 7.0f - 3.0f * p, g.width + 14.0f + 6.0f * p,
-                                             g.height + 14.0f + 6.0f * p }, 0.10f, 10, 4.0f,
-                                Fade(ColorBrightness(TEMA_COR_MOLDURA, 0.35f), 0.55f + 0.45f * p));
     for (int i = 0; i < n; i++) botao_de_resposta(&b[i], i + 1, destaque[b[i].acao]);
     {
         UiBotao estado = { destaque[b[n].acao] };
