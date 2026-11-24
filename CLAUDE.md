@@ -352,8 +352,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   VERSUS, e no meio o quadro com os nomes e pontos, as abas (o TAB troca)
   ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
   pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
-  e MURAL DO BAR ("aguardando a caderneta"), as linhas com folga igual na
-  altura; entrada em sequência com os números contando (ANIMA_FIM_*);
+  e MURAL DO BAR (a caderneta inteira em tabela, crescente de mãos
+  ganhas, 6 linhas com rolagem de linha inteira, retrato e faixa do time
+  para quem está na partida), as linhas com folga igual na altura; entrada em sequência com os números contando (ANIMA_FIM_*);
   REVANCHE com a dica ENTER.
 - VAR (tela_var.c): o histórico rodada por rodada com as funções de
   navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
@@ -434,9 +435,23 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   (make -C gui, run) não tem o código.
 - TEMPORARIO em gui/partida_gui.c: somarPontos (cópia do static do
   main.c), até a função pública do módulo de partida (Pessoa 1).
-- Esperam os colegas: o salvamento (comentário SALVAMENTO A PROVA DE
-  FALHA em gui/partida_gui.c, no fim da mão) e a caderneta/mural (aba
-  MURAL DO BAR em gui/tela_fim.c). Esperam arte e sons: a lista final em
+- CADERNETA (branch integracao/caderneta, com o merge de
+  origin/progresso-salvo): gui/caderneta_gui.c (sem raylib) chama só as
+  funções públicas de src/caderneta.h e arvore_avl.h, nos pontos do main.c
+  da progresso-salvo: nomes no partida_iniciar (153-163), a mão no
+  encerrar_mao depois de somar e antes de passar o número (470-508,
+  534-537), uma partida quando alguém chega a 12 (596-610). O arquivo é
+  caderneta.txt AO LADO do executável (aberto depois das conferências,
+  que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: sinal
+  "novo" ou "freguês · N mãos" na linha do rótulo. Teste próprio:
+  gui/testes/teste_caderneta.c (arquivo só dele em output/).
+- TEMPORARIO no gui/Makefile e no captura_mesa.sh: no Mac o
+  src/caderneta.c é compilado sozinho com -D_commit=fsync
+  -D_fileno=fileno (ele chama funções só do Windows fora do Windows). Sai
+  quando o autor corrigir. O make terminal ficou como os colegas
+  deixaram (não compila no Mac até lá; no Windows compila).
+- Esperam os colegas: o salvamento da partida (comentário SALVAMENTO A
+  PROVA DE FALHA em gui/partida_gui.c, no fim da mão). Esperam arte e sons: a lista final em
   assets/gabarito/LEIAME.md (os substitutos em código ficam até lá).
 - Windows: make -C gui windows compila do Mac (mingw-w64 do Homebrew e a
   raylib 6.2 win64_mingw-w64 em terceiros/, ignorada pelo git), sem avisos;

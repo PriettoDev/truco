@@ -13,7 +13,7 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | `make -C gui` | compila o jogo gráfico em `output/truco_gui` |
 | `make -C gui run` | compila e abre o jogo |
 | `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib) |
-| `make -C gui teste` | compila e roda o teste automático (não precisa da raylib nem de janela) |
+| `make -C gui teste` | compila e roda os testes automáticos: partidas e caderneta (não precisa da raylib nem de janela) |
 | `make -C gui run-teste ARGS='--placar 11 11'` | o jogo com os atalhos de teste: começa em 11 x 11, para chegar logo ao fim de partida (só neste build) |
 | `make -C gui gabarito` | gera o gabarito da arte em `assets/gabarito/` |
 | `make -C gui windows` | do Mac, gera `output/windows/truco_gui.exe` e `truco.exe` (sem mexer no build do Mac) |
@@ -46,6 +46,7 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Partida | ESC | "Voltar ao menu?" (a partida para) |
 | VAR | setas ← → e ESC | rodada anterior e próxima, fechar |
 | Fim de partida | ENTER, TAB | revanche, trocar de aba |
+| Mural do bar | roda do mouse, ↑ ↓, Page Up/Down | rola a tabela dos fregueses |
 | Sempre | M | liga e desliga o som |
 | Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
 
@@ -79,6 +80,21 @@ o código 1 se algo falhar. Ele confere:
 - **Salvar e retomar entre mãos:** o estado do fim da mão recomeça a
   partida igual.
 
+**Caderneta** (`gui/testes/teste_caderneta.c`, também no `make -C gui
+teste`, com um arquivo só dele em `output/`, apagado no fim):
+
+- sem caderneta (conferências e o teste de 200 partidas), nada é gravado;
+- nome novo entra zerado e já vai para o arquivo; nome repetido fica como
+  estava; nome com `|` é recusado sem estragar a mão dos outros;
+- duas partidas seguidas (truco aceito, aumentado e corrido) somam, para
+  cada um, mãos, pedidos, corridas e partidas, contados por fora;
+- fechar e reabrir o arquivo devolve os mesmos números;
+- o mural tem todos, em ordem crescente de mãos ganhas (empate: alfabética);
+- arquivo estragado não abre, nada é gravado e ele fica intacto.
+
+A caderneta do jogo é `caderneta.txt`, **ao lado do executável**
+(`output/` no Mac, `jogo/` no pacote do Windows).
+
 **Conferências ao abrir o jogo** (`conferencia.c` e `leitura.c`; o
 resultado sai no log com o prefixo `CONFERENCIA:`):
 
@@ -101,6 +117,7 @@ uma partida fixa e tira as capturas da revisão visual (veja
 |---|---|---|
 | Somar os pontos da mão | `gui/partida_gui.c`, `somarPontos` (TEMPORARIO, cópia do `static` do `main.c`) | a função pública do módulo de partida (Pessoa 1) |
 | Gravar e retomar a partida | `gui/partida_gui.c`, o comentário `SALVAMENTO A PROVA DE FALHA`, no fim da mão (`partida_estado_salvavel` já devolve tudo) | o módulo de salvamento do grupo |
-| Aba MURAL DO BAR | `gui/tela_fim.c`, `aba_mural` ("aguardando a caderneta") | a caderneta e o mural dos colegas |
+| Caderneta no Mac sem o atalho | `gui/Makefile` e `captura_mesa.sh` (TEMPORARIO: `-D_commit=fsync -D_fileno=fileno`) | o autor trocar `_commit`/`_fileno` por `fsync`/`fileno` no bloco não-Windows de `src/caderneta.c` |
+| Contar as mãos na caderneta | `gui/caderneta_gui.c`, `cadgui_registrar_mao` (cópia do `registrarEstatisticasMao`, static no `main.c`) | uma função pública da caderneta que receba o histórico |
 | Imagens | lista final em `assets/gabarito/LEIAME.md`: tampo, ambiente, retratos, avatares, logo, pato, quadro, grito, verso | arte (sem elas, o jogo desenha o substituto em código no mesmo lugar) |
 | Sons | `assets/sons/`: carta_desliza, carta_pousa, embaralhar, truco, seis, doze, clique, vitoria | sons (sem eles, o jogo fica em silêncio) |

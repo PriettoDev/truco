@@ -13,8 +13,14 @@ TECLAS
 - Partida: clique na carta para jogar; ESPAÇO passa as telas de troca
   e o fim da mão; 1, 2 e 3 respondem ao truco; ESC volta ao menu.
 - VAR: setas esquerda e direita, ESC fecha.
-- Fim de partida: ENTER revanche, TAB troca a aba.
+- Fim de partida: ENTER revanche, TAB troca a aba; no mural, a roda do
+  mouse ou as setas para cima e para baixo rolam a tabela.
 - M liga e desliga o som. F11 entra e sai da tela cheia.
+
+CADERNETA DO BAR
+- Os fregueses e as contas deles ficam em jogo\caderneta.txt (criado na
+  primeira partida). Para levar a caderneta para outro computador, copie
+  esse arquivo; para zerar, apague.
 
 SE NÃO ABRIR
 - O Windows pode avisar "O Windows protegeu o computador" porque o
