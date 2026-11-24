@@ -5,11 +5,12 @@
 #include "retrato.h"
 #include "desenho_cartas.h"
 #include "bar.h"
+#include "ficha.h"
 
 /*
  * LAYOUT DO VAR, de cima para baixo, tudo dentro do quadro:
- *   cabecalho numa linha: "VAR", "Mao N · Rodada N", a vira pequena e
- *   "valia N"; as 4 cartas centralizadas na ordem em que foram jogadas,
+ *   cabecalho em tres blocos (selo VAR, "MAO N · RODADA N", a vira e a
+ *   ficha VALE N) e uma linha fina; as 4 cartas centralizadas na ordem em que foram jogadas,
  *   com o retrato e o nome de quem jogou em cima de cada uma; a linha do
  *   resultado; a negociacao como linha do tempo de fichas; os pontinhos da
  *   posicao na partida e o FECHAR. Setas grandes nas laterais.
@@ -18,7 +19,8 @@
  */
 #define VAR_QUADRO     ((Rectangle){ 60, 30, 1800, 1020 })
 #define VAR_BORDA      UI_QUADRO_BORDA
-#define VAR_CABECALHO  110.0f   /* y do meio da linha do cabecalho */
+#define VAR_CABECALHO  100.0f   /* y do meio da linha do cabecalho */
+#define VAR_LINHA_Y    180.0f   /* a linha fina entre o cabecalho e as cartas */
 #define VAR_RETRATO_Y  232.0f   /* centro dos retratos de quem jogou */
 #define VAR_RETRATO_R   34.0f
 #define VAR_NOME_Y     276.0f
@@ -27,7 +29,6 @@
 #define VAR_PASSO      300.0f   /* entre os centros das cartas */
 #define VAR_RESULTADO_Y 662.0f
 #define VAR_FICHAS_Y   764.0f   /* meio da linha do tempo */
-#define VAR_FICHA_A     60.0f
 #define VAR_PONTOS_Y   850.0f
 #define VAR_SETA       ((Vector2){ 120.0f, 200.0f })   /* largura e altura das setas laterais */
 
@@ -91,32 +92,41 @@ static int carta_vencedora(const RegistroRodada *r) {
 
 /* --------------------------------------------------------- cabecalho */
 
-/* "VAR", "Mao N · Rodada N", a vira pequena e "valia N", numa linha so,
-   centrada no quadro. */
+/* CABECALHO EM TRES BLOCOS: a esquerda o selo VAR; no centro "MAO N ·
+   RODADA N", grande; a direita a vira (com a plaquinha VIRA, como no guia
+   das cartas mais fortes) e a ficha dourada VALE N, igual a do placar. Uma
+   linha fina separa o cabecalho das cartas. */
+#define CHIP_ESCURO ((Color){ 30, 20, 12, 255 })
 static void cabecalho(const RegistroRodada *r, float cx) {
-    const float tVar = 64.0f, tMao = 50.0f, tValia = 40.0f, folga = 44.0f;
-    const float lv = 56.0f, av = lv * DESENHO_CARTA_PROPORCAO;
-    const char *mao = TextFormat("Mão %d · Rodada %d", r->numeroMao, r->numeroRodada);
-    char valia[24];
-    float wVar = ui_medir(FONTE_TITULO, "VAR", tVar, 1.0f).x, wMao, wValia, total, x, y = VAR_QUADRO.y + VAR_CABECALHO;
-    char maoCopia[48];
-    snprintf(maoCopia, sizeof maoCopia, "%s", mao);   /* TextFormat reaproveita o buffer */
-    snprintf(valia, sizeof valia, "valia %d", r->valorMao);
-    wMao = ui_medir(FONTE_TITULO, maoCopia, tMao, 1.0f).x;
-    wValia = ui_medir(FONTE_TEXTO, valia, tValia, 1.0f).x;
-    total = wVar + folga + wMao + folga + lv + 18.0f + wValia;
-    x = cx - total * 0.5f;
-    ui_escrever(FONTE_TITULO, "VAR", (Vector2){ x, y - tVar * 0.5f }, tVar, 1.0f, TEMA_COR_MOLDURA);
-    x += wVar + folga;
-    ui_escrever(FONTE_TITULO, maoCopia, (Vector2){ x, y - tMao * 0.5f }, tMao, 1.0f, TEMA_COR_TEXTO);
-    x += wMao + folga;
-    {
-        Rectangle v = { x, y - av * 0.5f, lv, av };
+    Rectangle q = VAR_QUADRO;
+    float y = q.y + VAR_CABECALHO, esq = q.x + VAR_BORDA + 36.0f, dir = q.x + q.width - VAR_BORDA - 36.0f;
+    {   /* o selo */
+        Rectangle selo = { esq, y - 40.0f, 170.0f, 80.0f };
+        DrawRectangleRounded(selo, 0.3f, 8, (Color){ 26, 20, 16, 255 });
+        DrawRectangleRoundedLinesEx(selo, 0.3f, 8, 3.0f, TEMA_COR_MOLDURA);
+        ui_leitura_elemento(selo, "selo VAR");
+        ui_titulo("VAR", selo.x + selo.width * 0.5f, y - 30.0f, 60.0f, TEMA_COR_MOLDURA);
+    }
+    ui_titulo_que_cabe(TextFormat("MÃO %d · RODADA %d", r->numeroMao, r->numeroRodada), cx, y - 33.0f, 66.0f, 900.0f,
+                       TEMA_COR_TEXTO);
+    {   /* a ficha VALE e, a esquerda dela, a vira com a plaquinha */
+        Rectangle chip = { dir - 128.0f, y - 44.0f, 128.0f, 88.0f };
+        const float lv = 62.0f, av = lv * DESENHO_CARTA_PROPORCAO;
+        Rectangle v = { chip.x - 22.0f - lv, y - av * 0.5f, lv, av };
+        Rectangle placa = { v.x - 4.0f, v.y + v.height - 34.0f, lv + 8.0f, 34.0f };
+        DrawRectangleRounded(chip, 0.3f, 8, TEMA_COR_MOLDURA);
+        ui_leitura_elemento(chip, "ficha VALE");
+        ui_escrever(FONTE_TEXTO, "VALE", (Vector2){ chip.x + (chip.width - ui_medir(FONTE_TEXTO, "VALE", 26.0f, 2.0f).x) * 0.5f,
+                                                    chip.y + 6.0f }, 26.0f, 2.0f, CHIP_ESCURO);
+        ui_titulo(TextFormat("%d", r->valorMao), chip.x + chip.width * 0.5f, chip.y + 32.0f, 52.0f, CHIP_ESCURO);
         desenho_carta_face(r->vira, v);
         ui_leitura_elemento(v, "vira do VAR");
+        DrawRectangleRounded(placa, 0.4f, 6, (Color){ 26, 20, 16, 255 });
+        DrawRectangleRoundedLinesEx(placa, 0.4f, 6, 2.0f, TEMA_COR_MOLDURA);
+        ui_titulo("VIRA", placa.x + placa.width * 0.5f, placa.y + 3.0f, 28.0f, TEMA_COR_MOLDURA);
     }
-    x += lv + 18.0f;
-    ui_escrever(FONTE_TEXTO, valia, (Vector2){ x, y - tValia * 0.5f }, tValia, 1.0f, TEMA_COR_TEXTO_2);
+    DrawLineEx((Vector2){ q.x + VAR_BORDA + 30.0f, q.y + VAR_LINHA_Y }, (Vector2){ q.x + q.width - VAR_BORDA - 30.0f, q.y + VAR_LINHA_Y },
+               2.0f, Fade(TEMA_COR_TEXTO_2, 0.35f));
 }
 
 /* ------------------------------------------------------------ cartas */
@@ -149,7 +159,7 @@ static void cartas(const RegistroRodada *r, float cx) {
             desenho_carta_face(r->cartas[i], carta);
             ui_leitura_elemento(carta, "carta do VAR");
             /* as que perderam, um pouco esmaecidas */
-            if (esmaece) DrawRectangleRounded(carta, 0.08f, 6, Fade((Color){ 20, 26, 24, 255 }, 0.42f));
+            if (esmaece) DrawRectangleRounded(carta, 0.08f, 6, Fade((Color){ 20, 26, 24, 255 }, 0.22f));
             if (i == vence) {
                 Rectangle chip = { x - 78.0f, carta.y + carta.height + 18.0f, 156.0f, 44.0f };
                 DrawRectangleRounded(chip, 0.4f, 8, TEMA_COR_MOLDURA);
@@ -180,27 +190,11 @@ static void resultado(const RegistroRodada *r, float cx) {
 
 /* ------------------------------------------------- linha do tempo */
 
-/* Uma ficha: retrato pequeno de quem agiu e a palavra. tam = letra. */
-#define FICHA_RAIO  20.0f
-#define FICHA_FOLGA 12.0f
-static float largura_ficha(const char *palavra, float tam) {
-    return FICHA_FOLGA + 2 * FICHA_RAIO + 10.0f + ui_medir(FONTE_TITULO, palavra, tam, 1.0f).x + FICHA_FOLGA + 4.0f;
-}
-
-static void ficha(const EventoAposta *ev, float x, float y, float tam) {
-    const char *p = palavra_do_evento(ev);
+/* Uma ficha (ficha.c): retrato pequeno de quem agiu e a palavra. */
+static void ficha(const EventoAposta *ev, float x, float y) {
     int s = ev->indiceJogador;
-    float w = largura_ficha(p, tam);
-    Rectangle f = { x, y - VAR_FICHA_A * 0.5f, w, VAR_FICHA_A };
-    int pedido = ev->tipo == VAR_PEDIU_TRUCO || ev->tipo == VAR_PEDIU_SEIS || ev->tipo == VAR_PEDIU_DOZE;
-    Color fundo = pedido ? (Color){ 112, 34, 18, 255 } : (ev->tipo == VAR_ACEITOU ? (Color){ 26, 84, 44, 255 }
-                                                                                   : (Color){ 84, 64, 54, 255 });
-    DrawRectangleRounded(f, 0.5f, 10, fundo);
-    DrawRectangleRoundedLinesEx(f, 0.5f, 10, 2.5f, tema_cor_da_dupla(s));
-    ui_leitura_elemento(f, p);
-    retrato_desenhar_ex(s, partida_nome(s), (Vector2){ f.x + FICHA_FOLGA + FICHA_RAIO, y }, FICHA_RAIO, 0.0f, 1.0f);
-    ui_escrever(FONTE_TITULO, p, (Vector2){ f.x + FICHA_FOLGA + 2 * FICHA_RAIO + 10.0f, y - tam * 0.5f }, tam, 1.0f,
-                TEMA_COR_TEXTO);
+    TipoFicha t = ev->tipo == VAR_ACEITOU ? FICHA_ACEITOU : (ev->tipo == VAR_CORREU ? FICHA_CORREU : FICHA_PEDIDO);
+    ficha_desenhar(s, partida_nome(s), palavra_do_evento(ev), t, x, y, 1.0f);
 }
 
 /* Setinha entre duas fichas (desenhada: as fontes nao tem a seta). */
@@ -214,18 +208,18 @@ static void setinha(float x, float y, float w) {
    negociacao, a linha some. Ate 8 fichas cabem numa linha: a largura
    disponivel e a do quadro, e o espaco das setas encolhe se precisar. */
 static void linha_do_tempo(const RegistroRodada *r, float cx) {
-    const float tam = 30.0f, disponivel = VAR_QUADRO.width - 2 * VAR_BORDA - 40.0f;
+    const float disponivel = VAR_QUADRO.width - 2 * VAR_BORDA - 40.0f;
     float soma = 0.0f, seta = 52.0f, total, x;
     int n = r->qtdEventos < VAR_MAX_EVENTOS ? r->qtdEventos : VAR_MAX_EVENTOS;
     if (n <= 0) return;
-    for (int k = 0; k < n; k++) soma += largura_ficha(palavra_do_evento(&r->eventos[k]), tam);
+    for (int k = 0; k < n; k++) soma += ficha_largura(palavra_do_evento(&r->eventos[k]));
     if (n > 1 && soma + seta * (n - 1) > disponivel) seta = (disponivel - soma) / (n - 1);
     if (seta < 22.0f) seta = 22.0f;
     total = soma + seta * (n - 1);
     x = cx - total * 0.5f;
     for (int k = 0; k < n; k++) {
-        float w = largura_ficha(palavra_do_evento(&r->eventos[k]), tam);
-        ficha(&r->eventos[k], x, VAR_QUADRO.y + VAR_FICHAS_Y, tam);
+        float w = ficha_largura(palavra_do_evento(&r->eventos[k]));
+        ficha(&r->eventos[k], x, VAR_QUADRO.y + VAR_FICHAS_Y);
         x += w;
         if (k + 1 < n) setinha(x, VAR_QUADRO.y + VAR_FICHAS_Y, seta);
         x += seta;

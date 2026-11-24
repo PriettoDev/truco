@@ -111,7 +111,7 @@ static void tela_anuncio(void) {
 
 static void tela_cobertura_resposta(void) {
     mesa_de_fundo();
-    telas_cobertura_resposta(2, NOMES[2], NOMES[1], "SEIS", 5.0f, 0.0f);
+    telas_cobertura_resposta(2, NOMES[2], 1, NOMES[1], "SEIS", 5.0f, 0.0f);
 }
 
 static void tela_saida(void) {

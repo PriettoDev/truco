@@ -9,6 +9,7 @@
 #include "rodada.h"   /* EMPATE */
 #include "carta.h"    /* naipes */
 #include "anima.h"
+#include "ficha.h"
 #include <math.h>
 
 #define COR_MOLDURA TEMA_COR_MOLDURA
@@ -79,18 +80,26 @@ static void tecla_para_continuar(float tempo, float trava, float a) {
     ui_dica("ESPAÇO", "ver a mão", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
 }
 
+/* VEZ DE: o retrato grande, "VEZ DE" em dourado na fonte de titulo e o
+   nome maior ainda: o elemento mais forte da tela, que se le de longe. */
+#define VEZ_DE_Y      636.0f
+#define VEZ_DE_LETRA   68.0f
+#define VEZ_NOME_Y    712.0f
+#define VEZ_NOME_LETRA 128.0f
+static void vez_de(int assento, const char *nome, float a) {
+    personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
+    ui_titulo("VEZ DE", TELA_LARGURA * 0.5f, VEZ_DE_Y, VEZ_DE_LETRA, com_alfa(COR_MOLDURA, a));
+    ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, VEZ_NOME_Y, VEZ_NOME_LETRA, PAINEL_TROCA.width - 70.0f,
+                       com_alfa(COR_TEXTO, a));
+}
+
 void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
-    const FonteId texto = FONTE_TEXTO;
     /* Entra aos poucos (TELAS_TEMPO_ENTRADA), por cima da mesa que borra e
        gira por baixo (main_gui.c). A tecla so acende quando a camera
        chega, junto com o fim da trava. */
     float a = entrada(tempo);
-
     painel_da_troca(a);
-    /* O retrato grande diz de longe de quem e a vez, antes do nome. */
-    personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
-    texto_centro(texto, "VEZ DE", 670.0f, 40.0f, com_alfa(COR_MOLDURA, a));
-    ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, 714.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
+    vez_de(assento, nome, a);
     tecla_para_continuar(tempo, trava, a);
 }
 
@@ -151,9 +160,6 @@ void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const
 
 /* ----------------------------------------------------------------- truco */
 
-/* o laranja do botao de pedir, escrito sobre fundo escuro: mais claro, para
-   passar na regra de leitura */
-static const Color COR_TRUCO_TEXTO = { 255, 136, 84, 255 };
 
 /* ANUNCIO DO PEDIDO: (1) o ESTOURO de quadrinho atras (ui/grito_fundo.png),
    girando devagar e pulsando, e (2) a PALAVRA (ui/grito_truco.png,
@@ -199,19 +205,32 @@ static float bate(float u) {
     return 1.0f + (c + 1.0f) * u * u * u + c * u * u;
 }
 
-#define PEDIDO_CENTRO ((Vector2){ 960.0f, 380.0f })
-#define PEDIDO_PALAVRA 200.0f   /* tamanho da letra da palavra no truco */
-#define PEDIDO_ESTOURO 420.0f   /* raio do estouro no truco */
+/* O anuncio bate no CENTRO DA MESA (y 505, o meio da zona) e nunca cobre
+   a linha do topo (que acaba em y 174), nem no doze: o estouro e achatado
+   (ESTOURO_ACHATA) e o tamanho maximo, com a batida passando do ponto e a
+   pulsada, fica abaixo de PEDIDO_TETO. A imagem ui/grito_fundo.png
+   (1400 x 900) e desenhada numa caixa de 1,62 x 1,04 o raio, que obedece
+   ao mesmo teto. */
+#define PEDIDO_CENTRO   ((Vector2){ 960.0f, 505.0f })
+#define PEDIDO_TETO     184.0f   /* nada do anuncio acima disto (linha do topo + 10 px) */
+#define PEDIDO_PALAVRA  180.0f   /* tamanho da letra da palavra no truco */
+#define PEDIDO_ESTOURO  370.0f   /* raio do estouro no truco */
+#define ESTOURO_ACHATA    0.52f  /* altura / largura do estouro desenhado */
+#define ESTOURO_IMG_L     1.62f  /* caixa da imagem do estouro, em raios */
+#define ESTOURO_IMG_A     1.04f
+#define ANEL_ACHATA       0.32f  /* os aneis do doze sao elipses deitadas na mesa */
 
 Rectangle telas_area_grito(int valor, int fundo) {
     NivelPedido n = nivel_do_pedido(valor);
-    float w = fundo ? 1400.0f * n.escala : 1000.0f * n.escala, h = fundo ? 900.0f * n.escala : 360.0f * n.escala;
+    float r = PEDIDO_ESTOURO * n.escala, tam = PEDIDO_PALAVRA * n.escala;
+    float w = fundo ? ESTOURO_IMG_L * r : 1000.0f * tam / 200.0f;   /* a palavra: 1000 x 360 para letra 200 */
+    float h = fundo ? ESTOURO_IMG_A * r : 360.0f * tam / 200.0f;
     return (Rectangle){ PEDIDO_CENTRO.x - w * 0.5f, PEDIDO_CENTRO.y - h * 0.5f, w, h };
 }
 
 static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
     if (recurso_existe(REC_GRITO_FUNDO)) {
-        float w = 1400.0f * raio / PEDIDO_ESTOURO, h = 900.0f * raio / PEDIDO_ESTOURO;
+        float w = ESTOURO_IMG_L * raio, h = ESTOURO_IMG_A * raio;
         recurso_desenhar_girado(REC_GRITO_FUNDO, c, (Vector2){ w, h }, giro * RAD2DEG, Fade(WHITE, a));
         return;
     }
@@ -226,9 +245,9 @@ static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
             for (int k = 0; k < pontas; k++) {
                 float a0 = giro + k * 2.0f * PI / pontas, a1 = a0 + PI / pontas, a2 = a0 + 2.0f * PI / pontas;
                 float comp = r * (0.82f + 0.18f * sinf(k * 2.3f + valor));
-                Vector2 p0 = { c.x + cosf(a0) * r * 0.62f, c.y + sinf(a0) * r * 0.62f * 0.62f };
-                Vector2 p1 = { c.x + cosf(a1) * comp, c.y + sinf(a1) * comp * 0.62f };
-                Vector2 p2 = { c.x + cosf(a2) * r * 0.62f, c.y + sinf(a2) * r * 0.62f * 0.62f };
+                Vector2 p0 = { c.x + cosf(a0) * r * 0.62f, c.y + sinf(a0) * r * 0.62f * ESTOURO_ACHATA };
+                Vector2 p1 = { c.x + cosf(a1) * comp, c.y + sinf(a1) * comp * ESTOURO_ACHATA };
+                Vector2 p2 = { c.x + cosf(a2) * r * 0.62f, c.y + sinf(a2) * r * 0.62f * ESTOURO_ACHATA };
                 DrawTriangle(c, p2, p1, Fade(cor, a));
                 DrawTriangle(c, p1, p0, Fade(cor, a));
             }
@@ -239,7 +258,7 @@ static void estouro(Vector2 c, float raio, float giro, float a, int valor) {
 static void palavra(int valor, const char *nomeValor, Vector2 c, float tam, float a) {
     RecursoId id = grito_do_valor(valor);
     if (recurso_existe(id)) {
-        float w = 1000.0f * tam / PEDIDO_PALAVRA, h = 360.0f * tam / PEDIDO_PALAVRA;
+        float w = 1000.0f * tam / 200.0f, h = 360.0f * tam / 200.0f;   /* o PNG: 1000 x 360 para letra 200 */
         recurso_desenhar(id, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
         return;
     }
@@ -267,6 +286,7 @@ static void faiscas(int quantas, float u, float alcance) {
         float ang = i * 2.399963f, vel = 0.45f + 0.55f * ((i * 37) % 23) / 23.0f;
         float d = alcance * vel * (1.0f - (1.0f - u) * (1.0f - u));
         Vector2 p = { PEDIDO_CENTRO.x + cosf(ang) * d, PEDIDO_CENTRO.y + sinf(ang) * d * 0.7f + 140.0f * u * u };
+        if (p.y < PEDIDO_TETO) continue;   /* a linha do topo fica limpa */
         Color cor = (i % 3 == 0) ? WHITE : (i % 3 == 1 ? (Color){ 255, 200, 60, 255 } : (Color){ 255, 110, 40, 255 });
         float lado = 6.0f + (i % 4) * 2.0f;
         DrawRectanglePro((Rectangle){ p.x, p.y, lado * 2.2f, lado * 0.5f }, (Vector2){ lado * 1.1f, lado * 0.25f },
@@ -274,12 +294,25 @@ static void faiscas(int quantas, float u, float alcance) {
     }
 }
 
-/* Um anel do estouro duplo, abrindo e sumindo. */
+/* Um anel do estouro duplo, abrindo e sumindo: uma elipse deitada (como
+   uma onda no tampo), achatada para nao subir ate a linha do topo. */
 static void anel(float u, float raioFinal) {
-    float r;
+    const int lados = 96;
+    float r, e;
+    Color cor;
     if (u <= 0.0f || u >= 1.0f) return;
     r = raioFinal * (0.25f + 0.75f * (1.0f - (1.0f - u) * (1.0f - u)));
-    DrawRing(PEDIDO_CENTRO, r - 14.0f * (1.0f - u) - 3.0f, r, 0, 360, 96, Fade((Color){ 255, 236, 180, 255 }, 0.9f * (1.0f - u)));
+    e = 14.0f * (1.0f - u) + 3.0f;
+    cor = Fade((Color){ 255, 236, 180, 255 }, 0.9f * (1.0f - u));
+    for (int k = 0; k < lados; k++) {
+        float a0 = k * 2.0f * PI / lados, a1 = (k + 1) * 2.0f * PI / lados;
+        Vector2 f0 = { PEDIDO_CENTRO.x + cosf(a0) * r, PEDIDO_CENTRO.y + sinf(a0) * r * ANEL_ACHATA };
+        Vector2 f1 = { PEDIDO_CENTRO.x + cosf(a1) * r, PEDIDO_CENTRO.y + sinf(a1) * r * ANEL_ACHATA };
+        Vector2 d0 = { PEDIDO_CENTRO.x + cosf(a0) * (r - e), PEDIDO_CENTRO.y + sinf(a0) * (r - e) * ANEL_ACHATA };
+        Vector2 d1 = { PEDIDO_CENTRO.x + cosf(a1) * (r - e), PEDIDO_CENTRO.y + sinf(a1) * (r - e) * ANEL_ACHATA };
+        DrawTriangle(f0, d0, d1, cor);   /* sentido anti-horario na tela */
+        DrawTriangle(f0, d1, f1, cor);
+    }
 }
 
 void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2 origem, Rectangle cracha,
@@ -324,22 +357,21 @@ void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2
         palavra(valor, nomeValor, c, tam, 1.0f);
         /* o clarao da batida (so o doze) */
         if (n.clarao > 0.0f && t < 0.25f)
-            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(WHITE, n.clarao * (1.0f - t / 0.25f)));
+            DrawRectangle(0, (int)PEDIDO_TETO, TELA_LARGURA, TELA_ALTURA - (int)PEDIDO_TETO,
+                          Fade(WHITE, n.clarao * (1.0f - t / 0.25f)));
     }
 }
 
-void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, const char *nomePediu,
+void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, int assentoPediu, const char *nomePediu,
                               const char *nomeValor, float tempo, float trava) {
-    const FonteId texto = FONTE_TEXTO;
     float a = entrada(tempo);
-
-    /* Mesmo jeito da cobertura: por cima da mesa borrada e girando. */
+    /* Mesma tela da vez, com a ficha do pedido (a do VAR: retrato de quem
+       pediu e a palavra) pequena no alto do quadro; o VEZ DE continua o
+       mais forte. */
     painel_da_troca(a);
-    personagem_de_frente_ex(assentoResponde, nomeResponde, (Rectangle){ 760, 60, 400, 460 }, a);
-    ui_titulo_que_cabe(TextFormat("%s pediu %s!", nomePediu, nomeValor), TELA_LARGURA * 0.5f, 540.0f, 64.0f,
-                       PAINEL_TROCA.width - 60.0f, com_alfa(COR_TRUCO_TEXTO, a));
-    texto_centro(texto, "VEZ DE", 650.0f, 40.0f, com_alfa(COR_MOLDURA, a));
-    ui_titulo_que_cabe(nomeResponde, TELA_LARGURA * 0.5f, 694.0f, 110.0f, PAINEL_TROCA.width - 60.0f, com_alfa(COR_TEXTO, a));
+    ficha_desenhar(assentoPediu, nomePediu, nomeValor, FICHA_PEDIDO,
+                   TELA_LARGURA * 0.5f - ficha_largura(nomeValor) * 0.5f, PAINEL_TROCA.y + 84.0f, a);
+    vez_de(assentoResponde, nomeResponde, a);
     tecla_para_continuar(tempo, trava, a);
 }
 

@@ -22,6 +22,7 @@
 #include "cartas_mesa.h"
 #include "desenho_cartas.h"
 #include "hud.h"
+#include "botoes_partida.h"
 #include "conferencia.h"
 #include "partida_gui.h"
 #include "telas_partida.h"
@@ -75,7 +76,6 @@ static HudDados dados_do_hud(void) {
     char nome[16];
     EstadoPartida e = partida.estado;
     int proximo = 0;
-    int travaPassou = partida.tempoNoEstado >= partida_trava(&partida);
 
     /* Placar fixo por time (azul a esquerda), com os nomes digitados; o
        jogador da vez em destaque (quem joga, quem responde ou quem pediu). */
@@ -110,13 +110,18 @@ static HudDados dados_do_hud(void) {
                                                           : 1.0f;
     d.valorPedido = partida.mao.aposta.pedido;   /* 0 sem pedido pendente */
 
-    /* Ativo so quando o modulo aceita o pedido (testado numa copia) e a
-       trava passou: o botao acende junto com o momento em que vale clicar. */
-    d.resposta = (partida.estado == PARTIDA_RESPOSTA);
-    d.pedirAtivo = partida_pode_pedir(&partida, &proximo) && travaPassou;
-    d.respostaAtiva = d.resposta && travaPassou;
-    /* o VAR abre na vez, depois da trava, quando ja ha rodada guardada */
-    d.varAtivo = e == PARTIDA_VEZ_DO_JOGADOR && travaPassou && partida.historico && !verificarHistoricoVazio(partida.historico);
+    /* O que acende e o que cada botao faz: botoes_partida.c (o teste aperta
+       cada botao aceso). Na resposta, PEDIR MAIS aparece quando o modulo
+       aceita o pedido (testado numa copia) e acende com os outros. */
+    {
+        int aceso[BOTAO_QTD];
+        botoes_acesos(&jogo, aceso);
+        d.resposta = (partida.estado == PARTIDA_RESPOSTA);
+        d.pedirAtivo = partida_pode_pedir(&partida, &proximo);
+        if (!d.resposta) d.pedirAtivo = aceso[BOTAO_PEDIR];
+        d.respostaAtiva = aceso[BOTAO_ACEITAR];
+        d.varAtivo = aceso[BOTAO_VAR];
+    }
 
     /* Cinza, o rotulo ainda mostra o proximo valor que existe ("PEDIR SEIS"
        quando so a outra dupla pode pedir); no maximo, nao ha o que pedir. */
@@ -151,11 +156,16 @@ static void tratar_entrada(float dt) {
        ativo. Na resposta as cartas so se olham. */
     SetMouseCursor((sob >= 0 || hud_mouse_sobre_botao()) ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
 
+    /* Todo botao aceso faz o que diz, em qualquer estado (botoes_partida.c:
+       na vez e na resposta). Uma acao por quadro: o clique no botao nao
+       joga carta nem confirma nada. */
+    if (acao != HUD_NENHUMA) {
+        botoes_apertar(&jogo, (BotaoPartida)acao);
+        return;
+    }
     switch (partida.estado) {
     case PARTIDA_VEZ_DO_JOGADOR:
-        if (acao == HUD_PEDIR_TRUCO) {
-            partida_pedir_truco(&partida);
-        } else if (clique && sob >= 0 && partida_jogar_carta(&partida, sob)) {
+        if (clique && sob >= 0 && partida_jogar_carta(&partida, sob)) {
             /* O voo parte do lugar da carta na mao ANTES de ela sair (qtd
                e sob ainda sao de antes da jogada) e termina na pose exata da
                carta pousada: um objeto so (cartas_mesa_voo_*). */
@@ -173,12 +183,8 @@ static void tratar_entrada(float dt) {
         if (clique || espaco) partida_pular_animacao(&partida);
         break;
     case PARTIDA_RESPOSTA:
-        /* So os botoes respondem: um clique solto ou ESPACO nao pode
-           aceitar um truco sem querer. */
-        if (acao == HUD_VAR) jogo_abrir_var(&jogo);
-        if (acao == HUD_ACEITAR) partida_responder(&partida, RESPOSTA_ACEITAR);
-        if (acao == HUD_AUMENTAR) partida_responder(&partida, RESPOSTA_AUMENTAR);
-        if (acao == HUD_CORRER) partida_responder(&partida, RESPOSTA_CORRER);
+        /* So os botoes respondem (tratados acima): um clique solto ou
+           ESPACO nao pode aceitar um truco sem querer. */
         break;
     default:
         if (clique || espaco) partida_confirmar(&partida);
@@ -629,7 +635,7 @@ static void desenhar_telas(void) {
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
-        telas_cobertura_resposta(visto, partida_nome(visto), partida_nome(partida.assentoPediu), valor,
+        telas_cobertura_resposta(visto, partida_nome(visto), partida.assentoPediu, partida_nome(partida.assentoPediu), valor,
                                  tempo_da_troca(), partida_trava(&partida) - partida.atrasoGiro);
         break;
     case PARTIDA_POUSO:

@@ -34,6 +34,7 @@
 #include "inventario.h"
 #include "jogo.h"
 #include "estatisticas.h"
+#include "botoes_partida.h"
 #include <string.h>
 
 static int erros = 0;
@@ -852,6 +853,69 @@ static void jogar_pelo_jogo(Jogo *j) {
     totPartidasPeloJogo++;
 }
 
+/* REGRA: todo botao que aparece aceso faz algo, e o apagado nao faz nada.
+   Joga uma partida pelo jogo e, a cada passo: o VAR aceso (na vez e na
+   resposta) abre na hora, para a partida e e fechado; um dos outros botoes
+   acesos (PEDIR, ACEITAR, PEDIR MAIS, CORRER) e apertado de vez em quando,
+   sempre na resposta, e tem de mudar o estado ou soltar um evento; os
+   apagados, apertados, nao mudam nada. Era o defeito: o VAR acendia na vez
+   e o clique so era tratado na resposta. */
+static int totApertados[BOTAO_QTD], totVarNaVez, totVarNaResposta, totApagadosConferidos;
+static void jogar_apertando_botoes(Jogo *j) {
+    PartidaGui *p = j->partida;
+    unsigned sorteio = 7u;
+    esquecer_lugares();
+    for (int passo = 0; passo < 200000 && j->tela == JOGO_PARTIDA; passo++) {
+        int aceso[BOTAO_QTD], candidatos[BOTAO_QTD], qtd = 0;
+        jogo_atualizar(j, 0.05f);
+        conferir_inventario(p);
+        if (j->tela != JOGO_PARTIDA) break;
+        botoes_acesos(j, aceso);
+        if (p->estado != PARTIDA_VEZ_DO_JOGADOR && p->estado != PARTIDA_RESPOSTA)
+            for (int b = 1; b < BOTAO_QTD; b++)
+                CONFERE(!aceso[b], "botao %d aceso fora da vez e da resposta (estado %d)", b, (int)p->estado);
+        /* os apagados nao fazem nada */
+        for (int b = 1; b < BOTAO_QTD; b++) {
+            unsigned antes = p->contadorEventos;
+            EstadoPartida e = p->estado;
+            if (aceso[b]) continue;
+            CONFERE(!botoes_apertar(j, (BotaoPartida)b) && p->contadorEventos == antes && p->estado == e && !j->vendoVar,
+                    "botao %d apagado fez algo no estado %d", b, (int)e);
+            totApagadosConferidos++;
+        }
+        if (aceso[BOTAO_VAR]) {
+            float t = p->tempoNoEstado;
+            EstadoPartida e = p->estado;
+            int aberto[BOTAO_QTD], algum = 0;
+            CONFERE(botoes_apertar(j, BOTAO_VAR) && j->vendoVar, "o VAR aceso nao abriu (estado %d)", (int)e);
+            jogo_atualizar(j, 0.5f);
+            CONFERE(p->tempoNoEstado == t && p->estado == e, "a partida andou com o VAR aberto pelo botao");
+            botoes_acesos(j, aberto);
+            for (int b = 1; b < BOTAO_QTD; b++) algum |= aberto[b];
+            CONFERE(!algum, "botao aceso por baixo do VAR aberto");
+            jogo_fechar_var(j);
+            if (e == PARTIDA_VEZ_DO_JOGADOR) totVarNaVez++;
+            else totVarNaResposta++;
+        }
+        if (p->tempoNoEstado < partida_trava(p)) continue;
+        for (int b = 1; b < BOTAO_QTD; b++)
+            if (b != BOTAO_VAR && aceso[b]) candidatos[qtd++] = b;
+        sorteio = sorteio * 1103515245u + 12345u;
+        if (qtd > 0 && (p->estado == PARTIDA_RESPOSTA || (sorteio >> 16) % 4 == 0)) {
+            int b = candidatos[(sorteio >> 8) % (unsigned)qtd];
+            unsigned antes = p->contadorEventos;
+            EstadoPartida e = p->estado;
+            CONFERE(botoes_apertar(j, (BotaoPartida)b) && (p->contadorEventos != antes || p->estado != e),
+                    "botao %d aceso nao fez nada no estado %d", b, (int)e);
+            totApertados[b]++;
+            continue;
+        }
+        if (p->estado == PARTIDA_VEZ_DO_JOGADOR) partida_jogar_carta(p, 0);
+        else partida_confirmar(p);
+    }
+    totPartidasPeloJogo++;
+}
+
 /* REGRA: nenhum botao de uma tela nova aceita o clique que a abriu. Com a
    entrada presa (o clique ainda apertado), JOGAR, REVANCHE, MENU
    PRINCIPAL, SAIR e pular a abertura nao fazem nada; depois de soltar,
@@ -1184,14 +1248,31 @@ static void testar_jogo(PartidaGui *p) {
     conferir_clique_preso(&j, JOGO_ABERTURA, "a REVANCHE");
     soltar(&j);   /* o clique do JOGAR ja foi solto */
     jogo_pular_abertura(&j);
-    jogar_pelo_jogo(&j);
+    jogar_apertando_botoes(&j);   /* a revanche apertando todo botao aceso */
     CONFERE(j.tela == JOGO_FIM, "a revanche nao chegou ao fim (tela %d)", (int)j.tela);
+    /* mais revanches ate cada botao ter sido apertado aceso (o sorteio do
+       baralho decide quando cada pedido aparece) */
+    for (int extra = 0; extra < 8 && !(totApertados[BOTAO_CORRER] && totApertados[BOTAO_AUMENTAR] &&
+                                       totVarNaResposta && totApertados[BOTAO_ACEITAR]); extra++) {
+        soltar(&j);
+        jogo_revanche(&j);
+        soltar(&j);
+        jogo_pular_abertura(&j);
+        jogar_apertando_botoes(&j);
+        CONFERE(j.tela == JOGO_FIM, "a revanche %d nao chegou ao fim (tela %d)", extra + 2, (int)j.tela);
+    }
+    printf("Botoes acesos apertados: VAR %d na vez e %d na resposta | PEDIR %d | ACEITAR %d | PEDIR MAIS %d | "
+           "CORRER %d | apagados conferidos %d\n", totVarNaVez, totVarNaResposta, totApertados[BOTAO_PEDIR],
+           totApertados[BOTAO_ACEITAR], totApertados[BOTAO_AUMENTAR], totApertados[BOTAO_CORRER], totApagadosConferidos);
+    CONFERE(totVarNaVez > 0 && totVarNaResposta > 0 && totApertados[BOTAO_PEDIR] > 0 && totApertados[BOTAO_ACEITAR] > 0 &&
+                totApertados[BOTAO_AUMENTAR] > 0 && totApertados[BOTAO_CORRER] > 0,
+            "faltou apertar algum botao aceso (VAR na vez %d, na resposta %d)", totVarNaVez, totVarNaResposta);
     soltar(&j);
     jogo_sair(&j);
     CONFERE(j.tela == JOGO_SAIR, "SAIR nao fechou o jogo");
     printf("Telas: menu -> partida -> ESC (nao, sim) -> menu -> partida -> fim -> menu principal -> outra partida -> fim "
            "-> revanche -> fim -> sair; clique preso conferido %d vezes  %s\n",
-           totCliquesPresos, totPartidasPeloJogo == 3 ? "ok" : "FALHOU");
+           totCliquesPresos, totPartidasPeloJogo >= 3 ? "ok" : "FALHOU");
 }
 
 int main(void) {

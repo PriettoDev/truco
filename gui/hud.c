@@ -345,7 +345,8 @@ static void desenhar_cartas_fortes(const HudDados *d) {
 /* ---------------------------------------------------------------- botoes */
 
 /* Os botoes de cada momento: na vez, PEDIR TRUCO e VAR; na resposta,
-   ACEITAR, PEDIR MAIS (so se o modulo aceitar), CORRER e VAR. */
+   ACEITAR, PEDIR MAIS (so se o modulo aceitar), CORRER e VAR. Quem acende
+   cada um e o que ele faz: botoes_partida.c. */
 typedef struct {
     HudAcao acao;
     Rectangle area;
@@ -373,7 +374,9 @@ static int montar_botoes(const HudDados *d, Botao b[QTD_BOTOES]) {
         }
         b[n] = (Botao){ HUD_CORRER, vaga(n), "CORRER", UI_COR_BOTAO_SAIR, 48.0f, d->respostaAtiva };
         n++;
-        return n;   /* sem VAR: a resposta ocupa a coluna */
+        /* o VAR fica por ultimo (fora das teclas 1, 2, 3), acima do grupo */
+        b[n++] = (Botao){ HUD_VAR, HUD_BOTAO_VAR_RESPOSTA, "VAR", { 40, 70, 120, 255 }, 38.0f, d->varAtivo };
+        return n;
     }
     b[n++] = (Botao){ HUD_PEDIR_TRUCO, HUD_BOTAO_TRUCO, d->rotuloPedir, COR_PEDIR, 40.0f, d->pedirAtivo };
     b[n++] = (Botao){ HUD_VAR, HUD_BOTAO_VAR, "VAR", { 40, 70, 120, 255 }, 38.0f, d->varAtivo };
@@ -389,15 +392,26 @@ static void botao_de_resposta(const Botao *b, int tecla, float dest) {
 
 /* Os botoes da resposta com um brilho suave que respira em volta do grupo:
    o olho vai para la sem escurecer o resto da tela. */
-static void desenhar_resposta(const HudDados *d, const Botao *b, int n) {
+static void desenhar_resposta(const HudDados *d, const Botao *b, int total) {
+    int n = total - 1;   /* o ultimo e o VAR: fora do grupo e sem tecla */
     Rectangle g = { b[0].area.x, b[0].area.y, b[0].area.width, b[n - 1].area.y + b[n - 1].area.height - b[0].area.y };
     float p = respira(d->tempo, 0.0f);
-    for (int k = 0; k < 3; k++) {
-        float e = 8.0f + 9.0f * k + 6.0f * p;
+    /* tres camadas de halo dourado (a de dentro mais forte) e um aro claro
+       que acende junto: ve-se de longe, mesmo sobre a madeira clara; o
+       halo de fora para antes do VAR que fica acima do grupo */
+    for (int k = 2; k >= 0; k--) {
+        float e = 8.0f + 11.0f * k + 7.0f * p;
         DrawRectangleRounded((Rectangle){ g.x - e, g.y - e, g.width + 2 * e, g.height + 2 * e }, 0.12f, 10,
-                             Fade(TEMA_COR_MOLDURA, (0.16f + 0.16f * p) * (1.0f - 0.3f * k)));
+                             Fade(TEMA_COR_MOLDURA, (0.22f + 0.22f * p) * (1.0f - 0.28f * k)));
     }
+    DrawRectangleRoundedLinesEx((Rectangle){ g.x - 7.0f - 3.0f * p, g.y - 7.0f - 3.0f * p, g.width + 14.0f + 6.0f * p,
+                                             g.height + 14.0f + 6.0f * p }, 0.10f, 10, 4.0f,
+                                Fade(ColorBrightness(TEMA_COR_MOLDURA, 0.35f), 0.55f + 0.45f * p));
     for (int i = 0; i < n; i++) botao_de_resposta(&b[i], i + 1, destaque[b[i].acao]);
+    {
+        UiBotao estado = { destaque[b[n].acao] };
+        ui_botao_desenhar(&estado, b[n].area, b[n].rotulo, b[n].cor, b[n].tamanhoTexto, b[n].ativo);
+    }
 }
 
 HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
@@ -418,8 +432,11 @@ HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
     /* teclas 1, 2, 3 na resposta: a ordem em que os botoes aparecem */
     if (dados->resposta && dados->respostaAtiva) {
         const int teclas[3][2] = { { KEY_ONE, KEY_KP_1 }, { KEY_TWO, KEY_KP_2 }, { KEY_THREE, KEY_KP_3 } };
-        for (int i = 0; i < n && i < 3; i++)
-            if (IsKeyPressed(teclas[i][0]) || IsKeyPressed(teclas[i][1])) clicado = b[i].acao;
+        for (int i = 0, k = 0; i < n && k < 3; i++) {
+            if (b[i].acao == HUD_VAR) continue;   /* o VAR nao tem tecla */
+            if (IsKeyPressed(teclas[k][0]) || IsKeyPressed(teclas[k][1])) clicado = b[i].acao;
+            k++;
+        }
     }
     if (clicado != HUD_NENHUMA) som_tocar(SOM_CLIQUE);
     for (int i = 0; i < QTD_BOTOES; i++) destaque[i] += (alvo[i] - destaque[i]) * passo;

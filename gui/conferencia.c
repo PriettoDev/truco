@@ -419,6 +419,7 @@ static int conferir_crachas(void) {
         { HUD_BOTAO_ACEITAR, "o botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "o botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "o botao CORRER" },
+        { HUD_BOTAO_VAR_RESPOSTA, "o botao VAR da resposta" },
         { desenho_area_mao(3), "a mao do jogador" },
         { TELAS_RESULTADO_RODADA, "a plaquinha da rodada" },
     };
@@ -875,6 +876,7 @@ int conferir_posicoes(void) {
         { HUD_BOTAO_ACEITAR, "botao ACEITAR" },
         { HUD_BOTAO_AUMENTAR, "botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "botao CORRER" },
+        { HUD_BOTAO_VAR_RESPOSTA, "botao VAR da resposta" },
         { TELAS_RESULTADO_RODADA, "plaquinha da rodada" },
     };
     Vector2 contorno[ZONA_PONTOS];

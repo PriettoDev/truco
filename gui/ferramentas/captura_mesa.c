@@ -333,8 +333,8 @@ int main(void) {
     }
 
     {   /* um pedido de truco subindo ate o doze: o anuncio de cada nivel
-           (estouro, palavra e a faixa de quem pediu) e o painel de decisao
-           de cada degrau */
+           (estouro e palavra), a VEZ DE de quem responde e os botoes da
+           resposta de cada degrau */
         static const char *const NIVEL[3] = { "truco", "seis", "doze" };
         for (int i = 0; i < 600 && partida.estado != PARTIDA_VEZ_DO_JOGADOR; i++) {
             quadro(1.0f / 60.0f, LONGE);
@@ -353,23 +353,34 @@ int main(void) {
                 passar(0.35f, LONGE);
                 snprintf(nome, sizeof nome, "37_anuncio_%s_depois", NIVEL[nivel]);
                 capturar(nome, LONGE);
-                for (int i = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
+                for (int i = 0, capturou = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
                     quadro(1.0f / 60.0f, LONGE);
-                    if (partida.estado == PARTIDA_COBERTURA_RESPOSTA) partida_confirmar(&partida);
+                    if (partida.estado != PARTIDA_COBERTURA_RESPOSTA) continue;
+                    /* a VEZ DE de quem responde ao seis, com a ficha do
+                       pedido, quando a tecla ja acendeu */
+                    if (nivel == 1 && !capturou && partida.tempoNoEstado >= partida_trava(&partida)) {
+                        capturar("38_vez_de_resposta_seis", LONGE);
+                        capturou = 1;
+                    }
+                    partida_confirmar(&partida);
                 }
                 passar(partida_trava(&partida) - partida.tempoNoEstado + 0.6f, LONGE);
                 snprintf(nome, sizeof nome, "35_resposta_%s", NIVEL[nivel]);
                 capturar(nome, LONGE);
                 if (nivel == 2 || !partida_responder(&partida, RESPOSTA_AUMENTAR)) break;
             }
-            partida_responder(&partida, RESPOSTA_ACEITAR);
+            /* corre do doze: aceitar daria 12 pontos e acabaria a partida
+               antes das capturas do recolher e do embaralhar */
+            partida_responder(&partida, RESPOSTA_CORRER);
         }
         /* a manilha jogada: o aviso com o nome dela (desenhado por cima da
            mesa atual, no meio do pouso) */
-        tela_comecar_desenho();
-        desenhar_cena();
-        telas_aviso_manilha(PAUS, (Vector2){ 960.0f, 600.0f }, 0.5f);
-        tela_terminar_desenho();
+        for (int vez = 0; vez < 2; vez++) {   /* dois quadros: a captura le o quadro anterior ao ultimo */
+            tela_comecar_desenho();
+            desenhar_cena();
+            telas_aviso_manilha(PAUS, (Vector2){ 960.0f, 600.0f }, 0.5f);
+            tela_terminar_desenho();
+        }
         TakeScreenshot(CAPTURA_PREFIXO "_42_manilha_zap.png");
         /* o anuncio saindo do cracha (quando quem pediu nao esta na camera):
            a palavra no meio do voo e o cracha piscando */

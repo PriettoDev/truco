@@ -53,9 +53,10 @@ Rectangle telas_area_grito(int valor, int fundo);
    nivel do pedido). */
 Vector2 telas_tremor_do_pedido(int valor, float tempo);
 
-/* Passa o computador para quem responde: "<quem pediu> pediu TRUCO!" e
-   "VEZ DE <quem responde>", com o personagem dele, como a cobertura. */
-void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, const char *nomePediu,
+/* Passa o computador para quem responde: a mesma tela da vez ("VEZ DE
+   <quem responde>", com o retrato dele) e, no alto, a ficha do pedido
+   (retrato de quem pediu e TRUCO, SEIS ou DOZE), a mesma do VAR. */
+void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, int assentoPediu, const char *nomePediu,
                               const char *nomeValor, float tempo, float trava);
 
 /* Lembrete durante a resposta, no lugar da plaquinha da rodada. */

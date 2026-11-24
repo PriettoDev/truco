@@ -39,12 +39,16 @@
 #define HUD_BOTAO_ACEITAR  ((Rectangle){ 1486, 690, 410, 110 })
 #define HUD_BOTAO_AUMENTAR ((Rectangle){ 1486, 815, 410, 110 })
 #define HUD_BOTAO_CORRER   ((Rectangle){ 1486, 940, 410, 110 })
+/* Na resposta o VAR continua valendo (as rodadas ja jogadas sao de todos):
+   sobe para cima do grupo, fora do brilho. */
+#define HUD_BOTAO_VAR_RESPOSTA ((Rectangle){ 1580, 578, 316, 66 })
 
 /* Cor neutra do empate (rodada empatada, mao empatada). Os times usam as
    cores fixas do tema (azul e vermelho): nada no placar depende de quem
    esta olhando. */
 #define HUD_COR_EMPATE ((Color){ 170, 170, 170, 255 })
 
+/* Mesma ordem do BotaoPartida (botoes_partida.h): o main_gui converte direto. */
 typedef enum { HUD_NENHUMA, HUD_PEDIR_TRUCO, HUD_VAR, HUD_ACEITAR, HUD_AUMENTAR, HUD_CORRER } HudAcao;
 
 /* Tudo o que o HUD mostra. Duplas na numeracao interna (0 e 1), como em
@@ -77,7 +81,7 @@ typedef struct {
     int pedirAtivo;       /* PEDIR TRUCO na vez, ou PEDIR MAIS na resposta */
     char rotuloPedir[24]; /* "PEDIR TRUCO", "PEDIR SEIS", "PEDIR 15"... */
     int respostaAtiva;    /* ACEITAR e CORRER (depois da trava) */
-    int varAtivo;         /* VAR na vez, depois da trava, com historico */
+    int varAtivo;         /* VAR na vez e na resposta, depois da trava, com historico */
 } HudDados;
 
 /* Anima o destaque dos botoes e devolve o botao clicado neste quadro.
