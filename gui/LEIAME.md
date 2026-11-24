@@ -1,0 +1,98 @@
+# Truco no Bar do Pato: interface gráfica
+
+A versão gráfica (raylib) do truco do grupo. A entrega oficial do edital é
+a versão de terminal (`src/`); a interface só lê o estado e chama as funções
+dos módulos de `src/`, sem mudar nenhuma regra.
+
+## Compilar e rodar
+
+Tudo pelo `gui/Makefile`, da raiz do repositório:
+
+| Comando | O que faz |
+|---|---|
+| `make -C gui` | compila o jogo gráfico em `output/truco_gui` |
+| `make -C gui run` | compila e abre o jogo |
+| `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib) |
+| `make -C gui teste` | compila e roda o teste automático (não precisa da raylib nem de janela) |
+| `make -C gui run-teste ARGS='--placar 11 11'` | o jogo com os atalhos de teste: começa em 11 x 11, para chegar logo ao fim de partida (só neste build) |
+| `make -C gui gabarito` | gera o gabarito da arte em `assets/gabarito/` |
+| `make -C gui clean` | apaga os executáveis |
+
+- **macOS:** `brew install raylib`. Feito isso, os comandos acima funcionam sem configuração.
+- **Windows:** compile no shell do MSYS2 ou do w64devkit, com a raylib em
+  `C:/raylib/raylib`, ou indique outro lugar com
+  `make RAYLIB_INC=... RAYLIB_LIB=...`. Com `make SEM_CONSOLE=1`, a janela
+  preta do console não aparece.
+- **Terminal:** é só `gcc` com os `.c` de `src/`, sem nenhuma biblioteca a mais.
+
+## Teclas
+
+| Onde | Tecla | Faz |
+|---|---|---|
+| Menu | TAB / Shift+TAB | próximo campo / campo anterior |
+| Menu | setas, Home, End, Backspace, Delete | editam o nome (o clique também põe o cursor no meio) |
+| Menu | ENTER | jogar |
+| Abertura (VERSUS) | clique ou ESPAÇO | pula |
+| Partida | clique na carta | joga a carta, na vez |
+| Partida | ESPAÇO ou clique | passa as telas de troca (VEZ DE), o fim da mão e pula a distribuição e o recolher |
+| Resposta ao truco | 1, 2, 3 | ACEITAR, PEDIR MAIS (quando dá), CORRER, na ordem dos botões |
+| Partida | ESC | "Voltar ao menu?" (a partida para) |
+| VAR | setas ← → e ESC | rodada anterior e próxima, fechar |
+| Fim de partida | ENTER, TAB | revanche, trocar de aba |
+| Sempre | M | liga e desliga o som |
+| Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
+
+Cada atalho aparece na tela como uma dica de tecla (`ui_dica` em `ui.c`).
+
+## O que os testes garantem
+
+**`make -C gui teste`** (`gui/testes/teste_partida.c`, sem raylib) sai com
+o código 1 se algo falhar. Ele confere:
+
+- **200 partidas inteiras**, com truco, seis e doze aceitos, aumentados e
+  corridos:
+  - placar, rodadas, empates e parceiros com cartas iguais pelas regras de `src/`;
+  - quem responde a cada pedido;
+  - nenhuma falha das funções de `src/`.
+- **Regra das 40 cartas:** em cada fatia de 0,05 s, cada carta está em
+  exatamente um lugar (monte, leque, mão, mesa, vira ou em movimento).
+  Nenhuma carta muda de lugar sem passar pelo movimento.
+- **Privacidade:** a mão de alguém só aparece com a câmera parada no dono.
+- **Travas e giros:** nenhum clique vale antes da hora, e cada troca de
+  câmera gira pelo menor caminho.
+- **Histórico (VAR):** cada jogada e cada evento de aposta estão registrados
+  como o `main.c` faz. O VAR passa por todas as rodadas, nos dois sentidos.
+- **Estatísticas do fim:** mãos ganhas, pedidos e corridas batem com o histórico.
+- **Telas:**
+  - menu (nomes, cursor, TAB), ESC (não e sim), fim, revanche e menu principal;
+  - o clique que abre uma tela não vale nos botões dela.
+- **Botões:** todo botão que aparece aceso faz algo, e todo apagado não faz
+  nada. O VAR abre na vez e na resposta.
+- **Salvar e retomar entre mãos:** o estado do fim da mão recomeça a
+  partida igual.
+
+**Conferências ao abrir o jogo** (`conferencia.c` e `leitura.c`; o
+resultado sai no log com o prefixo `CONFERENCIA:`):
+
+| Conferência | O que garante |
+|---|---|
+| áreas | nada da interface cobre a mão, a vira, o monte, as jogadas, os leques ou os crachás, nos 4 assentos e com 16 sorteios do monte; os objetos não cobrem o que importa |
+| 40 cartas na tela | duas partidas jogadas a 60 quadros por segundo, com 40 cartas desenhadas em todo quadro |
+| continuidade | nenhuma carta anda mais de 180 px nem gira mais de 30° de um quadro para o outro |
+| voo, mão e recolher | a carta jogada começa e termina exatamente onde deve (0 px); a mão nunca passa do tamanho dela |
+| leitura | todo texto de 18 telas tem pelo menos 26 px e contraste de 4,5:1 contra o fundo real |
+| quadros | nenhum texto ou elemento (botão, tecla, dica, retrato, carta, ficha) sai do quadro em que está |
+
+**Roteiro de capturas:** `sh gui/ferramentas/captura_mesa.sh <pasta>` joga
+uma partida fixa e tira as capturas da revisão visual (veja
+`gui/ferramentas/LEIAME.md`).
+
+## O que ainda espera alguém
+
+| O quê | Onde entra | Depende de |
+|---|---|---|
+| Somar os pontos da mão | `gui/partida_gui.c`, `somarPontos` (TEMPORARIO, cópia do `static` do `main.c`) | a função pública do módulo de partida (Pessoa 1) |
+| Gravar e retomar a partida | `gui/partida_gui.c`, o comentário `SALVAMENTO A PROVA DE FALHA`, no fim da mão (`partida_estado_salvavel` já devolve tudo) | o módulo de salvamento do grupo |
+| Aba MURAL DO BAR | `gui/tela_fim.c`, `aba_mural` ("aguardando a caderneta") | a caderneta e o mural dos colegas |
+| Imagens | lista final em `assets/gabarito/LEIAME.md`: tampo, ambiente, retratos, avatares, logo, pato, quadro, grito, verso | arte (sem elas, o jogo desenha o substituto em código no mesmo lugar) |
+| Sons | `assets/sons/`: carta_desliza, carta_pousa, embaralhar, truco, seis, doze, clique, vitoria | sons (sem eles, o jogo fica em silêncio) |

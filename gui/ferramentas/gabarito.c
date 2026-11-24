@@ -520,8 +520,8 @@ static void tela_anuncio(void) {
     mesa_de_exemplo();
     hud_desenhar(&d);
     telas_anuncio_pedido(3, 12, "DOZE", (Vector2){ 260, 430 }, crachas_area(3, 0.0f, NOMES_TELAS[3], NULL), 1.15f);
-    area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; aqui no doze (1,5 vez)");
-    area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 1; 1,25 e 1,5 vez");
+    area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; caixa de 600 x 385 no truco, aqui no doze (1,5 vez)");
+    area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 900 x 324 no truco; 1,25 e 1,5 vez");
     area(crachas_area(3, 0.0f, NOMES_TELAS[3], NULL), 0, "cracha de quem pediu (do jogo)", "pisca na cor do time; a palavra nasce aqui e voa ao centro");
 }
 
@@ -557,7 +557,7 @@ static void jogar_ate_o_fim(void) {
 static void tela_fim(void) {
     fim_desenhar(&jogoTelas);
     area(TELA_INTEIRA, 7, "menu/fundo.png", "o mesmo bar do menu, atras do fim");
-    area(fim_area_avatar(0), 2, "abertura/avatar_pN.png", "os dois do time vencedor; aparecem com 130 x 195");
+    area(fim_area_avatar(0), 2, "abertura/avatar_pN.png", "os dois do time vencedor, inteiros; aparecem com 260 x 390, pes em y 800");
     area(fim_area_avatar(1), 2, "abertura/avatar_pN.png", "(o parceiro)");
     area(fim_area_quadro(), 1, "ui/quadro.png", "o quadro das estatisticas e do mural");
 }

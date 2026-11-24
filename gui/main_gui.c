@@ -714,16 +714,18 @@ static void desenhar_quadro(void) {
     terminar_desenho();
 }
 
-/* PROVISORIO: atalho de teste para chegar logo ao fim de partida.
-   "make -C gui run ARGS='--placar 11 11'" comeca com 11 x 11 (dupla de
-   Seu Bigode x dupla de Dona Marlene). Tirar antes da entrega. */
+/* ATALHO DE TESTE, so no build de teste (-DMODO_TESTE): chega logo ao
+   fim de partida. "make -C gui run-teste ARGS='--placar 11 11'" comeca com
+   11 x 11 (dupla de Seu Bigode x dupla de Dona Marlene). O jogo de
+   verdade (make -C gui, make -C gui run) nem tem o codigo. */
+#ifdef MODO_TESTE
 static void placar_de_teste(int argc, char **argv) {
     for (int i = 1; i + 2 < argc; i++) {   /* --placar precisa de mais dois */
         if (strcmp(argv[i], "--placar") == 0) {
             int a = atoi(argv[i + 1]), b = atoi(argv[i + 2]);
             /* Abaixo de 12: com 12 a partida ja teria acabado. */
             if (a < 0 || b < 0 || a >= PONTOS_PARA_VENCER || b >= PONTOS_PARA_VENCER) {
-                TraceLog(LOG_WARNING, "PROVISORIO: --placar precisa de dois numeros de 0 a %d",
+                TraceLog(LOG_WARNING, "TESTE: --placar precisa de dois numeros de 0 a %d",
                          PONTOS_PARA_VENCER - 1);
                 return;
             }
@@ -737,11 +739,14 @@ static void placar_de_teste(int argc, char **argv) {
                 e.abreProxima = 0;
                 partida_iniciar_de(&partida, &e);
             }
-            TraceLog(LOG_INFO, "PROVISORIO: partida comeca com %d x %d", a, b);
+            TraceLog(LOG_INFO, "TESTE: partida comeca com %d x %d", a, b);
             return;
         }
     }
 }
+#else
+#define placar_de_teste(argc, argv) ((void)(argc), (void)(argv))
+#endif
 
 int main(int argc, char **argv) {
     /* O baralho embaralha com rand(); sem semente cada partida seria igual. */
@@ -794,7 +799,7 @@ int main(int argc, char **argv) {
                 jogo_jogar(&jogo);
                 if (jogo.tela == JOGO_ABERTURA) {   /* recusado com a entrada presa */
                     reiniciar_tela_da_partida();
-                    if (jogo.partidas == 1) placar_de_teste(argc, argv);   /* PROVISORIO: so a primeira */
+                    if (jogo.partidas == 1) placar_de_teste(argc, argv);   /* so a primeira; so no build de teste */
                 }
             } else if (acao == MENU_SAIR) {
                 jogo_sair(&jogo);

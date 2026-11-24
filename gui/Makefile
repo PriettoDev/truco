@@ -5,7 +5,8 @@
 #   make            -> jogo grafico   (output/truco_gui)
 #   make terminal   -> jogo terminal  (output/truco)
 #   make run        -> compila e abre o jogo grafico
-#                      (PROVISORIO: ARGS='--placar 11 11' comeca com 11 x 11)
+#   make run-teste  -> o jogo com os atalhos de teste (-DMODO_TESTE), como
+#                      ARGS='--placar 11 11' (comeca com 11 x 11)
 #   make teste      -> compila e roda os testes automaticos (sem raylib)
 #   make gabarito   -> gera o gabarito da arte em assets/gabarito/
 #   make clean      -> apaga os executaveis
@@ -55,6 +56,7 @@ endif
 
 TERMINAL = $(OUT_DIR)/truco$(EXE)
 GRAFICO  = $(OUT_DIR)/truco_gui$(EXE)
+GRAFICO_TESTE = $(OUT_DIR)/truco_gui_teste$(EXE)
 TESTE    = $(OUT_DIR)/teste_partida$(EXE)
 GABARITO = $(OUT_DIR)/gabarito$(EXE)
 
@@ -62,7 +64,7 @@ GABARITO = $(OUT_DIR)/gabarito$(EXE)
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
 TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c
 
-.PHONY: all gui terminal run teste gabarito clean
+.PHONY: all gui terminal run run-teste teste gabarito clean
 
 all: gui
 
@@ -80,12 +82,19 @@ $(GRAFICO): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
 $(OUT_DIR):
 	mkdir -p $@
 
-# PROVISORIO: ARGS passa opcoes de teste ao jogo, como
-# make run ARGS='--placar 11 11' (comeca perto do fim da partida).
+run: $(GRAFICO)
+	$(GRAFICO)
+
+# O jogo com os atalhos de teste: ARGS passa as opcoes, como
+# make run-teste ARGS='--placar 11 11' (comeca perto do fim da partida).
+# O executavel de entrega (truco_gui) nao tem esse codigo.
 ARGS ?=
 
-run: $(GRAFICO)
-	$(GRAFICO) $(ARGS)
+$(GRAFICO_TESTE): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -DMODO_TESTE -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+
+run-teste: $(GRAFICO_TESTE)
+	$(GRAFICO_TESTE) $(ARGS)
 
 $(TESTE): $(MODULOS) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
 	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS) $(TESTE_SRC) -o $@
@@ -105,4 +114,4 @@ gabarito: $(GABARITO)
 	$(GABARITO)
 
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(TESTE) $(GABARITO)
+	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(GABARITO)

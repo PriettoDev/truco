@@ -222,10 +222,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   centro até o assento de quem vai jogar, pelo menor caminho, saindo e
   chegando devagar: 1,0 s para 90° e 1,4 s para 180° (partida_tempo_giro),
   em toda troca de câmera. Durante o giro os 4 leques ficam na mesa. "VEZ
-  DE", o retrato e o nome aparecem num painel já no começo (sem resumo
-  nem frase); a trava do clique das coberturas é a espera da mão mais o
-  giro (partida_trava), e a tecla ESPAÇO desenhada acende e respira quando
-  a câmera chega. No
+  DE" (dourado, fonte de título), o retrato e o nome (maior ainda, o
+  elemento mais forte) aparecem num painel já no começo; na vez de quem
+  responde a um pedido, a ficha do pedido (ficha.c, a mesma do VAR) fica
+  pequena no alto do painel. A trava do clique das coberturas é a espera
+  da mão mais o giro (partida_trava), e a dica ESPAÇO acende e respira
+  quando a câmera chega. No
   clique o borrão some e as cartas do leque levantam até a mão.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
@@ -303,14 +305,20 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   NOVO caindo no JOGAR do menu).
 - Peças únicas (ui.c): o QUADRO DE BAR (ui/quadro.png em 9 fatias, ou
   madeira e lousa em código) só nos painéis e campos; BOTÕES de cor
-  sólida; a TECLA desenhada (ui_tecla: ESPAÇO, TAB, ENTER, ESC, 1-3,
-  setas) no lugar de toda frase de instrução; texto só por
+  sólida; a DICA DE TECLA (ui_dica: pílula escura, a tecla de 54 px e a
+  ação em 28 px, ou só a tecla quando o botão já diz; ui_botao_com_dica
+  põe a dica dentro do botão) no lugar de toda frase de instrução, igual
+  em todas as telas; a FICHA de um lance (ficha.c); texto só por
   ui_escrever. REGRA DE LEITURA: nenhum texto abaixo de 26 px, contraste de
   pelo menos 4,5:1 contra o fundo real e nada desbotado (texto secundário
   em TEMA_COR_TEXTO_2; times em tema_cor_texto_da_dupla). gui/leitura.c
   desenha 18 telas com nomes de 14 letras ao abrir o jogo e acusa. A
-  mesma conferência acusa todo texto ou elemento (botão, tecla, retrato,
-  carta, ficha) que encosta num quadro sem caber dentro dele.
+  mesma conferência acusa todo texto ou elemento (botão, tecla, dica,
+  retrato, carta, ficha) que encosta num quadro sem caber dentro dele.
+- BOTÕES DA PARTIDA (botoes_partida.c, sem raylib): o que acende e o que
+  cada botão faz, num lugar só (o HUD só desenha). REGRA: todo botão que
+  aparece aceso faz algo e o apagado não faz nada (o teste aperta todos);
+  era o defeito do VAR, que acendia na vez e só era tratado na resposta.
 - MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
   devagar; luz, poeira e neon em código), campos com cursor de verdade
   (nomes.c, UTF-8), o retrato de cada assento ao lado do campo, logo e pato.
@@ -321,24 +329,31 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   ANIMA_ABERTURA_*).
 - TRUCO: anúncio só com o estouro (ui/grito_fundo.png, gira devagar e
   pulsa) e a palavra (grito_*.png), que nasce pequena no crachá de quem
-  pediu (ou na mão, se ele está na câmera) e voa até o centro, onde bate;
-  o crachá pisca na cor do time. Escalada: TRUCO bate com tremor curto,
+  pediu (ou na mão, se ele está na câmera) e voa até o CENTRO DA MESA (y
+  505), onde bate, sem nunca cobrir a linha do topo (estouro achatado,
+  anéis em elipse, faíscas e clarão abaixo de y 184); o crachá pisca na
+  cor do time. Escalada: TRUCO bate com tremor curto,
   SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
   longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).
   Resposta: três botões sólidos (ACEITAR, PEDIR MAIS, CORRER) com as
-  teclas 1, 2, 3 e um brilho que respira em volta; nada escurece a tela.
+  dicas 1, 2, 3 e um brilho dourado forte que respira em volta, e o VAR
+  acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
-- FIM (tela_fim.c): o bar, os avatares do vencedor, o quadro com as abas
+- FIM (tela_fim.c): o bar escurecido andando de lado, os avatares do
+  vencedor inteiros (260 x 390) nas colunas dos lados, respirando como no
+  VERSUS, e no meio o quadro com os nomes e pontos, as abas (dica TAB)
   ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
   pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
-  e MURAL DO BAR ("aguardando a caderneta"); entrada em sequência com os
-  números contando (ANIMA_FIM_*).
+  e MURAL DO BAR ("aguardando a caderneta"), as linhas com folga igual na
+  altura; entrada em sequência com os números contando (ANIMA_FIM_*);
+  REVANCHE com a dica ENTER.
 - VAR (tela_var.c): o histórico rodada por rodada com as funções de
   navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
-  (na vez) e pelo fim; a partida para enquanto está aberto. Cabeçalho numa
-  linha (VAR, Mão · Rodada, a vira pequena, "valia N"), as 4 cartas com
+  (na vez e na resposta) e pelo fim; a partida para enquanto está aberto.
+  Cabeçalho em três blocos (o selo VAR, "MÃO N · RODADA N" grande, a vira
+  com a plaquinha e a ficha VALE N igual à do placar) e uma linha fina; as 4 cartas com
   retrato e nome em cima, a vencedora com moldura e VENCEU, o resultado, a
   negociação como linha do tempo de fichas (até 8 numa linha), setas
   grandes nas laterais, pontinhos da posição e FECHAR.
@@ -361,7 +376,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   scratchpad (que já foi apagado uma vez). O scratchpad serve só para
   capturas de tela e experimentos descartáveis.
 - make -C gui teste compila sem raylib e roda o teste de 200 partidas
-  (gui/testes/teste_partida.c); sai com código 1 se algo falhar.
+  (gui/testes/teste_partida.c); sai com código 1 se algo falhar. O que
+  cada teste e cada conferência garante: gui/LEIAME.md.
 
 ## Conferência visual
 - Ferramentas versionadas em gui/ferramentas/ (LEIAME.md): geometria_mesa.py
@@ -406,7 +422,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
     zero) para animações e sons. O histórico (VAR) é preenchido pelas
     funções de src/historico.h como o main.c faz, e conferido no teste.
 
-## Provisórios a remover antes da entrega
-- Atalho --placar: make -C gui run ARGS='--placar 11 11' começa a partida
-  com 11 x 11, para testar o fim de partida. Marcado PROVISORIO em
-  gui/main_gui.c (placar_de_teste) e no gui/Makefile (ARGS).
+## Provisórios e o que espera os colegas
+- O atalho --placar só existe no build de teste (-DMODO_TESTE):
+  make -C gui run-teste ARGS='--placar 11 11'. O jogo de entrega
+  (make -C gui, run) não tem o código.
+- TEMPORARIO em gui/partida_gui.c: somarPontos (cópia do static do
+  main.c), até a função pública do módulo de partida (Pessoa 1).
+- Esperam os colegas: o salvamento (comentário SALVAMENTO A PROVA DE
+  FALHA em gui/partida_gui.c, no fim da mão) e a caderneta/mural (aba
+  MURAL DO BAR em gui/tela_fim.c). Esperam arte e sons: a lista final em
+  assets/gabarito/LEIAME.md (os substitutos em código ficam até lá).
+- Windows: compilar do Mac precisa do mingw-w64 (não instalado em
+  24/11/2026) e da raylib para Windows; o F11 e a tela cheia ainda não
+  foram testados num Windows.
