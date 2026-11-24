@@ -73,11 +73,6 @@ static void tela_hud_resposta(void) {
     HudDados d = hud_base();
     d.resposta = 1;
     d.valorPedido = 6;
-    d.pediuAssento = 1;
-    d.pediuNome = NOMES[1];
-    snprintf(d.nomePedido, sizeof d.nomePedido, "SEIS");
-    d.proximoPedido = 12;
-    d.pontosCorrer = 3;
     d.respostaAtiva = 1;
     snprintf(d.rotuloPedir, sizeof d.rotuloPedir, "PEDIR DOZE");
     mesa_de_fundo();

@@ -421,7 +421,6 @@ static int conferir_crachas(void) {
         { HUD_BOTAO_CORRER, "o botao CORRER" },
         { desenho_area_mao(3), "a mao do jogador" },
         { TELAS_RESULTADO_RODADA, "a plaquinha da rodada" },
-        { HUD_DECISAO, "o painel de decisao" },
     };
     int achou = 0;
     for (int visto = 0; visto < 4; visto++) {
@@ -862,46 +861,6 @@ static int conferir_recolhimento(void) {
     return achou;
 }
 
-/* Painel de decisao (resposta ao truco): o veu escurece tudo, menos a area
-   clara, e ela tem de conter, nos 4 assentos, a mao de quem responde, a
-   zona central inteira (vira, monte, rotulo e as jogadas, nos pousos dos
-   extremos); o painel fica fora dela. */
-static int conferir_decisao(void) {
-    const Rectangle c = HUD_DECISAO_CLARA;
-    const float pousos[3] = { -JOGADA_POUSO_MAX, 0.0f, JOGADA_POUSO_MAX };
-    int achou = 0;
-    Rectangle mao = desenho_area_mao(3);
-    if (!(mao.x >= c.x && mao.y >= c.y && mao.x + mao.width <= c.x + c.width && mao.y + mao.height <= c.y + c.height)) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: o veu da decisao escurece a mao de quem responde");
-        achou++;
-    }
-    if (CheckCollisionRecs(HUD_DECISAO, c)) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: o painel de decisao cobre a area clara");
-        achou++;
-    }
-    for (int visto = 0; visto < 4; visto++) {
-        float giro = layout_angulo_do_assento(visto);
-        Vector2 zona[ZONA_PONTOS];
-        int fora = 0;
-        layout_contorno_zona_central(giro, zona);
-        for (int k = 0; k < ZONA_PONTOS; k++) fora += !CheckCollisionPointRec(zona[k], c);
-        for (int s = 0; s < 4; s++)
-            for (int q = 0; q < 3; q++) {
-                Vector2 j[4];
-                cartas_mesa_contorno_jogada(s, pousos[q], giro, j);
-                for (int k = 0; k < 4; k++) fora += !CheckCollisionPointRec(j[k], c);
-            }
-        if (fora) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: o veu da decisao escurece %d pontos da zona e das jogadas (assento %d)",
-                     fora, visto);
-            achou++;
-        }
-    }
-    if (achou == 0)
-        TraceLog(LOG_INFO, "CONFERENCIA: decisao: mao, vira e jogadas inteiras fora do veu nos 4 assentos");
-    return achou;
-}
-
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -917,7 +876,6 @@ int conferir_posicoes(void) {
         { HUD_BOTAO_AUMENTAR, "botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "botao CORRER" },
         { TELAS_RESULTADO_RODADA, "plaquinha da rodada" },
-        { HUD_DECISAO, "painel de decisao" },
     };
     Vector2 contorno[ZONA_PONTOS];
     const Area mao[] = { { desenho_area_mao(3), "mao do jogador" } };
@@ -949,7 +907,6 @@ int conferir_posicoes(void) {
     achou += conferir_recolhimento();
     achou += conferir_distribuicao();
     achou += conferir_crachas();
-    achou += conferir_decisao();
     achou += conferir_quarenta();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;

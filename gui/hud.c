@@ -11,8 +11,6 @@
 #include "anima.h"     /* tempos do destaque e do brilho */
 #include "som.h"
 #include "tela.h"      /* TELA_LARGURA e TELA_ALTURA */
-#define TELA_LARGURA_HUD TELA_LARGURA
-#define TELA_ALTURA_HUD TELA_ALTURA
 
 #define HUD_SUAVIDADE 16.0f   /* rapidez do destaque dos botoes */
 
@@ -357,93 +355,59 @@ typedef struct {
     int ativo;
 } Botao;
 
-#define COR_PEDIR ((Color){ 172, 50, 24, 255 })   /* escuro o bastante para o creme (com o brilho da placa) */
+#define COR_PEDIR ((Color){ 172, 50, 24, 255 })   /* escuro o bastante para o creme */
 
-/* As vagas dos botoes do painel de decisao, de cima para baixo. */
+/* As vagas dos botoes da resposta, de cima para baixo. */
 static Rectangle vaga(int i) {
     return i == 0 ? HUD_BOTAO_ACEITAR : (i == 1 ? HUD_BOTAO_AUMENTAR : HUD_BOTAO_CORRER);
 }
 
 static int montar_botoes(const HudDados *d, Botao b[QTD_BOTOES]) {
     int n = 0;
-    if (d->resposta) {   /* o painel de decisao: ACEITAR, PEDIR MAIS (se der) e CORRER, nas vagas em ordem */
-        b[n] = (Botao){ HUD_ACEITAR, vaga(n), "ACEITAR", UI_COR_BOTAO_JOGAR, 44.0f, d->respostaAtiva };
+    if (d->resposta) {   /* ACEITAR, PEDIR MAIS (se der) e CORRER, nas vagas em ordem */
+        b[n] = (Botao){ HUD_ACEITAR, vaga(n), "ACEITAR", UI_COR_BOTAO_JOGAR, 48.0f, d->respostaAtiva };
         n++;
         if (d->pedirAtivo) {
-            b[n] = (Botao){ HUD_AUMENTAR, vaga(n), d->rotuloPedir, COR_PEDIR, 40.0f, d->respostaAtiva };
+            b[n] = (Botao){ HUD_AUMENTAR, vaga(n), d->rotuloPedir, COR_PEDIR, 44.0f, d->respostaAtiva };
             n++;
         }
-        b[n] = (Botao){ HUD_CORRER, vaga(n), "CORRER", UI_COR_BOTAO_SAIR, 44.0f, d->respostaAtiva };
+        b[n] = (Botao){ HUD_CORRER, vaga(n), "CORRER", UI_COR_BOTAO_SAIR, 48.0f, d->respostaAtiva };
         n++;
-        return n;   /* sem VAR: o painel ocupa a coluna */
+        return n;   /* sem VAR: a resposta ocupa a coluna */
     }
     b[n++] = (Botao){ HUD_PEDIR_TRUCO, HUD_BOTAO_TRUCO, d->rotuloPedir, COR_PEDIR, 40.0f, d->pedirAtivo };
     b[n++] = (Botao){ HUD_VAR, HUD_BOTAO_VAR, "VAR", { 40, 70, 120, 255 }, 38.0f, d->varAtivo };
     return n;
 }
 
-/* A consequencia de cada botao, em uma linha. */
-static const char *consequencia(const HudDados *d, HudAcao acao) {
-    if (acao == HUD_ACEITAR) return TextFormat("a mão passa a valer %d", d->valorPedido);
-    if (acao == HUD_AUMENTAR) return TextFormat("devolve o pedido · vale %d", d->proximoPedido);
-    if (acao == HUD_CORRER)
-        return TextFormat("eles levam %d %s", d->pontosCorrer, d->pontosCorrer == 1 ? "ponto" : "pontos");
-    return "";
+/* Botao da resposta: o botao solido de todas as telas, com a tecla (1, 2,
+   3) desenhada na ponta esquerda e o rotulo no espaco que sobra. */
+#define RESPOSTA_TECLA 66.0f
+static void botao_de_resposta(const Botao *b, int tecla, float dest) {
+    UiBotao estado = { dest };
+    Rectangle r = b->area;
+    float escala = 1.0f + 0.05f * dest, xTecla = r.x + 20.0f + RESPOSTA_TECLA * 0.5f;
+    float xTexto = xTecla + RESPOSTA_TECLA * 0.5f + 10.0f, wTexto = r.x + r.width - 16.0f - xTexto;
+    float tam = b->tamanhoTexto * escala;
+    ui_botao_desenhar(&estado, r, "", b->cor, b->tamanhoTexto, b->ativo);
+    ui_tecla(TextFormat("%d", tecla), (Vector2){ r.x + r.width * 0.5f + (xTecla - r.x - r.width * 0.5f) * escala,
+                                                 r.y + r.height * 0.5f }, RESPOSTA_TECLA * escala, 0.0f,
+             b->ativo ? 1.0f : 0.45f);
+    ui_titulo_que_cabe(b->rotulo, xTexto + wTexto * 0.5f, r.y + (r.height - tam) * 0.5f, tam, wTexto,
+                       b->ativo ? TEMA_COR_TEXTO : Fade(TEMA_COR_TEXTO, 0.45f));
 }
 
-/* Botao do painel: quadro, placa na cor, a tecla num selo a esquerda, o
-   rotulo e a consequencia embaixo dele. */
-static void botao_de_decisao(const Botao *b, int tecla, const char *linha, float dest) {
-    Rectangle r = b->area, placa;
-    float escala = 1.0f + 0.03f * dest, cx;
-    Rectangle e = { r.x + r.width * (1.0f - escala) * 0.5f, r.y + r.height * (1.0f - escala) * 0.5f, r.width * escala,
-                    r.height * escala };
-    Vector2 selo;
-    placa = e;   /* cor solida, como todos os botoes (ui_botao_desenhar) */
-    DrawRectangleRounded((Rectangle){ e.x + 4, e.y + 6, e.width, e.height }, 0.3f, 10, Fade(BLACK, 0.4f));
-    DrawRectangleRounded(placa, 0.3f, 10, b->ativo ? ColorBrightness(b->cor, 0.25f * dest) : UI_COR_DESLIGADO);
-    DrawRectangleRoundedLinesEx(placa, 0.3f, 10, 3.0f, Fade(TEMA_COR_TEXTO, 0.5f + 0.5f * dest));
-    selo = (Vector2){ placa.x + 34.0f, placa.y + placa.height * 0.5f };
-    DrawCircleV(selo, 22.0f, (Color){ 26, 20, 16, 255 });
-    DrawCircleLinesV(selo, 22.0f, TEMA_COR_MOLDURA);
-    ui_titulo(TextFormat("%d", tecla), selo.x, selo.y - 15.0f, 30.0f, TEMA_COR_MOLDURA);
-    cx = placa.x + 66.0f + (placa.width - 70.0f) * 0.5f;
-    ui_titulo_que_cabe(b->rotulo, cx, placa.y + 6.0f, 40.0f, placa.width - 80.0f, TEMA_COR_TEXTO);
-    ui_texto_que_cabe(linha, cx, placa.y + 48.0f, 26.0f, placa.width - 80.0f, TEMA_COR_TEXTO);
-}
-
-static void desenhar_decisao(const HudDados *d, const Botao *b, int n) {
-    Rectangle r = HUD_DECISAO, c = HUD_DECISAO_CLARA;
-    float pulso = respira(d->tempo, 0.0f);
-    /* com dois botoes (no doze) o painel encolhe: sem vaga vazia embaixo */
-    r.height = (vaga(n - 1).y + vaga(n - 1).height + UI_QUADRO_BORDA + 2.0f) - r.y;
-    Vector2 rc = { r.x + 22.0f + 40.0f, r.y + 22.0f + 46.0f };
-    float xt = rc.x + 50.0f, wt = r.x + r.width - 24.0f - xt;
-    /* o resto da tela escurece um pouco; a area clara (mao, vira, jogadas)
-       fica inteira a vista */
-    {
-        /* o veu cheio fora de uma margem e um degrade de VEU_BORDA px ate a
-           area clara (sem borda dura; nada do degrade entra na area clara) */
-        const int m = 60, x0 = (int)c.x, x1 = (int)(c.x + c.width), y0 = (int)c.y;
-        const Color veu = Fade(BLACK, 0.35f), nada = Fade(BLACK, 0.0f);
-        DrawRectangle(0, 0, TELA_LARGURA_HUD, y0 - m, veu);
-        DrawRectangle(0, y0 - m, x0 - m, TELA_ALTURA_HUD - (y0 - m), veu);
-        DrawRectangle(x1 + m, y0 - m, TELA_LARGURA_HUD - (x1 + m), TELA_ALTURA_HUD - (y0 - m), veu);
-        DrawRectangleGradientV(x0 - m, y0 - m, (x1 - x0) + 2 * m, m, veu, nada);
-        DrawRectangleGradientH(x0 - m, y0, m, TELA_ALTURA_HUD - y0, veu, nada);
-        DrawRectangleGradientH(x1, y0, m, TELA_ALTURA_HUD - y0, nada, veu);
+/* Os botoes da resposta com um brilho suave que respira em volta do grupo:
+   o olho vai para la sem escurecer o resto da tela. */
+static void desenhar_resposta(const HudDados *d, const Botao *b, int n) {
+    Rectangle g = { b[0].area.x, b[0].area.y, b[0].area.width, b[n - 1].area.y + b[n - 1].area.height - b[0].area.y };
+    float p = respira(d->tempo, 0.0f);
+    for (int k = 0; k < 3; k++) {
+        float e = 8.0f + 9.0f * k + 6.0f * p;
+        DrawRectangleRounded((Rectangle){ g.x - e, g.y - e, g.width + 2 * e, g.height + 2 * e }, 0.12f, 10,
+                             Fade(TEMA_COR_MOLDURA, (0.16f + 0.16f * p) * (1.0f - 0.3f * k)));
     }
-    /* o painel respira: um brilho dourado em volta */
-    DrawRectangleRounded((Rectangle){ r.x - 6 - 6 * pulso, r.y - 6 - 6 * pulso, r.width + 12 + 12 * pulso,
-                                      r.height + 12 + 12 * pulso }, 0.06f, 8,
-                         Fade(TEMA_COR_MOLDURA, 0.18f + 0.22f * pulso));
-    ui_quadro(r, UI_QUADRO_BORDA, 1.0f);
-    retrato_desenhar_ex(d->pediuAssento, d->pediuNome ? d->pediuNome : "", rc, 38.0f, 4.0f, 1.0f);
-    ui_titulo_que_cabe(d->pediuNome ? d->pediuNome : "", xt + wt * 0.5f, rc.y - 44.0f, 40.0f, wt,
-                       tema_cor_texto_da_dupla(d->pediuAssento % 2));
-    ui_texto_que_cabe(TextFormat("pediu %s · vale %d", d->nomePedido, d->valorPedido), xt + wt * 0.5f, rc.y + 4.0f,
-                      30.0f, wt, TEMA_COR_TEXTO);
-    for (int i = 0; i < n; i++) botao_de_decisao(&b[i], i + 1, consequencia(d, b[i].acao), destaque[b[i].acao]);
+    for (int i = 0; i < n; i++) botao_de_resposta(&b[i], i + 1, destaque[b[i].acao]);
 }
 
 HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
@@ -461,7 +425,7 @@ HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
         sobreBotao = 1;
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) clicado = b[i].acao;
     }
-    /* teclas 1, 2, 3 no painel de decisao: a ordem em que os botoes aparecem */
+    /* teclas 1, 2, 3 na resposta: a ordem em que os botoes aparecem */
     if (dados->resposta && dados->respostaAtiva) {
         const int teclas[3][2] = { { KEY_ONE, KEY_KP_1 }, { KEY_TWO, KEY_KP_2 }, { KEY_THREE, KEY_KP_3 } };
         for (int i = 0; i < n && i < 3; i++)
@@ -480,11 +444,13 @@ void hud_desenhar(const HudDados *dados) {
     Botao b[QTD_BOTOES];
     int n = montar_botoes(dados, b);
 
-    if (dados->resposta) desenhar_decisao(dados, b, n);   /* o veu fica atras da linha do topo */
     desenhar_ordem(dados);
     desenhar_placar(dados);
     desenhar_cartas_fortes(dados);
-    if (dados->resposta) return;
+    if (dados->resposta) {
+        desenhar_resposta(dados, b, n);
+        return;
+    }
     for (int i = 0; i < n; i++) {
         UiBotao estado = { destaque[b[i].acao] };   /* o mesmo botao de todas as telas (ui.c) */
         /* PEDIR TRUCO pulsa de leve quando o pedido e possivel */

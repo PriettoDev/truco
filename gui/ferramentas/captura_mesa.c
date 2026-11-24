@@ -355,7 +355,7 @@ int main(void) {
                     if (partida.estado == PARTIDA_COBERTURA_RESPOSTA) partida_confirmar(&partida);
                 }
                 passar(partida_trava(&partida) - partida.tempoNoEstado + 0.6f, LONGE);
-                snprintf(nome, sizeof nome, "35_decisao_%s", NIVEL[nivel]);
+                snprintf(nome, sizeof nome, "35_resposta_%s", NIVEL[nivel]);
                 capturar(nome, LONGE);
                 if (nivel == 2 || !partida_responder(&partida, RESPOSTA_AUMENTAR)) break;
             }

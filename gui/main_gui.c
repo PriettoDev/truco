@@ -115,13 +115,6 @@ static HudDados dados_do_hud(void) {
     d.resposta = (partida.estado == PARTIDA_RESPOSTA);
     d.pedirAtivo = partida_pode_pedir(&partida, &proximo) && travaPassou;
     d.respostaAtiva = d.resposta && travaPassou;
-    if (d.resposta) {   /* o painel de decisao: quem pediu, o que vale e o que custa correr */
-        d.pediuAssento = partida.assentoPediu;
-        d.pediuNome = partida_nome(partida.assentoPediu);
-        partida_nome_do_valor(partida.mao.aposta.pedido, d.nomePedido, (int)sizeof d.nomePedido);
-        d.proximoPedido = proximo;
-        d.pontosCorrer = partida_pontos_se_correr(&partida);
-    }
     /* o VAR abre na vez, depois da trava, quando ja ha rodada guardada */
     d.varAtivo = e == PARTIDA_VEZ_DO_JOGADOR && travaPassou && partida.historico && !verificarHistoricoVazio(partida.historico);
 
