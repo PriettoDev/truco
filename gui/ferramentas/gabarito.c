@@ -511,7 +511,7 @@ static void tela_partida(void) {
     area(hud_area_arte_do_time(1), 0, "ui/time_vermelho.png", "256 x 256, transparente; aparece com 84 x 84");
     area(HUD_CARTAS_FORTES, 1, "ui/quadro.png", "guia das cartas mais fortes (faces das cartas: do jogo)");
     area((Rectangle){ 0, 230, 1920, 850 }, 7, "fundo/tampo_mesa.png, fundo/ambiente.png", "ver tampo_molde.png e mesa_assentoN.png");
-    area(HUD_BOTAO_TRUCO, 6, "ui/quadro.png", "botoes: a moldura do quadro, a placa colorida e do jogo");
+    area(HUD_BOTAO_TRUCO, 6, "(do jogo)", "botoes de cor solida e teclas desenhadas: sem imagem");
 }
 
 static void tela_anuncio(void) {
@@ -520,9 +520,9 @@ static void tela_anuncio(void) {
     mesa_de_exemplo();
     hud_desenhar(&d);
     telas_anuncio_pedido(3, 12, "DOZE", (Vector2){ 260, 430 }, crachas_area(3, 0.0f, NOMES_TELAS[3], NULL), 1.15f);
-    area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; aqui no doze (1,36 vez)");
-    area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 1, 1,18 e 1,36 vez");
-    area((Rectangle){ 0, 814, 1920, 206 }, 0, "faixa de quem pediu (do jogo)", "retrato pN, nome em fonte de titulo na cor do time, PEDIU");
+    area(telas_area_grito(12, 1), 6, "ui/grito_fundo.png", "1400 x 900, transparente; aqui no doze (1,5 vez)");
+    area(telas_area_grito(12, 0), 3, "ui/grito_truco.png, grito_seis.png, grito_doze.png", "1000 x 360, transparente; 1; 1,25 e 1,5 vez");
+    area(crachas_area(3, 0.0f, NOMES_TELAS[3], NULL), 0, "cracha de quem pediu (do jogo)", "pisca na cor do time; a palavra nasce aqui e voa ao centro");
 }
 
 static void jogar_ate_o_fim(void) {
@@ -568,7 +568,7 @@ static void tela_var(void) {
     var_desenhar(&jogoTelas);
     jogo_fechar_var(&jogoTelas);
     area(TELA_INTEIRA, 7, "menu/fundo.png", "o bar, escurecido, atras do VAR");
-    area(var_area_quadro(), 1, "ui/quadro.png", "o quadro do VAR (cartas e retratos: do jogo e retratos/pN.png)");
+    area(var_area_quadro(), 1, "ui/quadro.png", "o quadro do VAR (cartas, fichas, setas e pontinhos: do jogo; retratos/pN.png)");
 }
 
 static void gerar_telas(void) {

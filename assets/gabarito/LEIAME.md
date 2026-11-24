@@ -97,7 +97,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `fundo/tampo_mesa.png` | 2048 x 2048 | transparente fora do disco | o tampo da mesa, visto de cima, girando com a câmera (`tampo_molde.png`) |
 | `fundo/ambiente.png` | 1920 x 1080 | opaco | em volta da mesa, parado (`ambiente_molde.png`) |
 | `objetos/copo.png`, `petisqueira.png`, `garrafa.png`, `prato_limao.png` | 622, 1463, 278 e 1782 x 1024 | transparente | os objetos da mesa (opcionais: a versão final é o sólido em código) |
-| `retratos/p1.png` … `p4.png` | 256 x 256 | transparente | rosto de cada assento: menu, ordem da rodada, crachás, troca, anúncio, decisão, abertura, VAR |
+| `retratos/p1.png` … `p4.png` | 256 x 256 | transparente | rosto de cada assento: menu, ordem da rodada, crachás, troca, abertura, VAR (fichas da negociação) |
 | `abertura/avatar_p1.png` … `avatar_p4.png` | 512 x 768 | transparente | corpo de cada assento: abertura (300 x 450) e fim (130 x 195) |
 | `abertura/fundo.png` | 2112 x 1188 | opaco | fundo da tela de VERSUS, com paralaxe |
 | `abertura/frente.png` | 2112 x 1188 | transparente | frente da tela de VERSUS, com paralaxe |
@@ -105,12 +105,17 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `menu/fundo.png` | 2112 x 1188 | opaco | o bar atrás do menu, do fim e do VAR |
 | `ui/logo.png` | 1200 x 400 | transparente | título do menu (750 x 250) |
 | `ui/pato.png` | 512 x 512 | transparente | mascote do menu (210 x 210) |
-| `ui/quadro.png` | 384 x 384 (9 fatias de 64) | opaco | moldura de todos os painéis, botões e campos |
+| `ui/quadro.png` | 384 x 384 (9 fatias de 64) | opaco | moldura de todos os painéis e dos campos do menu (os botões são de cor sólida, em código) |
 | `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
-| `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (1; 1,18; 1,36 vez) |
+| `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (1; 1,25; 1,5 vez), voando do crachá de quem pediu |
 | `ui/grito_fundo.png` | 1400 x 900 | transparente | o estouro atrás da palavra do pedido |
 | `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | o verso das cartas |
 | `ui/fonte_titulo.ttf`, `fonte_texto.ttf`, `fonte_naipes.ttf` | — | — | as três fontes |
+
+Feitos só em código, sem imagem (não entram na lista): os botões (cor
+sólida), as teclas desenhadas no lugar das frases de instrução (`ui_tecla`:
+ESPAÇO, TAB, ENTER, ESC, 1, 2, 3 e as setas), o brilho da resposta ao
+truco, os anéis e o clarão do doze, e as fichas, setas e pontinhos do VAR.
 
 | Som (WAV ou OGG em `sons/`) | Quando toca |
 |---|---|

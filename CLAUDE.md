@@ -96,13 +96,15 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   ORDEM DA RODADA à esquerda (os 4 retratos na ordem da fila da mesa,
   partida_ordem_da_rodada; quem jogou apagado com visto; destaque que
   desliza, anel dourado pulsando em quem responde um pedido), o PLACAR em
-  faixa no meio (780 px: arte dos times, nomes, pontos, trilha de 12,
-  VALE e as 3 bolinhas) e o guia das CARTAS MAIS FORTES à direita. A ponta
+  faixa no meio (780 px: arte dos times, nomes, pontos grandes, VALE e
+  as 3 bolinhas; sem trilha) e o guia das CARTAS MAIS FORTES à direita
+  (a vira e as 4 manilhas quase do tamanho dela, da mais forte para a
+  mais fraca, sem selos). A ponta
   da garrafa fica atrás do placar nos assentos 0 e 1 (não há lugar no
   tampo para ela nos vãos); a conferência aceita só esse caso, até 45% da
   altura dela. O crachá da frente fica a pelo menos 16 px do placar.
-  Botões embaixo à direita; na resposta ao truco, o PAINEL DE DECISÃO
-  (hud.c) no lugar deles.
+  Botões embaixo à direita; na resposta ao truco, três botões maiores
+  empilhados no lugar deles (hud.c).
 - REGRA DAS 40 CARTAS (21/11/2026, vale para tudo): cada carta está sempre
   em exatamente um lugar (monte, leque, mão, mesa, vira ou em movimento
   entre dois). gui/inventario.c (sem raylib) monta, pela identidade, onde
@@ -220,9 +222,10 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   centro até o assento de quem vai jogar, pelo menor caminho, saindo e
   chegando devagar: 1,0 s para 90° e 1,4 s para 180° (partida_tempo_giro),
   em toda troca de câmera. Durante o giro os 4 leques ficam na mesa. "VEZ
-  DE", retrato e o resumo do último acontecimento aparecem num painel já
-  no começo; a trava do clique das coberturas é a espera da mão mais o
-  giro (partida_trava), e o convite acende quando a câmera chega. No
+  DE", o retrato e o nome aparecem num painel já no começo (sem resumo
+  nem frase); a trava do clique das coberturas é a espera da mão mais o
+  giro (partida_trava), e a tecla ESPAÇO desenhada acende e respira quando
+  a câmera chega. No
   clique o borrão some e as cartas do leque levantam até a mão.
 - Conferência (gui/conferencia.c, roda ao abrir o jogo): a zona é testada
   pelo contorno da elipse (o retângulo dela tem cantos vazios); nos 4
@@ -299,24 +302,31 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   quadro sem EndDrawing não lê o mouse de novo (era o defeito do JOGAR DE
   NOVO caindo no JOGAR do menu).
 - Peças únicas (ui.c): o QUADRO DE BAR (ui/quadro.png em 9 fatias, ou
-  madeira e lousa em código) em painéis, botões e campos; texto só por
+  madeira e lousa em código) só nos painéis e campos; BOTÕES de cor
+  sólida; a TECLA desenhada (ui_tecla: ESPAÇO, TAB, ENTER, ESC, 1-3,
+  setas) no lugar de toda frase de instrução; texto só por
   ui_escrever. REGRA DE LEITURA: nenhum texto abaixo de 26 px, contraste de
   pelo menos 4,5:1 contra o fundo real e nada desbotado (texto secundário
   em TEMA_COR_TEXTO_2; times em tema_cor_texto_da_dupla). gui/leitura.c
-  desenha 17 telas com nomes de 14 letras ao abrir o jogo e acusa.
+  desenha 18 telas com nomes de 14 letras ao abrir o jogo e acusa. A
+  mesma conferência acusa todo texto ou elemento (botão, tecla, retrato,
+  carta, ficha) que encosta num quadro sem caber dentro dele.
 - MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
   devagar; luz, poeira e neon em código), campos com cursor de verdade
   (nomes.c, UTF-8), o retrato de cada assento ao lado do campo, logo e pato.
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
-  camadas fundo/avatares/VS/frente com paralaxe limitada (ANIMA_ABERTURA_*).
-- TRUCO: anúncio em três partes (estouro ui/grito_fundo.png, palavra
-  grito_*.png, faixa com retrato e nome de quem pediu), três níveis
-  crescentes de tamanho, tremor da tela inteira (tela_tremor), clarão e
-  partículas, dentro dos 1,2 s do estado. Painel de decisão com a
-  consequência de cada botão (pontos de correr perguntados ao módulo numa
-  cópia da Mao, partida_pontos_se_correr) e teclas 1, 2, 3; o resto da tela
-  escurece fora de HUD_DECISAO_CLARA (mão, vira e jogadas, conferidas).
+  fundo parado, frente com paralaxe limitada; depois de entrar cada avatar
+  respira (2% na vertical e um balanço leve, cada um num ritmo;
+  ANIMA_ABERTURA_*).
+- TRUCO: anúncio só com o estouro (ui/grito_fundo.png, gira devagar e
+  pulsa) e a palavra (grito_*.png), que nasce pequena no crachá de quem
+  pediu (ou na mão, se ele está na câmera) e voa até o centro, onde bate;
+  o crachá pisca na cor do time. Escalada: TRUCO bate com tremor curto,
+  SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
+  longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).
+  Resposta: três botões sólidos (ACEITAR, PEDIR MAIS, CORRER) com as
+  teclas 1, 2, 3 e um brilho que respira em volta; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
@@ -327,7 +337,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   números contando (ANIMA_FIM_*).
 - VAR (tela_var.c): o histórico rodada por rodada com as funções de
   navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
-  (na vez) e pelo fim; a partida para enquanto está aberto.
+  (na vez) e pelo fim; a partida para enquanto está aberto. Cabeçalho numa
+  linha (VAR, Mão · Rodada, a vira pequena, "valia N"), as 4 cartas com
+  retrato e nome em cima, a vencedora com moldura e VENCEU, o resultado, a
+  negociação como linha do tempo de fichas (até 8 numa linha), setas
+  grandes nas laterais, pontinhos da posição e FECHAR.
 
 ## Gabarito da arte
 - make -C gui gabarito (gui/ferramentas/gabarito.c) gera assets/gabarito/
