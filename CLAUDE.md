@@ -353,8 +353,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
   pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
   e MURAL DO BAR (a caderneta inteira em tabela, crescente de mãos
-  ganhas, 6 linhas com rolagem de linha inteira, retrato e faixa do time
-  para quem está na partida), as linhas com folga igual na altura; entrada em sequência com os números contando (ANIMA_FIM_*);
+  ganhas, 6 linhas com rolagem de linha inteira, que abre já rolada até
+  os jogadores da partida; retrato e faixa do time para eles, um marcador
+  neutro pequeno no lugar do retrato para os outros), as linhas com folga igual na altura; entrada em sequência com os números contando (ANIMA_FIM_*);
   REVANCHE com a dica ENTER.
 - VAR (tela_var.c): o histórico rodada por rodada com as funções de
   navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
@@ -443,7 +444,10 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   534-537), uma partida quando alguém chega a 12 (596-610). O arquivo é
   caderneta.txt AO LADO do executável (aberto depois das conferências,
   que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: sinal
-  "novo" ou "freguês · N mãos" na linha do rótulo. Teste próprio:
+  "novo", "freguês · N mãos" ou, com um caractere que a caderneta recusa
+  (|), "nome não entra na caderneta", na linha do rótulo. TEMPORARIOS em
+  caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 470-508) e
+  a do nome_valido (caderneta.c 32-40), até as funções públicas. Teste próprio:
   gui/testes/teste_caderneta.c (arquivo só dele em output/).
 - TEMPORARIO no gui/Makefile e no captura_mesa.sh: no Mac o
   src/caderneta.c é compilado sozinho com -D_commit=fsync

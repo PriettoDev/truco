@@ -48,9 +48,23 @@ Caderneta *cadgui_usar(Caderneta *c) {
 EstadoCaderneta cadgui_estado(void) { return estado; }
 unsigned cadgui_versao(void) { return versao; }
 
+/* TEMPORARIO: substituir por uma funcao publica da caderneta (algo como
+   int caderneta_nome_valido(const char *nome)). Copia do nome_valido
+   (static) de src/caderneta.c 32-40: de 1 a 29 bytes, sem tab, quebra de
+   linha nem |, que separam as colunas do arquivo. Do menu so o | chega
+   (nomes.c recusa os controles e corta em 14 letras). */
+static int nome_aceito(const char *nome) {
+    size_t tamanho;
+    if (nome == NULL) return 0;
+    tamanho = strlen(nome);
+    if (tamanho == 0 || tamanho >= CADERNETA_NOME_MAX) return 0;
+    return strpbrk(nome, "\t\r\n|") == NULL;
+}
+
 int cadgui_consultar(const char *nome, FreguesAVL *f) {
     const FreguesAVL *achado;
     if (atual == NULL) return -1;
+    if (!nome_aceito(nome)) return -2;
     achado = caderneta_buscar(atual, nome);
     if (achado == NULL) return 0;
     if (f) *f = *achado;
@@ -77,7 +91,11 @@ int cadgui_registrar_mao(const Mesa *mesa, const tp_listad *historico, const Mao
     size_t n = 0;
     if (atual == NULL || mesa == NULL || historico == NULL || mao == NULL) return 0;
 
-    /* main.c 475-499 (registrarEstatisticasMao, static): os eventos das
+    /* TEMPORARIO: substituir pela funcao publica da caderneta (algo como
+       int caderneta_registrar_mao(Caderneta *, const Mesa *, const
+       tp_listad *, const Mao *)). Copia do registrarEstatisticasMao
+       (static) do main.c da progresso-salvo, linhas 470-508.
+       main.c 475-499: os eventos das
        rodadas DESTA mao no historico; pedidos (truco, seis, doze) e
        corridas contam para quem fez (indiceJogador e o assento). */
     for (const tp_no *no = historico->ini; no != NULL; no = no->prox) {

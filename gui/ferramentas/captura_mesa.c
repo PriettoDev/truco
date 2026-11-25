@@ -237,6 +237,8 @@ int main(void) {
         /* o cursor no meio: Home e "Seu " na frente, o cursor fica antes do Z */
         jogo_cursor_inicio(&jogo);
         for (const char *c = "Seu "; *c; c++) jogo_digitar(&jogo, *c);
+        /* e um nome que a caderneta recusa (com |): o aviso no lugar de "novo" */
+        snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Ki|ko");
         jogo.tempo = 3.3f;   /* cursor aceso e neon fora das falhas */
         for (int k = 0; k < 2; k++) {
             tela_comecar_desenho();

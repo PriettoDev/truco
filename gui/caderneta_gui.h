@@ -39,7 +39,8 @@ EstadoCaderneta cadgui_estado(void);
 unsigned cadgui_versao(void);
 
 /* MENU: 1 = freguês da casa (em *f, se nao for NULL, as contas dele),
-   0 = nome novo, -1 = sem caderneta. So consulta (caderneta_buscar). */
+   0 = nome novo, -1 = sem caderneta, -2 = nome que a caderneta recusa
+   (com |: nunca entraria). So consulta (caderneta_buscar). */
 int cadgui_consultar(const char *nome, FreguesAVL *f);
 
 /* Cadastro de um jogador da partida (main.c 153-163): ja e freguês, fica

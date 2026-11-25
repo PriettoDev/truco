@@ -40,6 +40,11 @@ static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL DO BAR */
 #define MURAL_MAX      10000   /* o limite da caderneta (CADERNETA_LIMITE) */
 static FreguesAVL mural[MURAL_MAX];
 static int muralQtd, muralRolagem;
+/* Ao abrir a aba, a tabela rola ate os jogadores da partida (a ordem
+   crescente pode deixa-los no meio de muitos fregueses). Feito no desenho,
+   que e quando a copia da caderneta esta em dia; a rolagem de quem joga
+   (roda, setas) cancela. */
+static int muralFocar;
 static unsigned muralVersao = (unsigned)-1;
 static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
@@ -66,8 +71,14 @@ Rectangle fim_area_quadro(void) {
     return FIM_QUADRO;
 }
 
-void fim_mostrar_aba(int i) {
+/* Troca de aba; entrar no mural pede a rolagem ate a partida. */
+static void escolher_aba(int i) {
+    if (i == 1 && aba != 1) muralFocar = 1;
     aba = (i == 1);
+}
+
+void fim_mostrar_aba(int i) {
+    escolher_aba(i);
 }
 
 static int ativo(const Jogo *j) {
@@ -84,6 +95,7 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
         abaDaPartida = j->partidas;
         aba = 0;
         muralRolagem = 0;
+        muralFocar = 0;
     }
     /* a rolagem do mural: roda do mouse sobre o quadro, setas e Page Up/Down */
     if (pode && aba == 1) {
@@ -94,17 +106,17 @@ AcaoFim fim_atualizar(const Jogo *j, Vector2 mouse, float dt) {
         if (IsKeyPressed(KEY_UP) || IsKeyPressedRepeat(KEY_UP)) passo = -1;
         if (IsKeyPressed(KEY_PAGE_DOWN)) passo = MURAL_LINHAS;
         if (IsKeyPressed(KEY_PAGE_UP)) passo = -MURAL_LINHAS;
-        fim_rolar_mural(passo);
+        if (passo != 0) fim_rolar_mural(passo);
     }
     for (int i = 0; i < 2; i++) {
-        if (ui_botao_atualizar(&botaoAba[i], fim_area_aba(i), pode && aba != i, mouse, clique, dt)) aba = i;
+        if (ui_botao_atualizar(&botaoAba[i], fim_area_aba(i), pode && aba != i, mouse, clique, dt)) escolher_aba(i);
         sobre |= pode && aba != i && ui_sobre(fim_area_aba(i), mouse);
     }
     sobre |= pode && (ui_sobre(fim_area_revanche(), mouse) || ui_sobre(fim_area_menu(), mouse) ||
                       ui_sobre(fim_area_sair(), mouse) || ui_sobre(fim_area_var(), mouse));
     SetMouseCursor(sobre ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
     if (pode && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) revanche = 1;
-    if (pode && IsKeyPressed(KEY_TAB)) aba = !aba;
+    if (pode && IsKeyPressed(KEY_TAB)) escolher_aba(!aba);
     if (revanche) return FIM_REVANCHE;
     if (menu) return FIM_MENU;
     if (var) return FIM_VAR;
@@ -248,6 +260,7 @@ void fim_rolar_mural(int passo) {
     int max;
     atualizar_mural();
     max = muralQtd > MURAL_LINHAS ? muralQtd - MURAL_LINHAS : 0;
+    if (passo != 0) muralFocar = 0;   /* quem rola escolheu onde ficar */
     muralRolagem += passo;
     if (muralRolagem > max) muralRolagem = max;
     if (muralRolagem < 0) muralRolagem = 0;
@@ -287,6 +300,21 @@ static void aba_mural(const PartidaGui *p, float a, float tempo) {
                  Fade(TEMA_COR_TEXTO_2, a));
         return;
     }
+    if (muralFocar) {
+        /* a primeira e a ultima linha dos jogadores da partida; se cabem
+           juntas, ficam centradas na janela de 6; se nao, a primeira no topo */
+        int primeira = -1, ultima = -1;
+        for (int i = 0; i < n; i++)
+            if (assento_na_partida(mural[i].nome) >= 0) {
+                if (primeira < 0) primeira = i;
+                ultima = i;
+            }
+        if (primeira >= 0) {
+            int vao = MURAL_LINHAS - (ultima - primeira + 1);
+            muralRolagem = vao >= 0 ? primeira - vao / 2 : primeira;
+        }
+        muralFocar = 0;
+    }
     fim_rolar_mural(0);   /* a caderneta pode ter encolhido: a rolagem volta para dentro */
 
     /* cabecalho das colunas e, a direita, quais linhas aparecem */
@@ -305,7 +333,10 @@ static void aba_mural(const PartidaGui *p, float a, float tempo) {
         unsigned long long v[4] = { f->partidas_jogadas, f->maos_ganhas, f->trucos_pedidos, f->vezes_correu };
         if (s >= 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(ColorBrightness(cor_cheia(s % 2), -0.45f), 0.85f * u));
         else if (k % 2 == 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(BLACK, 0.22f * u));
+        /* quem esta na partida tem o retrato; os outros, um marcador neutro
+           pequeno no mesmo centro (sem vao: o nome fica na mesma coluna) */
         if (s >= 0) retrato_desenhar_ex(s, f->nome, (Vector2){ x0 + 38.0f, meio }, 22.0f, 3.0f, u);
+        else DrawCircleV((Vector2){ x0 + 38.0f, meio }, 7.0f, Fade(TEMA_COR_TEXTO_2, 0.7f * u));
         ui_escrever(FONTE_TEXTO, f->nome, (Vector2){ x0 + 76.0f, meio - 17.0f }, 34.0f, 1.0f, Fade(TEMA_COR_TEXTO, u));
         for (int c = 0; c < 4; c++)
             ui_titulo(TextFormat("%llu", v[c]), q.x + MURAL_COL_X[c], meio - 22.0f, 44.0f, Fade(TEMA_COR_TEXTO, u));

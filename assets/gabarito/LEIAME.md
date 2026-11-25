@@ -114,10 +114,15 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 
 Feitos só em código, sem imagem (não entram na lista): os botões (cor
 sólida), as dicas de tecla no lugar das frases de instrução (`ui_dica`:
-pílula escura com a tecla e a ação; ESPAÇO, TAB, ENTER, ESC, 1, 2, 3 e as
-setas), o brilho da resposta ao truco, os anéis e o clarão do doze, as
-fichas dos lances (`ficha.c`: no VAR e no alto da VEZ DE de quem
-responde), o selo e a ficha VALE do VAR, as setas e os pontinhos.
+só a tecla clara de 54 px, com sombra macia embaixo, sem contorno, sem
+pílula e sem texto ao lado; dentro do botão quando há botão, como ENTER
+no JOGAR e no REVANCHE, ESC no NÃO e no FECHAR, 1, 2 e 3 na resposta;
+sozinha quando não há, como o ESPAÇO da VEZ DE e as setas do VAR), as
+sombras macias e o halo dourado da resposta ao truco (`ui_sombra` e
+`ui_brilho`), os anéis e o clarão do doze, as fichas dos lances
+(`ficha.c`: no VAR e no alto da VEZ DE de quem responde), o selo e a
+ficha VALE do VAR, as setas e os pontinhos, e o mural do bar (tabela da
+caderneta, com os retratos de `retratos/` para quem está na partida).
 
 | Som (WAV ou OGG em `sons/`) | Quando toca |
 |---|---|

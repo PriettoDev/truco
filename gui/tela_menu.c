@@ -116,7 +116,9 @@ static void desenhar_pato(float t) {
    na direita: "novo" (o nome ainda nao esta na caderneta: entra zerado no
    JOGAR) ou "freguês · N mãos" (ja e da casa; as contas continuam). Vale o
    nome que vai mesmo para a mesa: o campo arrumado como no JOGAR (sem
-   espacos nas pontas, vazio vira o nome padrao). Sem caderneta, nada. */
+   espacos nas pontas, vazio vira o nome padrao). Sem caderneta, nada; com
+   um caractere que a caderneta recusa (|), o aviso "nome não entra na
+   caderneta", menor, para caber ao lado do rotulo. */
 static void desenhar_sinal(Rectangle r, const char *campo, int assento) {
     char nome[NOME_TAMANHO], texto[48];
     FreguesAVL f;
@@ -125,8 +127,12 @@ static void desenhar_sinal(Rectangle r, const char *campo, int assento) {
     snprintf(nome, sizeof nome, "%s", campo);
     nome_arrumar(nome, partida_nome_padrao(assento));
     achou = cadgui_consultar(nome, &f);
-    if (achou < 0) return;
-    if (achou) {
+    if (achou == -1) return;
+    if (achou == -2) {
+        /* o nome joga, mas nao fica anotado: avisar em vez de "novo" */
+        snprintf(texto, sizeof texto, "nome não entra na caderneta");
+        cor = TEMA_COR_TEXTO_2;
+    } else if (achou) {
         snprintf(texto, sizeof texto, "freguês · %llu %s", f.maos_ganhas, f.maos_ganhas == 1 ? "mão" : "mãos");
         cor = TEMA_COR_MOLDURA;   /* o dourado da casa */
     } else {
@@ -134,8 +140,9 @@ static void desenhar_sinal(Rectangle r, const char *campo, int assento) {
         cor = TEMA_COR_TEXTO_2;
     }
     {
-        float w = ui_medir(FONTE_TEXTO, texto, 28.0f, 1.0f).x;
-        ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + r.width - 4.0f - w, r.y - 36.0f }, 28.0f, 1.0f, cor);
+        float tam = achou == -2 ? 26.0f : 28.0f;
+        float w = ui_medir(FONTE_TEXTO, texto, tam, 1.0f).x;
+        ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + r.width - 4.0f - w, r.y - 36.0f + (28.0f - tam) }, tam, 1.0f, cor);
     }
 }
 

@@ -9,7 +9,7 @@
  *    e consultado nem gravado;
  *  - nome novo entra zerado e ja vai para o arquivo; nome repetido continua
  *    como estava; nome que o arquivo nao aceita (com |) e recusado sem
- *    estragar a mao dos outros;
+ *    estragar a mao dos outros, e o menu sabe disso antes (-2);
  *  - uma partida inteira (com truco aceito e corrido) soma, para cada um, as
  *    maos ganhas pela dupla, os pedidos e as corridas que ele fez (contados
  *    aqui, por fora, a cada mao) e uma partida jogada;
@@ -150,7 +150,9 @@ int main(int argc, char **argv) {
     /* dois fregueses que nao jogam: o empate do mural e alfabetico */
     CONFERE(cadgui_registrar_nome("Zeca") == 1 && cadgui_registrar_nome("Ana") == 1, "Zeca e Ana entram");
     /* NOME RECUSADO pelo arquivo (o | separa as colunas) */
-    CONFERE(cadgui_registrar_nome("Bar|ra") == -1 && cadgui_consultar("Bar|ra", NULL) == 0, "nome com | recusado");
+    CONFERE(cadgui_consultar("Bar|ra", NULL) == -2, "o menu avisa que o nome com | nao entra");
+    CONFERE(cadgui_registrar_nome("Bar|ra") == -1 && cadgui_consultar("Bar|ra", NULL) == -2, "nome com | recusado");
+    CONFERE(cadgui_consultar("Kiko", NULL) == 0, "nome sem | continua novo");
 
     /* PRIMEIRA PARTIDA: o menu manda os nomes e a partida_iniciar cadastra
        (Seu Bigode ja era; os outros tres entram zerados) */

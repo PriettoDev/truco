@@ -149,7 +149,13 @@ static void montar_exemplo(void) {
 
 static void tela_menu(void) {
     Caderneta *antes = cadgui_usar(&exemplo);
+    char guardado[NOME_TAMANHO];
+    /* o ultimo jogador com um | (a caderneta recusa): o aviso mais longo,
+       "nome não entra na caderneta", tambem e conferido */
+    snprintf(guardado, sizeof guardado, "%s", jogo.campo[CAMPO_ASSENTO_3]);
+    snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Washington|Sol");
     menu_desenhar(&jogo);
+    snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "%s", guardado);
     cadgui_usar(antes);
 }
 
