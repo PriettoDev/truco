@@ -27,10 +27,6 @@ static void texto_em(FonteId fonte, const char *texto, float cx, float y, float 
     ui_escrever(fonte, texto, (Vector2){ cx - medida.x * 0.5f, y }, tamanho, 1.0f, cor);
 }
 
-static void texto_centro(FonteId fonte, const char *texto, float y, float tamanho, Color cor) {
-    texto_em(fonte, texto, TELA_LARGURA * 0.5f, y, tamanho, cor);
-}
-
 /* Sem corpos na mesa: as telas mostram o retrato grande, com anel na cor
    da dupla, no meio da caixa que antes era do personagem. */
 static void personagem_de_frente_ex(int assento, const char *nome, Rectangle caixa, float alfa) {
@@ -72,12 +68,12 @@ static void painel_da_troca(float a) {
     ui_painel_ex(PAINEL_TROCA, a);
 }
 
-/* A dica ESPACO no pe do painel: acende com o convite (fim da trava) e
-   respira para chamar o olho. */
+/* A dica ESPACO e o icone de clique no pe do painel: acendem com o convite
+   (fim da trava) e respiram para chamar o olho. */
 #define COBERTURA_TECLA_Y 900.0f
 static void tecla_para_continuar(float tempo, float trava, float a) {
     float c = convite(tempo, trava);
-    ui_dica("ESPAÇO", (Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
+    ui_dica_continuar((Vector2){ TELA_LARGURA * 0.5f, COBERTURA_TECLA_Y }, c * ui_tecla_respiro(tempo), a * c);
 }
 
 /* VEZ DE: o retrato grande, "VEZ DE" em dourado na fonte de titulo e o
@@ -132,38 +128,86 @@ void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo) {
               Fade(cor, a));
 }
 
-void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const char *correram, int pontos,
-                   float tempo, float trava) {
-    const FonteId texto = FONTE_TEXTO;
-    /* Termina em y 580, acima da cruz (que comeca em 606): a ultima rodada,
-       com o realce de quem ganhou, continua aparecendo embaixo. */
-    Rectangle faixa = { 0, 260, TELA_LARGURA, 320 };
-    float cx = TELA_LARGURA * 0.5f;
+/* FIM DA MAO: uma faixa escura atravessando a tela, sem linhas: ela
+   esmaece em degrade em cima e embaixo. Tres niveis: "FIM DA MÃO" pequeno
+   em dourado, espacado; o nome do time bem grande na cor dele; os pontos
+   numa ficha dourada "+N PONTOS". Se alguem correu, "<time> correu" logo
+   abaixo. No pe, o ESPACO e o clique respirando. Entrada: a faixa abre do
+   centro, o nome bate (chega grande e assenta) e a ficha aparece. */
+#define FIM_MAO_Y        220.0f   /* a faixa: de y 220 a 600, acima da cruz (606) */
+#define FIM_MAO_ALT      380.0f
+#define FIM_MAO_DEGRADE   70.0f   /* quanto de cada borda esmaece */
+#define FIM_MAO_ABRE      0.25f   /* a faixa abrindo do centro */
+#define FIM_MAO_NOME0     0.18f   /* o nome comeca a bater */
+#define FIM_MAO_NOME_DUR  0.30f
+#define FIM_MAO_FICHA0    0.45f   /* a ficha aparece */
+#define FIM_MAO_FICHA_DUR 0.20f
+
+static float trecho(float t, float inicio, float dur) {
+    float u = (t - inicio) / dur;
+    return u < 0.0f ? 0.0f : (u > 1.0f ? 1.0f : u);
+}
+
+/* A faixa com as bordas em degrade, aberta ate a fracao 'abre' (0 a 1) a
+   partir do meio. */
+static void faixa_fim_mao(float abre) {
+    float meio = FIM_MAO_Y + FIM_MAO_ALT * 0.5f, h = FIM_MAO_ALT * abre, topo = meio - h * 0.5f;
+    float d = FIM_MAO_DEGRADE * abre;
+    Color cheia = TEMA_COR_PAINEL, vazia = Fade(TEMA_COR_PAINEL, 0.0f);
+    if (h <= 0.0f) return;
+    DrawRectangleGradientV(0, (int)topo, TELA_LARGURA, (int)d, vazia, cheia);
+    DrawRectangle(0, (int)(topo + d), TELA_LARGURA, (int)(h - 2.0f * d), cheia);
+    DrawRectangleGradientV(0, (int)(topo + h - d), TELA_LARGURA, (int)d, cheia, vazia);
+}
+
+/* A ficha dourada dos pontos: texto escuro sobre o dourado (o mesmo par
+   da aba escolhida do fim), com a sombra das pecas. */
+static void ficha_pontos(int pontos, float cx, float y, float escala, float a) {
+    const char *texto = TextFormat("+%d %s", pontos, pontos == 1 ? "PONTO" : "PONTOS");
+    float tam = 42.0f * escala, w = ui_medir(FONTE_TITULO, texto, tam, 1.0f).x + 56.0f * escala, h = 62.0f * escala;
+    Rectangle r = { cx - w * 0.5f, y + (62.0f - h) * 0.5f, w, h };
+    if (a <= 0.0f) return;
+    ui_sombra_peca(r, a);
+    DrawRectangleRounded(r, 0.5f, 10, Fade(TEMA_COR_MOLDURA, a));
+    ui_leitura_elemento(r, "ficha dos pontos");
+    ui_titulo(texto, cx, r.y + (h - tam) * 0.5f, tam, Fade((Color){ 30, 20, 12, 255 }, a));
+}
+
+void telas_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempo, float trava) {
+    float cx = TELA_LARGURA * 0.5f, y0 = FIM_MAO_Y;
+    float abre = anima_suave(trecho(tempo, 0.0f, FIM_MAO_ABRE));
+    float rotulo = trecho(tempo, 0.12f, 0.20f);
+    float u = trecho(tempo, FIM_MAO_NOME0, FIM_MAO_NOME_DUR);
+    float bateu = 1.0f + 0.55f * (1.0f - anima_suave(u));   /* chega grande e assenta */
+    float ficha = trecho(tempo, FIM_MAO_FICHA0, FIM_MAO_FICHA_DUR);
+    float correu = trecho(tempo, FIM_MAO_FICHA0 + 0.12f, 0.20f);
 
     /* A mesa continua visivel por baixo (a ultima rodada e o placar), so
        mais escura: o recado e o que importa agora. */
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.45f));
-    DrawRectangleRec(faixa, TEMA_COR_PAINEL);
-    DrawLineEx((Vector2){ 0, faixa.y }, (Vector2){ TELA_LARGURA, faixa.y }, 4.0f, COR_MOLDURA);
-    DrawLineEx((Vector2){ 0, faixa.y + faixa.height }, (Vector2){ TELA_LARGURA, faixa.y + faixa.height },
-               4.0f, COR_MOLDURA);
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.45f * abre));
+    faixa_fim_mao(abre);
 
-    texto_centro(texto, "FIM DA MÃO", faixa.y + 24.0f, 38.0f, COR_MOLDURA);
-    if (dupla != 0 && dupla != 1) {
-        ui_titulo("Mão empatada: ninguém pontua", cx, faixa.y + 92.0f, 84.0f, COR_TEXTO);
-    } else {
-        Color cor = tema_cor_texto_da_dupla(dupla);
-        ui_titulo_que_cabe(nomeTime, cx, faixa.y + 70.0f, 90.0f, 1600.0f, cor);
-        ui_texto_que_cabe(TextFormat("%s levaram %d %s", jogadores, pontos, pontos == 1 ? "ponto" : "pontos"), cx,
-                          faixa.y + 166.0f, 46.0f, 1700.0f, COR_TEXTO);
-        /* Dupla e plural: "Dona Marlene e Kiko correram do truco". */
-        if (correram != NULL)
-            ui_texto_que_cabe(TextFormat("%s correram do truco", correram), cx, faixa.y + 216.0f, 34.0f, 1700.0f,
-                              TEMA_COR_TEXTO_2);
+    {   /* "FIM DA MÃO": pequeno, dourado, com as letras espacadas */
+        const char *t = "FIM DA MÃO";
+        float esp = 9.0f, w = ui_medir(FONTE_TEXTO, t, 30.0f, esp).x;
+        ui_escrever(FONTE_TEXTO, t, (Vector2){ cx - w * 0.5f, y0 + 44.0f }, 30.0f, esp, Fade(COR_MOLDURA, rotulo));
     }
-    {
+    if (dupla != 0 && dupla != 1) {
+        float tam = 100.0f * bateu;
+        ui_titulo("Mão empatada", cx, y0 + 84.0f + (100.0f - tam) * 0.5f, tam, Fade(COR_TEXTO, u));
+        ui_texto("ninguém pontua", cx, y0 + 214.0f, 36.0f, Fade(TEMA_COR_TEXTO_2, ficha));
+    } else {
+        float tam = 108.0f * bateu;
+        ui_titulo_que_cabe(nomeTime, cx, y0 + 80.0f + (108.0f - tam) * 0.5f, tam, 1600.0f,
+                           Fade(tema_cor_texto_da_dupla(dupla), u));
+        ficha_pontos(pontos, cx, y0 + 196.0f, 0.6f + 0.4f * anima_suave(ficha), ficha);
+        if (timeCorreu != NULL)
+            ui_texto_que_cabe(TextFormat("%s correu", timeCorreu), cx, y0 + 272.0f, 30.0f, 1600.0f,
+                              Fade(TEMA_COR_TEXTO_2, correu));
+    }
+    {   /* o ESPACO e o clique, acesos quando a trava acaba */
         float c = convite(tempo, trava);
-        ui_dica("ESPAÇO", (Vector2){ cx, faixa.y + 278.0f }, c * ui_tecla_respiro(tempo), c);
+        ui_dica_continuar((Vector2){ cx, y0 + 346.0f }, c * ui_tecla_respiro(tempo), c);
     }
 }
 

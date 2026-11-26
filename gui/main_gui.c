@@ -212,11 +212,6 @@ static float intensidade_do_realce(void) {
     return 0.8f + 0.2f * cosf((t - 0.2f) * 2.0f * PI * 1.5f);
 }
 
-/* "Seu Bigode e Tonhao": dupla interna d = assentos d e d+2. */
-static void nomes_da_dupla(int dupla, char *saida, int tamanho) {
-    snprintf(saida, (size_t)tamanho, "%s e %s", partida_nome(dupla), partida_nome(dupla + 2));
-}
-
 /* Vira em destaque (curvas em anima.h):
    - quando ela pousa no monte na distribuicao (ou quando a distribuicao e
      pulada): estouro (cresce com folga e volta, halo dourado que se
@@ -607,7 +602,6 @@ static void desenhar_painel_saida(void) {
 /* O que fica por cima da cena (nitido, fora do borrao). */
 static void desenhar_telas(void) {
     int visto = partida_assento_visto(&partida);
-    char nomes[96];
     char valor[16];
 
     switch (partida.estado) {
@@ -657,15 +651,12 @@ static void desenhar_telas(void) {
         break;
     case PARTIDA_FIM_MAO: {
         int d = partida.duplaVencedoraMao;
-        char correu[96];
-        if (d == 0 || d == 1) {
-            nomes_da_dupla(d, nomes, (int)sizeof nomes);
-            if (partida.assentoCorreu >= 0) nomes_da_dupla(partida.assentoCorreu % 2, correu, (int)sizeof correu);
-            telas_fim_mao(d, partida_nome_do_time(d), nomes, partida.assentoCorreu >= 0 ? correu : NULL,
+        if (d == 0 || d == 1)
+            telas_fim_mao(d, partida_nome_do_time(d),
+                          partida.assentoCorreu >= 0 ? partida_nome_do_time(partida.assentoCorreu % 2) : NULL,
                           partida.pontosDaMao, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
-        } else {
-            telas_fim_mao(-1, NULL, NULL, NULL, 0, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
-        }
+        else
+            telas_fim_mao(-1, NULL, NULL, 0, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
         break;
     }
     case PARTIDA_FIM_PARTIDA:

@@ -445,6 +445,42 @@ float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float
     return w;
 }
 
+/* ICONE DE CLIQUE: um mouse simples, da mesma familia da tecla (o corpo
+   creme com a lateral embaixo e a sombra macia), com o botao esquerdo
+   aceso em dourado. Respira como a tecla (escala e halo). */
+float ui_icone_clique(Vector2 c, float altura, float respiro, float alfa) {
+    float escala = 1.0f + 0.05f * respiro, h = altura * escala, w = h * 0.66f, lado = h * 0.10f;
+    Rectangle corpo = { c.x - w * 0.5f, c.y - (h - lado) * 0.5f, w, h };
+    Rectangle tampo = { corpo.x + 3.0f, corpo.y + 2.0f, corpo.width - 6.0f, corpo.height - lado - 2.0f };
+    float meio = tampo.y + tampo.height * 0.44f;   /* onde os botoes acabam */
+    if (alfa <= 0.0f) return w;
+    ui_leitura_elemento(corpo, "clique");
+    if (respiro > 0.0f) ui_brilho(corpo, 10.0f + 8.0f * respiro, TEMA_HALO_COR, (0.15f + 0.30f * respiro) * alfa);
+    ui_sombra_tecla(corpo, alfa);
+    DrawRectangleRounded(corpo, 0.9f, 12, Fade(TECLA_LATERAL, alfa));
+    DrawRectangleRounded(tampo, 0.9f, 12, Fade(TEMA_COR_TEXTO, alfa));
+    /* o botao esquerdo aceso: uma peca arredondada no quarto de cima a
+       esquerda do tampo (sem recorte de tela: o scissor nao acompanha a
+       escala da textura da tela no Retina) */
+    DrawRectangleRounded((Rectangle){ tampo.x + 3.0f, tampo.y + 3.0f, tampo.width * 0.5f - 5.0f, meio - tampo.y - 5.0f },
+                         0.8f, 10, Fade(TEMA_COR_MOLDURA, alfa));
+    /* as divisas: entre os botoes e embaixo deles */
+    DrawLineEx((Vector2){ tampo.x + tampo.width * 0.5f, tampo.y + 2.0f }, (Vector2){ tampo.x + tampo.width * 0.5f, meio },
+               2.5f, Fade(TECLA_LETRA_ESCURA, 0.7f * alfa));
+    DrawLineEx((Vector2){ tampo.x + 2.0f, meio }, (Vector2){ tampo.x + tampo.width - 2.0f, meio }, 2.5f,
+               Fade(TECLA_LETRA_ESCURA, 0.7f * alfa));
+    return w;
+}
+
+/* ESPACO e o clique lado a lado, centrados em c, respirando juntos: "toque
+   para continuar" sem frase (o fim da mao e a VEZ DE). */
+void ui_dica_continuar(Vector2 c, float respiro, float alfa) {
+    float wt = ui_dica_largura("ESPAÇO"), wc = UI_DICA_TECLA * 1.15f * 0.66f, folga = 22.0f;
+    float x0 = c.x - (wt + folga + wc) * 0.5f;
+    ui_dica("ESPAÇO", (Vector2){ x0 + wt * 0.5f, c.y }, respiro, alfa);
+    ui_icone_clique((Vector2){ x0 + wt + folga + wc * 0.5f, c.y }, UI_DICA_TECLA * 1.15f, respiro, alfa);
+}
+
 /* ----------------------------------------------------------------- dica */
 
 float ui_dica_largura(const char *tecla) {

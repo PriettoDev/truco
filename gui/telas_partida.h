@@ -37,12 +37,11 @@ void telas_cobertura(int assento, const char *nome, float tempo, float trava);
    que a apuracao comecou (a plaquinha aparece aos poucos). */
 void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo);
 
-/* Fim de mao por cima da mesa escurecida: o nome do time vencedor em
-   destaque, na cor dele, e embaixo "<jogador> e <jogador> levaram N
-   ponto(s)". dupla: interna 0/1, ou -1 se a mao empatou (ninguem pontua).
-   correram: NULL, ou "<jogador> e <jogador>" da dupla que correu do truco. */
-void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const char *correram, int pontos,
-                   float tempo, float trava);
+/* Fim de mao por cima da mesa escurecida: a faixa com "FIM DA MÃO", o
+   nome do time vencedor na cor dele e a ficha "+N PONTOS". dupla: interna
+   0/1, ou -1 se a mao empatou (ninguem pontua). timeCorreu: NULL, ou o nome
+   do time que correu do truco ("<time> correu"). */
+void telas_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempo, float trava);
 
 /* --- truco. nomeValor vem de partida_nome_do_valor ("TRUCO", "SEIS"...). */
 

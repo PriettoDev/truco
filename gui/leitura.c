@@ -99,12 +99,12 @@ static void tela_rodada_empate(void) {
 
 static void tela_fim_mao(void) {
     mesa_de_fundo();
-    telas_fim_mao(0, TIMES[0], "Maximiliano Jr e Cristóvão Paes", "Bernadete Lima e Washington Sol", 3, 5.0f, 0.0f);
+    telas_fim_mao(0, TIMES[0], TIMES[1], 3, 5.0f, 0.0f);
 }
 
 static void tela_fim_mao_empate(void) {
     mesa_de_fundo();
-    telas_fim_mao(-1, NULL, NULL, NULL, 0, 5.0f, 0.0f);
+    telas_fim_mao(-1, NULL, NULL, 0, 5.0f, 0.0f);
 }
 
 static void tela_anuncio(void) {

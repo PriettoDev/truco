@@ -119,6 +119,13 @@ float ui_tecla_respiro(float tempo);
 #define UI_DICA_TECLA  54.0f
 float ui_dica_largura(const char *tecla);
 float ui_dica(const char *tecla, Vector2 centro, float respiro, float alfa);
+/* O icone de clique do mouse (um mouse simples, botao esquerdo aceso), da
+   familia da tecla: centro, altura, respiro e alfa como em ui_tecla.
+   Devolve a largura. */
+float ui_icone_clique(Vector2 centro, float altura, float respiro, float alfa);
+/* A tecla ESPACO e o icone de clique lado a lado, centrados: onde um
+   clique ou o ESPACO continuam (fim da mao, VEZ DE). */
+void ui_dica_continuar(Vector2 centro, float respiro, float alfa);
 /* Botao com atalho: o botao solido de sempre com a tecla na
    ponta esquerda e o rotulo no espaco que sobra. */
 void ui_botao_com_dica(const UiBotao *b, Rectangle r, const char *rotulo, const char *tecla, Color cor,
