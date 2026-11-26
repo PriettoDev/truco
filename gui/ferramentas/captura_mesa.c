@@ -197,8 +197,8 @@ int main(void) {
        mesma partida, capturas comparaveis */
     srand(7);
     {   /* A CADERNETA da captura, na pasta das capturas (nunca a do jogo):
-           dois dos nomes padrao ja sao fregueses (o menu mostra "freguês" e
-           "novo") e mais seis de outras noites, para o historico ter mais linhas
+           dois dos nomes padrao ja sao fregueses (na cor do time no
+           HISTORICO) e mais seis de outras noites, para o historico ter mais linhas
            do que cabem. As partidas daqui gravam nela como no jogo. */
         static const char *const FREGUESES[] = { "Seu Bigode", "Tonhão", "Zé do Bandolim", "Aparecida Dias",
                                                  "Joãozinho Neto", "Raimundo Nonato", "Iracema Sousa", "Valdemar" };
@@ -237,7 +237,7 @@ int main(void) {
         /* o cursor no meio: Home e "Seu " na frente, o cursor fica antes do Z */
         jogo_cursor_inicio(&jogo);
         for (const char *c = "Seu "; *c; c++) jogo_digitar(&jogo, *c);
-        /* e um nome que a caderneta recusa (com |): o aviso no lugar de "novo" */
+        /* e um nome que a caderneta recusa (com |): o unico aviso do menu */
         snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Ki|ko");
         jogo.tempo = 3.3f;   /* cursor aceso e neon fora das falhas */
         for (int k = 0; k < 2; k++) {

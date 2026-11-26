@@ -120,38 +120,21 @@ static void desenhar_pato(float t) {
     }
 }
 
-/* O sinal da caderneta, discreto, na linha do rotulo do campo e encostado
-   na direita: "novo" (o nome ainda nao esta na caderneta: entra zerado no
-   JOGAR) ou "freguês · N mãos" (ja e da casa; as contas continuam). Vale o
-   nome que vai mesmo para a mesa: o campo arrumado como no JOGAR (sem
-   espacos nas pontas, vazio vira o nome padrao). Sem caderneta, nada; com
-   um caractere que a caderneta recusa (|), o aviso "nome não entra na
-   caderneta", menor, para caber ao lado do rotulo. */
-static void desenhar_sinal(Rectangle r, const char *campo, int assento) {
-    char nome[NOME_TAMANHO], texto[48];
-    FreguesAVL f;
-    int achou;
-    Color cor;
+/* Na linha do rotulo do campo, encostado na direita, so quando o nome tem
+   um caractere que a caderneta recusa (|): "nome não entra na caderneta"
+   (o nome joga, mas nao fica anotado). Quem e freguês e quem e novo
+   aparece no HISTORICO, nao aqui. Vale o nome que vai mesmo para a mesa:
+   o campo arrumado como no JOGAR (sem espacos nas pontas, vazio vira o
+   nome padrao). Sem caderneta, nada. */
+static void desenhar_aviso(Rectangle r, const char *campo, int assento) {
+    static const char *const AVISO = "nome não entra na caderneta";
+    char nome[NOME_TAMANHO];
+    float w;
     snprintf(nome, sizeof nome, "%s", campo);
     nome_arrumar(nome, partida_nome_padrao(assento));
-    achou = cadgui_consultar(nome, &f);
-    if (achou == -1) return;
-    if (achou == -2) {
-        /* o nome joga, mas nao fica anotado: avisar em vez de "novo" */
-        snprintf(texto, sizeof texto, "nome não entra na caderneta");
-        cor = TEMA_COR_TEXTO_2;
-    } else if (achou) {
-        snprintf(texto, sizeof texto, "freguês · %llu %s", f.maos_ganhas, f.maos_ganhas == 1 ? "mão" : "mãos");
-        cor = TEMA_COR_MOLDURA;   /* o dourado da casa */
-    } else {
-        snprintf(texto, sizeof texto, "novo");
-        cor = TEMA_COR_TEXTO_2;
-    }
-    {
-        float tam = achou == -2 ? 26.0f : 28.0f;
-        float w = ui_medir(FONTE_TEXTO, texto, tam, 1.0f).x;
-        ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + r.width - 4.0f - w, r.y - 36.0f + (28.0f - tam) }, tam, 1.0f, cor);
-    }
+    if (cadgui_consultar(nome, NULL) != -2) return;
+    w = ui_medir(FONTE_TEXTO, AVISO, 26.0f, 1.0f).x;
+    ui_escrever(FONTE_TEXTO, AVISO, (Vector2){ r.x + r.width - 4.0f - w, r.y - 34.0f }, 26.0f, 1.0f, TEMA_COR_TEXTO_2);
 }
 
 static void desenhar_coluna(const Jogo *j, int time) {
@@ -172,7 +155,7 @@ static void desenhar_coluna(const Jogo *j, int time) {
                                 MENU_RETRATO_RAIO, 4.0f, 1.0f);
         }
         ui_campo(r, ROTULOS[linha], j->campo[campo], j->foco == campo, j->cursor, j->tempo, cor);
-        if (linha > 0) desenhar_sinal(r, j->campo[campo], jogo_assento_do_campo(campo));
+        if (linha > 0) desenhar_aviso(r, j->campo[campo], jogo_assento_do_campo(campo));
     }
 }
 

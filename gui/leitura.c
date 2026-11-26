@@ -124,8 +124,8 @@ static void tela_saida(void) {
 
 /* CADERNETA DE EXEMPLO, so em memoria (arquivo vazio: caderneta_salvar
    recusa, nada vai para o disco), montada com as funcoes publicas da
-   arvore: dois jogadores da conferencia ja sao fregueses (o menu mostra
-   "freguês · N mãos" e "novo") e o HISTORICO tem mais linhas do que cabem
+   arvore: dois jogadores da conferencia ja sao fregueses (com a cor do
+   time no HISTORICO) e o HISTORICO tem mais linhas do que cabem
    (a barra de rolagem e o rodape tambem sao conferidos). So vale enquanto
    o menu e o historico sao desenhados: as partidas da conferencia nao a
    usam. */
