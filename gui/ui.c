@@ -493,11 +493,17 @@ static float largura_ate(const char *texto, int bytes, float tam) {
 void ui_campo(Rectangle r, const char *rotulo, const char *texto, int foco, int cursor, float tempo, Color corFoco) {
     const float tam = tamanho_do_campo(r);
     float y = r.y + (r.height - tam) * 0.5f;
-    ui_escrever(FONTE_TEXTO, rotulo, (Vector2){ r.x + 4.0f, r.y - 36.0f }, 28.0f, 1.0f, TEMA_COR_TEXTO_2);
-    /* o campo e um quadrinho de lousa: em foco, um friso na cor do time por
-       fora da madeira */
-    if (foco) DrawRectangleRoundedLinesEx((Rectangle){ r.x - 5, r.y - 5, r.width + 10, r.height + 10 }, 0.2f, 8, 4.0f, corFoco);
+    /* em foco, o rotulo tambem vai para a cor do time (clareada: passa no
+       contraste da lousa) */
+    ui_escrever(FONTE_TEXTO, rotulo, (Vector2){ r.x + 4.0f, r.y - 36.0f }, 28.0f, 1.0f,
+                foco ? ColorBrightness(corFoco, 0.45f) : TEMA_COR_TEXTO_2);
+    /* o campo e um quadrinho de lousa: em foco, a lousa ganha um tom da cor
+       do time por dentro (sem contorno colorido em volta da madeira) */
     ui_quadro(r, UI_BOTAO_MOLDURA, 1.0f);
+    if (foco)
+        DrawRectangleRec((Rectangle){ r.x + UI_BOTAO_MOLDURA, r.y + UI_BOTAO_MOLDURA, r.width - 2 * UI_BOTAO_MOLDURA,
+                                      r.height - 2 * UI_BOTAO_MOLDURA },
+                         Fade(corFoco, 0.16f));
     ui_escrever(FONTE_TEXTO, texto, (Vector2){ r.x + UI_CAMPO_MARGEM, y }, tam, 1.0f, TEMA_COR_TEXTO);
     /* cursor entre as letras, piscando (meio segundo aceso, meio apagado) */
     if (foco && fmodf(tempo, 1.0f) < 0.5f) {

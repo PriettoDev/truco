@@ -106,8 +106,8 @@ void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
 void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo) {
     const FonteId texto = FONTE_TEXTO;
     Rectangle r = TELAS_RESULTADO_RODADA;
-    float cx = r.x + r.width * 0.5f;
-    float a = tempo / TEMPO_SURGIR;
+    float a = tempo / TEMPO_SURGIR, cx, nome, tam = 70.0f;
+    float dentro = 2.0f * (UI_QUADRO_BORDA + TELAS_RESULTADO_FOLGA);   /* madeira e folga dos dois lados */
     const char *rotulo = "Empate";
     Color cor = HUD_COR_EMPATE;
 
@@ -116,11 +116,20 @@ void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo) {
         rotulo = nomeTime;
         cor = tema_cor_texto_da_dupla(resultado);
     }
+    /* a placa do tamanho do nome mais a folga, presa no canto esquerdo;
+       passou do maximo (nome muito largo), a letra e que encolhe */
+    nome = ui_medir(FONTE_TITULO, rotulo, tam, 1.0f).x;
+    if (nome + dentro > r.width) {
+        tam *= (r.width - dentro) / nome;
+        nome = r.width - dentro;
+    }
+    r.width = nome + dentro < TELAS_RESULTADO_MINIMA ? TELAS_RESULTADO_MINIMA : nome + dentro;
+    cx = r.x + r.width * 0.5f;
+    /* so o quadro com a sombra macia: a cor de quem levou esta no nome */
     ui_painel_ex(r, a);
-    DrawRectangleRoundedLinesEx(r, 0.08f, 12, 4.0f, Fade(cor, a));   /* a moldura na cor de quem levou */
     if (resultado == 0 || resultado == 1) texto_em(texto, "Rodada:", cx, r.y + 12.0f, 36.0f, Fade(COR_TEXTO, a));
-    ui_titulo_que_cabe(rotulo, cx, r.y + (resultado == 0 || resultado == 1 ? 56.0f : 32.0f), 70.0f, r.width - 30.0f,
-                       Fade(cor, a));
+    ui_titulo(rotulo, cx, r.y + (resultado == 0 || resultado == 1 ? 56.0f : 32.0f) + (70.0f - tam) * 0.5f, tam,
+              Fade(cor, a));
 }
 
 void telas_fim_mao(int dupla, const char *nomeTime, const char *jogadores, const char *correram, int pontos,

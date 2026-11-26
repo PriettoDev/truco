@@ -15,7 +15,12 @@
 /* Plaquinha "Rodada:" no canto de baixo a esquerda, fora da zona central,
    dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
    mesmo lugar lembra quem pediu e o que. */
-#define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 330, 140 })
+/* A plaquinha cresce com o nome do time (pelo menos 48 px de folga de cada
+   lado dele, dentro da madeira); este e o tamanho MAXIMO, o que a
+   conferencia de sobreposicao testa. Acima dele a letra encolhe. */
+#define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 640, 140 })
+#define TELAS_RESULTADO_MINIMA 330.0f
+#define TELAS_RESULTADO_FOLGA   48.0f
 
 
 /* Recado da troca de jogador: so o retrato, "VEZ DE" e o nome, num painel
