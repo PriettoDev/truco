@@ -428,7 +428,7 @@ static const Rectangle TELA_INTEIRA = { 0, 0, 1920, 1080 };
 static void tela_menu(void) {
     menu_desenhar(&jogoTelas);
     area(TELA_INTEIRA, 7, "menu/fundo.png", "2112 x 1188, opaco; a tela inteira mais 10% de folga (anda devagar)");
-    area(menu_area_logo(), 3, "ui/logo.png", "1200 x 400, transparente; aparece com 750 x 250");
+    area(menu_area_logo(), 3, "ui/logo.png", "1200 x 400, transparente; aparece com 540 x 180");
     area(menu_area_pato(), 6, "ui/pato.png", "512 x 512, transparente; aparece com 210 x 210");
     area(menu_area_coluna(0), 1, "ui/quadro.png", "384 x 384 em 9 fatias de 64; colunas, campos e botoes");
     area(menu_area_coluna(1), 1, "ui/quadro.png", "(o mesmo quadro)");

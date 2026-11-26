@@ -19,7 +19,11 @@
 #define MENU_RETRATO_RAIO    40.0f    /* o retrato de cada jogador, ao lado do campo dele */
 #define MENU_RETRATO_LARG   104.0f    /* o espaco que o retrato ocupa a esquerda do campo */
 #define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
-#define MENU_LOGO            ((Rectangle){ 585, 18, 750, 250 })
+/* O titulo (o logo, 3:1, ou o nome em letras centrado no mesmo lugar),
+   sem frase embaixo: do alto dele ate a base do JOGAR, o conjunto fica
+   centrado na altura da tela (a conferencia do menu mede). */
+#define MENU_LOGO            ((Rectangle){ 690, 80, 540, 180 })
+#define MENU_TITULO_LETRA    120.0f
 
 static UiBotao botaoJogar, botaoSair, botaoMural;
 
@@ -181,8 +185,8 @@ void menu_desenhar(const Jogo *j) {
     if (recurso_existe(REC_UI_LOGO)) {
         recurso_desenhar(REC_UI_LOGO, MENU_LOGO, 0, WHITE);
     } else {
-        ui_titulo("TRUCO NO BAR DO PATO", TELA_LARGURA * 0.5f, 70.0f, 120.0f, TEMA_COR_MOLDURA);
-        ui_texto("Monte os times e chame a rodada", TELA_LARGURA * 0.5f, 206.0f, 40.0f, TEMA_COR_TEXTO_2);
+        ui_titulo("TRUCO NO BAR DO PATO", TELA_LARGURA * 0.5f, MENU_LOGO.y + (MENU_LOGO.height - MENU_TITULO_LETRA) * 0.5f,
+                  MENU_TITULO_LETRA, TEMA_COR_MOLDURA);
     }
     desenhar_coluna(j, 0);
     desenhar_coluna(j, 1);
