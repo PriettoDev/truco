@@ -22,7 +22,7 @@ static void mudar_tela(Jogo *j, TelaJogo tela) {
     j->entradaPresa = 1;   /* o clique que trouxe ate aqui nao vale na tela nova */
     j->vendoVar = 0;
     j->varAtual = NULL;
-    j->vendoHistorico = 0;
+    j->vendoMural = 0;
 }
 
 void jogo_soltar_entrada(Jogo *j, int algoApertado) {
@@ -108,24 +108,24 @@ static void comecar_partida(Jogo *j) {
     mudar_tela(j, JOGO_ABERTURA);
 }
 
-int jogo_abrir_historico(Jogo *j) {
-    if (j->tela != JOGO_MENU || j->entradaPresa || j->vendoHistorico) return 0;
+int jogo_abrir_mural(Jogo *j) {
+    if (j->tela != JOGO_MENU || j->entradaPresa || j->vendoMural) return 0;
     jogo_focar(j, -1);   /* sai do campo (e arruma o nome, como ao jogar) */
-    j->vendoHistorico = 1;
-    j->tempoHistorico = 0.0f;
+    j->vendoMural = 1;
+    j->tempoMural = 0.0f;
     j->entradaPresa = 1;   /* o clique do botao nao fecha a janela que abriu */
     return 1;
 }
 
-int jogo_fechar_historico(Jogo *j) {
-    if (!j->vendoHistorico || j->entradaPresa) return 0;
-    j->vendoHistorico = 0;
+int jogo_fechar_mural(Jogo *j) {
+    if (!j->vendoMural || j->entradaPresa) return 0;
+    j->vendoMural = 0;
     j->entradaPresa = 1;   /* o clique fora (ou o FECHAR) nao vale no menu */
     return 1;
 }
 
 void jogo_jogar(Jogo *j) {
-    if (j->tela != JOGO_MENU || j->entradaPresa || j->vendoHistorico) return;
+    if (j->tela != JOGO_MENU || j->entradaPresa || j->vendoMural) return;
     jogo_focar(j, -1);
     comecar_partida(j);
 }
@@ -136,7 +136,7 @@ void jogo_revanche(Jogo *j) {
 }
 
 void jogo_sair(Jogo *j) {
-    if (j->entradaPresa || j->vendoHistorico) return;
+    if (j->entradaPresa || j->vendoMural) return;
     if (j->tela == JOGO_MENU || j->tela == JOGO_FIM) mudar_tela(j, JOGO_SAIR);
 }
 
@@ -147,7 +147,7 @@ void jogo_pular_abertura(Jogo *j) {
 
 void jogo_atualizar(Jogo *j, float dt) {
     j->tempo += dt;
-    if (j->vendoHistorico) j->tempoHistorico += dt;
+    if (j->vendoMural) j->tempoMural += dt;
     switch (j->tela) {
     case JOGO_ABERTURA:
         if (j->tempo >= ANIMA_ABERTURA) mudar_tela(j, JOGO_PARTIDA);

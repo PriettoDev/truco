@@ -21,7 +21,7 @@
 #define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
 #define MENU_LOGO            ((Rectangle){ 585, 18, 750, 250 })
 
-static UiBotao botaoJogar, botaoSair, botaoHistorico;
+static UiBotao botaoJogar, botaoSair, botaoMural;
 
 static Rectangle coluna(int time) {
     return time == 0 ? MENU_COLUNA_AZUL : MENU_COLUNA_VERMELHO;
@@ -47,28 +47,40 @@ Rectangle menu_area_campo(int campo) {
     return r;
 }
 
-Rectangle menu_area_jogar(void) { return (Rectangle){ 780, 890, 360, 104 }; }
-/* O HISTORICO fica a direita do JOGAR, mais baixo e mais estreito: o JOGAR
-   continua o principal. */
-Rectangle menu_area_historico(void) { return (Rectangle){ 1170, 902, 330, 80 }; }
-Rectangle menu_area_sair(void) { return (Rectangle){ 1680, 986, 200, 64 }; }
+/* A BASE DO MENU em equilibrio: o JOGAR sozinho no centro exato da tela;
+   MURAL e SAIR do mesmo tamanho, lado a lado no canto de baixo a direita,
+   alinhados pela base com o pato (24 px da borda), fazendo o contrapeso
+   dele no canto esquerdo. A conferencia mede as tres coisas. */
+#define MENU_BASE_MARGEM 24.0f
+#define MENU_CANTO_LARG 230.0f
+#define MENU_CANTO_ALT   76.0f
+#define MENU_CANTO_FOLGA 20.0f
+Rectangle menu_area_jogar(void) { return (Rectangle){ TELA_LARGURA * 0.5f - 180.0f, 890, 360, 104 }; }
+Rectangle menu_area_sair(void) {
+    return (Rectangle){ TELA_LARGURA - MENU_BASE_MARGEM - MENU_CANTO_LARG,
+                        MENU_PATO.y + MENU_PATO.height - MENU_CANTO_ALT, MENU_CANTO_LARG, MENU_CANTO_ALT };
+}
+Rectangle menu_area_mural(void) {
+    Rectangle sair = menu_area_sair();
+    return (Rectangle){ sair.x - MENU_CANTO_FOLGA - MENU_CANTO_LARG, sair.y, MENU_CANTO_LARG, MENU_CANTO_ALT };
+}
 
 AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
     int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT), noCampo = -1, cp;
     int jogar = ui_botao_atualizar(&botaoJogar, menu_area_jogar(), 1, mouse, clique, dt);
     int sair = ui_botao_atualizar(&botaoSair, menu_area_sair(), 1, mouse, clique, dt);
-    int historico = ui_botao_atualizar(&botaoHistorico, menu_area_historico(), 1, mouse, clique, dt);
+    int mural = ui_botao_atualizar(&botaoMural, menu_area_mural(), 1, mouse, clique, dt);
 
     for (int c = 0; c < JOGO_CAMPOS; c++)
         if (ui_sobre(menu_area_campo(c), mouse)) noCampo = c;
     SetMouseCursor(noCampo >= 0 ? MOUSE_CURSOR_IBEAM
                    : (ui_sobre(menu_area_jogar(), mouse) || ui_sobre(menu_area_sair(), mouse) ||
-                      ui_sobre(menu_area_historico(), mouse))
+                      ui_sobre(menu_area_mural(), mouse))
                        ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
 
     /* clique num campo edita ele, com o cursor entre as letras onde caiu;
        fora de tudo, so sai do campo */
-    if (clique && !jogar && !sair && !historico) {
+    if (clique && !jogar && !sair && !mural) {
         if (noCampo >= 0) jogo_clicar(j, noCampo, ui_campo_letra_no_x(menu_area_campo(noCampo), j->campo[noCampo], mouse.x));
         else jogo_focar(j, -1);
     }
@@ -86,10 +98,8 @@ AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
     if (IsKeyPressed(KEY_ESCAPE)) jogo_focar(j, -1);
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) jogar = 1;
 
-    /* H abre o HISTORICO, mas so fora dos campos: dentro, e uma letra */
-    if (j->foco < 0 && IsKeyPressed(KEY_H)) historico = 1;
     if (jogar) return MENU_JOGAR;
-    if (historico) return MENU_HISTORICO;
+    if (mural) return MENU_MURAL;
     if (sair) return MENU_SAIR;
     return MENU_NADA;
 }
@@ -123,7 +133,7 @@ static void desenhar_pato(float t) {
 /* Na linha do rotulo do campo, encostado na direita, so quando o nome tem
    um caractere que a caderneta recusa (|): "nome não entra na caderneta"
    (o nome joga, mas nao fica anotado). Quem e freguês e quem e novo
-   aparece no HISTORICO, nao aqui. Vale o nome que vai mesmo para a mesa:
+   aparece no MURAL, nao aqui. Vale o nome que vai mesmo para a mesa:
    o campo arrumado como no JOGAR (sem espacos nas pontas, vazio vira o
    nome padrao). Sem caderneta, nada. */
 static void desenhar_aviso(Rectangle r, const char *campo, int assento) {
@@ -180,6 +190,6 @@ void menu_desenhar(const Jogo *j) {
     /* ENTER joga: a tecla dentro do botao, como no REVANCHE (o TAB continua
        valendo nos campos, sem anuncio: quem digita ja o procura) */
     ui_botao_com_dica(&botaoJogar, menu_area_jogar(), "JOGAR", "ENTER", UI_COR_BOTAO_JOGAR, 62.0f, 1);
-    ui_botao_com_dica(&botaoHistorico, menu_area_historico(), "HISTÓRICO", "H", UI_COR_BOTAO_HISTORICO, 40.0f, 1);
-    ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 36.0f, 1);
+    ui_botao_desenhar(&botaoMural, menu_area_mural(), "MURAL", UI_COR_BOTAO_MURAL, 40.0f, 1);
+    ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 40.0f, 1);
 }

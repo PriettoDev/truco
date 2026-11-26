@@ -121,7 +121,7 @@ sozinha quando não há, como o ESPAÇO da VEZ DE e as setas do VAR), as
 sombras macias e o halo dourado da resposta ao truco (`ui_sombra` e
 `ui_brilho`), os anéis e o clarão do doze, as fichas dos lances
 (`ficha.c`: no VAR e no alto da VEZ DE de quem responde), o selo e a
-ficha VALE do VAR, as setas e os pontinhos, a tabela do HISTÓRICO
+ficha VALE do VAR, as setas e os pontinhos, a tabela do MURAL
 (ícones de iniciais, sem imagem) e o ícone de clique do mouse
 (`ui_icone_clique`), ao lado do ESPAÇO no fim da mão e na VEZ DE.
 

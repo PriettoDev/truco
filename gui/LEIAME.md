@@ -39,7 +39,6 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Menu | TAB / Shift+TAB | próximo campo / campo anterior |
 | Menu | setas, Home, End, Backspace, Delete | editam o nome (o clique também põe o cursor no meio) |
 | Menu | ENTER | jogar |
-| Menu (fora dos campos) | H | abre o HISTÓRICO (ESC, FECHAR ou clique fora fecha) |
 | Abertura (VERSUS) | clique ou ESPAÇO | pula |
 | Partida | clique na carta | joga a carta, na vez |
 | Partida | ESPAÇO ou clique | passa as telas de troca (VEZ DE), o fim da mão e pula a distribuição e o recolher |
@@ -47,7 +46,8 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Partida | ESC | "Voltar ao menu?" (a partida para) |
 | VAR | setas ← → e ESC | rodada anterior e próxima, fechar |
 | Fim de partida | ENTER, TAB | revanche, trocar de aba |
-| HISTÓRICO (menu e fim) | roda do mouse, ↑ ↓, Page Up/Down | rola a tabela dos fregueses |
+| MURAL (menu e fim) | roda do mouse, ↑ ↓, Page Up/Down | rola a tabela dos fregueses |
+| Janela MURAL DO BAR | ESC, FECHAR ou clique fora | fecha (o botão MURAL do menu abre; não tem tecla) |
 | Sempre | M | liga e desliga o som |
 | Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
 
@@ -60,10 +60,13 @@ mão e VEZ DE), a tecla ESPAÇO vem com o ícone de clique ao lado
 
 | Antes | Agora | Onde |
 |---|---|---|
-| aba MURAL DO BAR (fim de partida) | aba HISTÓRICO | `gui/tela_fim.c` (a tabela é `gui/tabela_fregueses.c`) |
-| — | botão e janela HISTÓRICO no menu (subtítulo "Mural do Bar") | `gui/tela_menu.c`, `gui/tela_historico.c` |
-| `fim_mural_quantos`, `fim_rolar_mural` | `fim_historico_quantos`, `fim_rolar_historico` | `gui/tela_fim.h` |
-| capturas `cap_44_fim_mural*` | `cap_44_fim_historico*` (e `cap_45_historico*`, a janela do menu) | `gui/ferramentas/captura_mesa.c` |
+| aba MURAL DO BAR, depois HISTÓRICO (fim de partida) | aba MURAL | `gui/tela_fim.c` (a tabela é `gui/tabela_fregueses.c`) |
+| botão HISTÓRICO (tecla H) e janela HISTÓRICO + "Mural do Bar" | botão MURAL, sem tecla; janela "MURAL DO BAR", sem subtítulo | `gui/tela_menu.c`, `gui/tela_mural.c` |
+| `gui/tela_historico.c/.h`, `historico_*` | `gui/tela_mural.c/.h`, `mural_*` | `gui/tela_mural.h` |
+| `jogo_abrir_historico`, `jogo_fechar_historico`, `vendoHistorico`, `tempoHistorico` | `jogo_abrir_mural`, `jogo_fechar_mural`, `vendoMural`, `tempoMural` | `gui/jogo.h` |
+| `MENU_HISTORICO`, `menu_area_historico`, `UI_COR_BOTAO_HISTORICO`, `ANIMA_HISTORICO_ENTRADA` | `MENU_MURAL`, `menu_area_mural`, `UI_COR_BOTAO_MURAL`, `ANIMA_MURAL_ENTRADA` | `gui/tela_menu.h`, `gui/ui.h`, `gui/anima.h` |
+| `fim_historico_quantos`, `fim_rolar_historico` | `fim_mural_quantos`, `fim_rolar_mural` | `gui/tela_fim.h` |
+| capturas `cap_44_fim_historico*`, `cap_45_historico*` | `cap_44_fim_mural*`, `cap_45_mural*` | `gui/ferramentas/captura_mesa.c` |
 | CORRERAM DO TRUCO "X de Y" | só o número de vezes | `gui/tela_fim.c`, `estatisticas_texto_corridas` |
 | "novo" / "freguês · N mãos" no menu | (saiu; só fica "nome não entra na caderneta") | `gui/tela_menu.c` |
 
@@ -103,7 +106,7 @@ teste`, com um arquivo só dele em `output/`, apagado no fim):
 - duas partidas seguidas (truco aceito, aumentado e corrido) somam, para
   cada um, mãos, pedidos, corridas e partidas, contados por fora;
 - fechar e reabrir o arquivo devolve os mesmos números;
-- a tabela do HISTÓRICO tem todos, em ordem crescente de mãos ganhas (empate: alfabética);
+- a tabela do MURAL tem todos, em ordem crescente de mãos ganhas (empate: alfabética);
 - arquivo estragado não abre, nada é gravado e ele fica intacto.
 
 A caderneta do jogo é `caderneta.txt`, **ao lado do executável**

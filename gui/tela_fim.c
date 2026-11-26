@@ -12,7 +12,7 @@
 
 #define FIM_ENTRADA ANIMA_FIM_ENTRADA   /* a tela entra por cima da mesa */
 
-/* Um quadro no meio, com duas abas (ESTATISTICAS e HISTORICO), e os
+/* Um quadro no meio, com duas abas (ESTATISTICAS e MURAL), e os
    avatares do time vencedor INTEIROS nas colunas dos lados, respirando como
    no VERSUS. As estatisticas sao frente a frente: o time azul a esquerda, o
    nome da estatistica no meio, o vermelho a direita, como no placar. */
@@ -35,9 +35,9 @@
 #define FIM_TIME_LETRA 116.0f
 
 static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
-static int aba;              /* 0 = ESTATISTICAS, 1 = HISTORICO */
+static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL */
 
-/* A aba HISTORICO: a tabela dos fregueses (tabela_fregueses.c, a mesma
+/* A aba MURAL: a tabela dos fregueses (tabela_fregueses.c, a mesma
    da janela do menu), entre as abas e o fundo do quadro. */
 static TabelaFregueses tabela;
 static Rectangle area_tabela(void) {
@@ -225,17 +225,17 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
     }
 }
 
-int fim_historico_quantos(void) {
+int fim_mural_quantos(void) {
     return tabela_fregueses_quantos();
 }
 
-void fim_rolar_historico(int passo) {
+void fim_rolar_mural(int passo) {
     tabela_fregueses_rolar(&tabela, area_tabela(), passo);
 }
 
-/* HISTORICO: a caderneta inteira, crescente de maos ganhas; os quatro da
+/* MURAL: a caderneta inteira, crescente de maos ganhas; os quatro da
    partida com o icone e a faixa do time. */
-static void aba_historico(const PartidaGui *p, float a, float tempo) {
+static void aba_mural(const PartidaGui *p, float a, float tempo) {
     DestaqueFregueses d;
     for (int s = 0; s < 4; s++) d.nomes[s] = partida_nome(s);
     cabecalho(p, a);
@@ -286,7 +286,7 @@ void fim_desenhar(const Jogo *j) {
     /* FAIXA DO TOPO, um bloco so, centrado no espaco acima do quadro (y 0 a
        200): "FIM DE PARTIDA" na fonte de titulo, em dourado, e logo abaixo
        o time vencedor, maior ainda, na cor dele, caindo no lugar. Os nomes
-       dos jogadores ficam nos avatares e no HISTORICO; o placar final, no
+       dos jogadores ficam nos avatares e no MURAL; o placar final, no
        alto das colunas do quadro. */
     ui_titulo("FIM DE PARTIDA", cx, FIM_TOPO_Y, FIM_TOPO_LETRA, Fade(TEMA_COR_MOLDURA, a));
     ui_titulo_que_cabe(partida_nome_do_time(d), cx, FIM_TIME_Y - 40.0f * (1.0f - titulo), FIM_TIME_LETRA, 1100.0f,
@@ -297,9 +297,9 @@ void fim_desenhar(const Jogo *j) {
     rlTranslatef(0.0f, (1.0f - quadro) * 120.0f, 0.0f);
     ui_painel_ex(q, quadro);
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
-    desenhar_aba(1, "HISTÓRICO", quadro);
+    desenhar_aba(1, "MURAL", quadro);
     if (aba == 0) aba_estatisticas(p, quadro, t);
-    else aba_historico(p, quadro, t);
+    else aba_mural(p, quadro, t);
     rlPopMatrix();
 
     ui_botao_com_dica(&botaoRevanche, fim_area_revanche(), "REVANCHE", "ENTER", UI_COR_BOTAO_JOGAR, 46.0f, ativo(j));

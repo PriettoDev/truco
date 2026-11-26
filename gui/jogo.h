@@ -49,11 +49,11 @@ typedef struct {
        rodada do historico que esta sendo mostrada. */
     int vendoVar;
     const tp_no *varAtual;
-    /* HISTORICO aberto por cima do menu (a janela da caderneta): o menu
-       para (nem campo, nem JOGAR) ate ela fechar. tempoHistorico: segundos
+    /* MURAL aberto por cima do menu (a janela da caderneta): o menu
+       para (nem campo, nem JOGAR) ate ela fechar. tempoMural: segundos
        desde que abriu, para a entrada. */
-    int vendoHistorico;
-    float tempoHistorico;
+    int vendoMural;
+    float tempoMural;
 } Jogo;
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida);
@@ -79,11 +79,11 @@ void jogo_cursor_fim(Jogo *j);
 /* JOGAR: arruma os nomes, entrega a partida e comeca uma nova do zero. */
 void jogo_jogar(Jogo *j);
 void jogo_sair(Jogo *j);
-/* HISTORICO no menu: abre (botao ou H, fora dos campos) e fecha (ESC,
+/* MURAL no menu: abre (o botao MURAL) e fecha (ESC,
    FECHAR ou clique fora). O clique que fecha fica preso (entradaPresa):
    nao vale no menu de baixo. Devolvem 1 se abriram/fecharam. */
-int jogo_abrir_historico(Jogo *j);
-int jogo_fechar_historico(Jogo *j);
+int jogo_abrir_mural(Jogo *j);
+int jogo_fechar_mural(Jogo *j);
 /* Abertura (time contra time) e o resto */
 void jogo_pular_abertura(Jogo *j);
 void jogo_atualizar(Jogo *j, float dt);   /* anda a abertura e a partida */

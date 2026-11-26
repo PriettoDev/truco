@@ -9,12 +9,12 @@ COMO JOGAR
   assets\, ao lado da pasta jogo\.
 
 TECLAS
-- Menu: TAB troca de campo, ENTER joga, H (fora dos campos) abre o
-  HISTÓRICO dos fregueses; ESC ou um clique fora fecha.
+- Menu: TAB troca de campo, ENTER joga; o botão MURAL mostra os
+  fregueses da caderneta (ESC ou um clique fora fecha).
 - Partida: clique na carta para jogar; ESPAÇO (ou um clique) passa as telas de troca
   e o fim da mão; 1, 2 e 3 respondem ao truco; ESC volta ao menu.
 - VAR: setas esquerda e direita, ESC fecha.
-- Fim de partida: ENTER revanche, TAB troca a aba; no HISTÓRICO, a roda do
+- Fim de partida: ENTER revanche, TAB troca a aba; no MURAL, a roda do
   mouse ou as setas para cima e para baixo rolam a tabela.
 - M liga e desliga o som. F11 entra e sai da tela cheia.
 

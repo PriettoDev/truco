@@ -309,7 +309,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
   lugar de toda frase de instrução, igual em todas as telas (JOGAR e
-  REVANCHE com ENTER, HISTÓRICO com H, NÃO do ESC e FECHAR com ESC; o
+  REVANCHE com ENTER, NÃO do ESC e FECHAR com ESC; o
   ESPAÇO com o ÍCONE DE CLIQUE ao lado, ui_icone_clique, onde o clique
   também continua: fim da mão e VEZ DE; o TAB funciona no menu e no fim
   sem ser anunciado); a SOMBRA MACIA (ui_sombra:
@@ -331,7 +331,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   devagar; luz, poeira e neon em código), campos com cursor de verdade
   (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
-  cada assento ao lado do campo, logo e pato; JOGAR (ENTER) e HISTÓRICO (H).
+  cada assento ao lado do campo, logo e pato. BASE em equilíbrio: o JOGAR
+  (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
+  lado no canto de baixo à direita, alinhados pela base com o pato (24 px
+  da borda), o contrapeso dele; a conferência mede (JOGAR a até 2 px do
+  centro, mesma altura e base, nada encosta no pato nem nos times).
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
   fundo parado, frente com paralaxe limitada; depois de entrar cada avatar
@@ -365,7 +369,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   colorido; nenhuma moldura tem contorno colorido em volta), com 48 px de
   folga de cada lado do nome, até 640 px (TELAS_RESULTADO_RODADA); entra
   crescendo de 85% e sai igual no fim da apuração (ANIMA_PLACA_*).
-- Nomes que mudaram (MURAL DO BAR -> HISTÓRICO etc.): tabela em
+- Nomes que mudaram (HISTÓRICO -> MURAL etc.): tabela em
   gui/LEIAME.md, "O que mudou de nome".
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
@@ -375,15 +379,15 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   time vencedor, maior, na cor dele (sem a frase dos nomes); no meio o
   quadro com os nomes e pontos, as abas (o TAB troca) ESTATÍSTICAS (frente
   a frente, do histórico: mãos ganhas, trucos pedidos, quantas vezes
-  correram, maior mão; sem truco, só duas linhas e a nota) e HISTÓRICO (a
+  correram, maior mão; sem truco, só duas linhas e a nota) e MURAL (a
   tabela dos fregueses, a mesma do menu: tabela_fregueses.c, que abre já
   rolada até os jogadores da partida), as linhas com folga igual na
   altura; entrada em sequência com os números contando (ANIMA_FIM_*);
   REVANCHE com a dica ENTER.
-- HISTÓRICO (tela_historico.c + tabela_fregueses.c): botão azul ao lado do
-  JOGAR, com a tecla H (só fora dos campos); a janela no quadro de bar
-  entra curta (ANIMA_HISTORICO_ENTRADA) sobre o menu BORRADO (borrao.c) e
-  escurecido; título "HISTÓRICO" e "Mural do Bar"; a tabela (ícone de
+- MURAL (tela_mural.c + tabela_fregueses.c): botão azul MURAL, sem tecla de
+  atalho, ao lado do SAIR; a janela no quadro de bar entra curta
+  (ANIMA_MURAL_ENTRADA) sobre o menu BORRADO (borrao.c) e escurecido;
+  título "MURAL DO BAR", sem subtítulo; a tabela (ícone de
   iniciais neutro, ou na cor do time para os nomes dos 4 campos; nome,
   PARTIDAS, MÃOS GANHAS, TRUCOS PEDIDOS, CORREU; cabeçalho fixo, zebra,
   rolagem de linha inteira com roda, setas e PgUp/PgDn), crescente de
@@ -477,7 +481,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   caderneta.txt AO LADO do executável (aberto depois das conferências,
   que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: só o
   aviso "nome não entra na caderneta" (nome com |), na linha do rótulo;
-  quem é freguês aparece no HISTÓRICO. TEMPORARIOS em
+  quem é freguês aparece no MURAL. TEMPORARIOS em
   caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 470-508) e
   a do nome_valido (caderneta.c 32-40), até as funções públicas. Teste próprio:
   gui/testes/teste_caderneta.c (arquivo só dele em output/).

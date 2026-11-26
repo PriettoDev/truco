@@ -43,7 +43,7 @@
 #include "ui.h"
 #include "crachas.h"
 #include "caderneta_gui.h"
-#include "tela_historico.h"
+#include "tela_mural.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
    resolucao logica, abaixo disso as cartas e textos ficam pequenos demais. */
@@ -813,12 +813,12 @@ int main(int argc, char **argv) {
                                        IsKeyDown(KEY_KP_ENTER) || IsKeyDown(KEY_SPACE));
         switch (jogo.tela) {
         case JOGO_MENU: {
-            /* com o HISTORICO aberto, so ele le o mouse e o teclado */
+            /* com o MURAL aberto, so ele le o mouse e o teclado */
             AcaoMenu acao = MENU_NADA;
-            if (jogo.vendoHistorico) historico_atualizar(&jogo, mouse, dt);
+            if (jogo.vendoMural) mural_atualizar(&jogo, mouse, dt);
             else acao = menu_atualizar(&jogo, mouse, dt);
-            if (acao == MENU_HISTORICO) {
-                jogo_abrir_historico(&jogo);
+            if (acao == MENU_MURAL) {
+                jogo_abrir_mural(&jogo);
             } else if (acao == MENU_JOGAR) {
                 jogo_jogar(&jogo);
                 if (jogo.tela == JOGO_ABERTURA) {   /* recusado com a entrada presa */
@@ -829,12 +829,12 @@ int main(int argc, char **argv) {
                 jogo_sair(&jogo);
             }
             jogo_atualizar(&jogo, dt);
-            if (jogo.vendoHistorico) {
+            if (jogo.vendoMural) {
                 /* o menu vai antes para a textura do borrao (a raylib nao
                    aninha texturas de desenho); na tela, o menu nitido some
                    por baixo do borrado enquanto a janela entra (fusao, como
                    na troca de jogador), com um veu escuro leve */
-                float e = historico_entrada(&jogo);
+                float e = mural_entrada(&jogo);
                 borrao_comecar();
                 menu_desenhar(&jogo);
                 borrao_terminar();
@@ -842,7 +842,7 @@ int main(int argc, char **argv) {
                 if (e < 1.0f) menu_desenhar(&jogo);
                 borrao_desenhar(e);
                 DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f * e));
-                historico_desenhar(&jogo);
+                mural_desenhar(&jogo);
                 terminar_desenho();
                 break;
             }

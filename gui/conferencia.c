@@ -15,6 +15,7 @@
 #include "cena.h"
 #include "jogo.h"
 #include "crachas.h"
+#include "tela_menu.h"
 #include "telas_partida.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -955,6 +956,50 @@ static int conferir_fim_mao(void) {
     return achou;
 }
 
+/* MENU, a base em equilibrio: o JOGAR no centro exato da tela (ate 2 px);
+   MURAL e SAIR com a mesma altura e a mesma linha de base; e nenhum dos
+   tres encosta no pato, nos quadros dos times nem um no outro (folga
+   minima de MENU_FOLGA_MIN). */
+#define MENU_FOLGA_MIN 8.0f
+static int encosta(Rectangle a, Rectangle b) {
+    Rectangle g = { a.x - MENU_FOLGA_MIN, a.y - MENU_FOLGA_MIN, a.width + 2 * MENU_FOLGA_MIN, a.height + 2 * MENU_FOLGA_MIN };
+    return CheckCollisionRecs(g, b);
+}
+static int conferir_menu(void) {
+    Rectangle jogar = menu_area_jogar(), mural = menu_area_mural(), sair = menu_area_sair();
+    const Area botoes[] = { { jogar, "JOGAR" }, { mural, "MURAL" }, { sair, "SAIR" } };
+    const Area fixos[] = { { menu_area_pato(), "o pato" }, { menu_area_coluna(0), "o quadro do time azul" },
+                           { menu_area_coluna(1), "o quadro do time vermelho" } };
+    float centro = jogar.x + jogar.width * 0.5f - TELA_LARGURA * 0.5f;
+    float base = (mural.y + mural.height) - (sair.y + sair.height);
+    int achou = 0;
+    if (fabsf(centro) > 2.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o JOGAR esta a %.1f px do centro da tela (max 2)", centro);
+        achou++;
+    }
+    if (fabsf(mural.height - sair.height) > 0.5f || fabsf(base) > 0.5f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: MURAL (%.0f de altura) e SAIR (%.0f) fora da mesma linha de base (%.1f px)",
+                 mural.height, sair.height, base);
+        achou++;
+    }
+    for (int b = 0; b < QTD(botoes); b++) {
+        for (int f = 0; f < QTD(fixos); f++)
+            if (encosta(botoes[b].area, fixos[f].area)) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: menu: o botao %s encosta em %s", botoes[b].nome, fixos[f].nome);
+                achou++;
+            }
+        for (int o = b + 1; o < QTD(botoes); o++)
+            if (encosta(botoes[b].area, botoes[o].area)) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: menu: %s encosta em %s", botoes[b].nome, botoes[o].nome);
+                achou++;
+            }
+    }
+    TraceLog(achou ? LOG_WARNING : LOG_INFO,
+             "CONFERENCIA: menu: JOGAR a %.1f px do centro; MURAL e SAIR com %.0f px de altura e a base a %.1f px; "
+             "nada encosta no pato nem nos times (folga %.0f)", centro, sair.height, base, MENU_FOLGA_MIN);
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -1004,6 +1049,7 @@ int conferir_posicoes(void) {
     achou += conferir_crachas();
     achou += conferir_quarenta();
     achou += conferir_fim_mao();
+    achou += conferir_menu();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

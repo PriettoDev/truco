@@ -165,9 +165,9 @@
 /* Fim de partida: a tela entra por cima da mesa e as partes chegam em
    sequencia (segundos desde o comeco da tela de fim). */
 #define ANIMA_FIM_ENTRADA         0.40f   /* o bar cobre a mesa */
-/* HISTORICO no menu: a janela sobe um pouco e cresce de 94% enquanto o
+/* MURAL no menu: a janela sobe um pouco e cresce de 94% enquanto o
    menu borra e escurece atras (curta: e uma consulta, nao uma tela). */
-#define ANIMA_HISTORICO_ENTRADA   0.28f
+#define ANIMA_MURAL_ENTRADA   0.28f
 
 /* FIM DA MAO (telas_fim_mao): a faixa abre do centro; o nome entra
    crescendo de 85%, passa 4% e assenta; a ficha aparece com um pulso e o

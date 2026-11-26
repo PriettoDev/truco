@@ -2,7 +2,7 @@
 #define TABELA_FREGUESES_H
 
 /*
- * tabela_fregueses.h - a tabela do HISTORICO (os fregueses da caderneta),
+ * tabela_fregueses.h - a tabela do MURAL (os fregueses da caderneta),
  * a MESMA na janela do menu e na aba da tela de fim.
  *
  * Uma linha por freguês, em ordem CRESCENTE de maos ganhas (o enunciado;
