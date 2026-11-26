@@ -26,6 +26,13 @@
 #define FIM_ABA_ALT    56.0f
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
+/* O bloco do topo: "FIM DE PARTIDA" (titulo, dourado) e o time vencedor,
+   da mesma familia e maior; juntos ocupam ~170 px dos 200 acima do quadro,
+   com folga igual em cima e embaixo. */
+#define FIM_TOPO_Y      12.0f
+#define FIM_TOPO_LETRA  58.0f
+#define FIM_TIME_Y      66.0f
+#define FIM_TIME_LETRA 116.0f
 
 static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
 static int aba;              /* 0 = ESTATISTICAS, 1 = HISTORICO */
@@ -284,12 +291,14 @@ void fim_desenhar(const Jogo *j) {
         rlPopMatrix();
         ui_leitura_elemento(base, "avatar do fim");
     }
-    /* FAIXA DO TOPO: o time vencedor cai no lugar e os jogadores. O placar
-       final fica no alto das colunas do quadro. */
-    ui_texto("FIM DE PARTIDA", cx, 18.0f, 32.0f, Fade(TEMA_COR_MOLDURA, a));
-    ui_titulo_que_cabe(partida_nome_do_time(d), cx, 52.0f - 40.0f * (1.0f - titulo), 84.0f, 900.0f, Fade(cor, titulo));
-    ui_texto_que_cabe(TextFormat("%s e %s venceram!", partida_nome(d), partida_nome(d + 2)), cx, 142.0f, 36.0f, 900.0f,
-                      Fade(TEMA_COR_TEXTO, titulo));
+    /* FAIXA DO TOPO, um bloco so, centrado no espaco acima do quadro (y 0 a
+       200): "FIM DE PARTIDA" na fonte de titulo, em dourado, e logo abaixo
+       o time vencedor, maior ainda, na cor dele, caindo no lugar. Os nomes
+       dos jogadores ficam nos avatares e no HISTORICO; o placar final, no
+       alto das colunas do quadro. */
+    ui_titulo("FIM DE PARTIDA", cx, FIM_TOPO_Y, FIM_TOPO_LETRA, Fade(TEMA_COR_MOLDURA, a));
+    ui_titulo_que_cabe(partida_nome_do_time(d), cx, FIM_TIME_Y - 40.0f * (1.0f - titulo), FIM_TIME_LETRA, 1100.0f,
+                       Fade(cor, titulo));
 
     /* o quadro sobe; as linhas chegam uma a uma, contando */
     rlPushMatrix();
