@@ -599,6 +599,24 @@ static void desenhar_painel_saida(void) {
     telas_painel_saida(&botaoSim, &botaoNao);
 }
 
+/* FIM DA MAO: a faixa no proprio estado (saida < 0) e, no estado seguinte
+   (recolher ou fim de partida), a SAIDA nos primeiros ANIMA_FIM_MAO_SAIDA
+   segundos, a partir de como ela estava quando o clique a fechou
+   (fimMaoDurou): nada salta de um quadro para o outro. */
+static float fimMaoDurou;
+static void desenhar_fim_mao(float tempoDepois) {
+    int d = partida.duplaVencedoraMao, ganhou = (d == 0 || d == 1);
+    const char *time = ganhou ? partida_nome_do_time(d) : NULL;
+    const char *correu = ganhou && partida.assentoCorreu >= 0 ? partida_nome_do_time(partida.assentoCorreu % 2) : NULL;
+    if (tempoDepois < 0.0f) {
+        telas_fim_mao(ganhou ? d : -1, time, correu, partida.pontosDaMao, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+        return;
+    }
+    if (tempoDepois >= ANIMA_FIM_MAO_SAIDA) return;
+    telas_fim_mao_saida(ganhou ? d : -1, time, correu, partida.pontosDaMao, fimMaoDurou, PARTIDA_TEMPO_TRAVA,
+                        tempoDepois / ANIMA_FIM_MAO_SAIDA);
+}
+
 /* O que fica por cima da cena (nitido, fora do borrao). */
 static void desenhar_telas(void) {
     int visto = partida_assento_visto(&partida);
@@ -612,7 +630,7 @@ static void desenhar_telas(void) {
     case PARTIDA_APURANDO:
         telas_resultado_rodada(partida.resultadoRodada,
                                partida.resultadoRodada == EMPATE ? "" : partida_nome_do_time(partida.resultadoRodada),
-                               partida.tempoNoEstado);
+                               partida.tempoNoEstado, PARTIDA_TEMPO_APURACAO);
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
         partida_nome_do_valor(partida.mao.aposta.pedido, valor, (int)sizeof valor);
@@ -649,17 +667,15 @@ static void desenhar_telas(void) {
             telas_aviso_manilha(c->carta.naipe, (Vector2){ cx, topo - 12.0f }, partida.tempoNoEstado);
         }
         break;
-    case PARTIDA_FIM_MAO: {
-        int d = partida.duplaVencedoraMao;
-        if (d == 0 || d == 1)
-            telas_fim_mao(d, partida_nome_do_time(d),
-                          partida.assentoCorreu >= 0 ? partida_nome_do_time(partida.assentoCorreu % 2) : NULL,
-                          partida.pontosDaMao, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
-        else
-            telas_fim_mao(-1, NULL, NULL, 0, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+    case PARTIDA_FIM_MAO:
+        fimMaoDurou = partida.tempoNoEstado;   /* de onde a saida comeca */
+        desenhar_fim_mao(-1.0f);
         break;
-    }
+    case PARTIDA_RECOLHENDO:
+        desenhar_fim_mao(partida.tempoNoEstado);   /* a faixa fechando por cima do recolher */
+        break;
     case PARTIDA_FIM_PARTIDA:
+        desenhar_fim_mao(partida.tempoNoEstado);
         fim_desenhar(&jogo);   /* entrando por cima da mesa (tela_fim.c) */
         break;
     default:

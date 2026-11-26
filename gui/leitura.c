@@ -89,12 +89,12 @@ static void tela_cobertura(void) {
 
 static void tela_rodada(void) {
     mesa_de_fundo();
-    telas_resultado_rodada(1, TIMES[1], 1.0f);
+    telas_resultado_rodada(1, TIMES[1], 1.0f, PARTIDA_TEMPO_APURACAO);
 }
 
 static void tela_rodada_empate(void) {
     mesa_de_fundo();
-    telas_resultado_rodada(EMPATE, "", 1.0f);
+    telas_resultado_rodada(EMPATE, "", 1.0f, PARTIDA_TEMPO_APURACAO);
 }
 
 static void tela_fim_mao(void) {

@@ -473,13 +473,32 @@ int main(void) {
             partida_confirmar(&partida);
         }
     }
-    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
-    capturar("25_fim_da_mao", LONGE);
+    {   /* a faixa entrando (abrindo, o nome batendo, a ficha contando) e
+           parada, com as teclas */
+        const float ts[3] = { 0.10f, 0.30f, 0.60f };
+        for (int k = 0; k < 3; k++) {
+            char nome[40];   /* o TextFormat seria sobrescrito pelo desenho do quadro */
+            snprintf(nome, sizeof nome, "25_fim_da_mao_entrada_%d", k);
+            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+            capturar(nome, LONGE);
+        }
+        passar(1.40f - partida.tempoNoEstado, LONGE);
+        capturar("25_fim_da_mao", LONGE);
+    }
     jogo.tela = JOGO_PARTIDA;   /* o roteiro dirige a partida direto: so para o painel aparecer */
     jogo_perguntar_saida(&jogo);
     capturar("32_esc_voltar_ao_menu", LONGE);
     jogo_responder_saida(&jogo, 0);
     partida_confirmar(&partida);
+    {   /* a faixa fechando na ordem inversa, por cima do recolher */
+        const float ts[2] = { 0.05f, 0.09f };
+        for (int k = 0; k < 2; k++) {
+            char nome[40];
+            snprintf(nome, sizeof nome, "25_fim_da_mao_saida_%d", k);
+            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+            capturar(nome, LONGE);
+        }
+    }
     {   /* recolher em sequencia, a vira por ultimo e as tres batidas do
            embaralhar (os tempos dependem de quantas cartas voltam) */
         float vira = inventario_recolher_vira_inicio(&partida), emb = inventario_recolher_embaralhar_inicio(&partida);

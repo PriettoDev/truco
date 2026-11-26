@@ -349,14 +349,22 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   teclas 1, 2, 3 dentro e só um halo dourado claro, aditivo, que respira
   de 20% a 45% em volta (sem moldura), e o VAR acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
-- FIM DA MÃO (telas_fim_mao): faixa escura que esmaece em degradê em
-  cima e embaixo (sem linhas), "FIM DA MÃO" pequeno, dourado e espaçado,
-  o time bem grande na cor dele e a ficha dourada "+N PONTOS"; "<time>
-  correu" quando alguém correu; ESPAÇO e o ícone de clique respirando.
-  Entrada: a faixa abre do centro, o nome bate, a ficha aparece. A
+- FIM DA MÃO (telas_fim_mao): faixa de lado a lado CENTRADA na tela (y
+  540, 440 px), miolo a 88%, bordas em degradê curto (40 px) e um fio de 3
+  px na cor do time logo dentro de cada borda; fora dela a mesa escurece
+  35%. Bloco centrado dentro da faixa, com o mesmo espaço entre os níveis:
+  "FIM DA MÃO" (dourado, espaçado), o time (grande, na cor dele), a ficha
+  "+N PONTOS", "<time> correu" quando houver, e ESPAÇO + ícone de clique (24
+  px entre os dois). Entrada (ANIMA_FIM_MAO_*): a faixa abre do centro, o
+  nome cresce de 85%, passa 4% e assenta, a ficha pulsa e conta de 0 a N,
+  as teclas por último; SAÍDA no começo do estado seguinte (recolher ou
+  fim de partida), na ordem inversa, em 0,2 s, a partir de como estava. A
+  conferência mede o bloco a até 8 px do centro da faixa, a faixa a até 2
+  px do centro da tela e o maior passo por quadro (nada salta). A
   PLAQUINHA DA RODADA é só o quadro com a sombra macia (sem contorno
   colorido; nenhuma moldura tem contorno colorido em volta), com 48 px de
-  folga de cada lado do nome, até 640 px (TELAS_RESULTADO_RODADA).
+  folga de cada lado do nome, até 640 px (TELAS_RESULTADO_RODADA); entra
+  crescendo de 85% e sai igual no fim da apuração (ANIMA_PLACA_*).
 - Nomes que mudaram (MURAL DO BAR -> HISTÓRICO etc.): tabela em
   gui/LEIAME.md, "O que mudou de nome".
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do

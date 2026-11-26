@@ -445,40 +445,64 @@ float ui_tecla(const char *rotulo, Vector2 c, float altura, float respiro, float
     return w;
 }
 
-/* ICONE DE CLIQUE: um mouse simples, da mesma familia da tecla (o corpo
-   creme com a lateral embaixo e a sombra macia), com o botao esquerdo
-   aceso em dourado. Respira como a tecla (escala e halo). */
+/* ICONE DE CLIQUE: o corpo de um mouse arredondado, da MESMA altura da
+   tecla e da mesma familia (lateral embaixo, tampo creme, a sombra macia da
+   tecla), com a linha divisoria no meio e o botao esquerdo preenchido em
+   dourado. Respira como a tecla (escala e halo). */
+#define CLIQUE_LARGURA 0.62f   /* largura / altura */
+static void triangulo_dos_dois_lados(Vector2 a, Vector2 b, Vector2 c, Color cor) {
+    /* a raylib descarta o triangulo na ordem "errada"; desenhar nas duas
+       ordens garante um (e so um) deles, sem depender do sentido */
+    DrawTriangle(a, b, c, cor);
+    DrawTriangle(a, c, b, cor);
+}
 float ui_icone_clique(Vector2 c, float altura, float respiro, float alfa) {
-    float escala = 1.0f + 0.05f * respiro, h = altura * escala, w = h * 0.66f, lado = h * 0.10f;
+    float escala = 1.0f + 0.05f * respiro, h = altura * escala, w = h * CLIQUE_LARGURA, lado = h * 0.14f;
     Rectangle corpo = { c.x - w * 0.5f, c.y - (h - lado) * 0.5f, w, h };
     Rectangle tampo = { corpo.x + 3.0f, corpo.y + 2.0f, corpo.width - 6.0f, corpo.height - lado - 2.0f };
-    float meio = tampo.y + tampo.height * 0.44f;   /* onde os botoes acabam */
+    float r = tampo.width * 0.5f, cx = tampo.x + r, meio = tampo.y + tampo.height * 0.46f;
+    Color ouro = Fade(TEMA_COR_MOLDURA, alfa), linha = Fade(TECLA_LETRA_ESCURA, 0.75f * alfa);
     if (alfa <= 0.0f) return w;
     ui_leitura_elemento(corpo, "clique");
     if (respiro > 0.0f) ui_brilho(corpo, 10.0f + 8.0f * respiro, TEMA_HALO_COR, (0.15f + 0.30f * respiro) * alfa);
     ui_sombra_tecla(corpo, alfa);
-    DrawRectangleRounded(corpo, 0.9f, 12, Fade(TECLA_LATERAL, alfa));
-    DrawRectangleRounded(tampo, 0.9f, 12, Fade(TEMA_COR_TEXTO, alfa));
-    /* o botao esquerdo aceso: uma peca arredondada no quarto de cima a
-       esquerda do tampo (sem recorte de tela: o scissor nao acompanha a
-       escala da textura da tela no Retina) */
-    DrawRectangleRounded((Rectangle){ tampo.x + 3.0f, tampo.y + 3.0f, tampo.width * 0.5f - 5.0f, meio - tampo.y - 5.0f },
-                         0.8f, 10, Fade(TEMA_COR_MOLDURA, alfa));
-    /* as divisas: entre os botoes e embaixo deles */
-    DrawLineEx((Vector2){ tampo.x + tampo.width * 0.5f, tampo.y + 2.0f }, (Vector2){ tampo.x + tampo.width * 0.5f, meio },
-               2.5f, Fade(TECLA_LETRA_ESCURA, 0.7f * alfa));
-    DrawLineEx((Vector2){ tampo.x + 2.0f, meio }, (Vector2){ tampo.x + tampo.width - 2.0f, meio }, 2.5f,
-               Fade(TECLA_LETRA_ESCURA, 0.7f * alfa));
+    /* roundness 1: as pontas sao meias-voltas, o desenho de um mouse */
+    DrawRectangleRounded(corpo, 1.0f, 16, Fade(TECLA_LATERAL, alfa));
+    DrawRectangleRounded(tampo, 1.0f, 16, Fade(TEMA_COR_TEXTO, alfa));
+    {   /* o botao esquerdo: o quarto de circulo do tampo e o retangulo ate a
+           divisa, como um leque de triangulos (sem recorte de tela, que nao
+           acompanha a escala da textura no Retina) */
+        const int passos = 10;
+        float in = 1.5f;   /* a borda creme em volta do dourado */
+        Vector2 centro = { tampo.x + r * 0.55f, (tampo.y + r * 0.5f + meio) * 0.5f };
+        Vector2 pts[16];
+        int n = 0;
+        for (int k = 0; k <= passos; k++) {   /* de cima (90 graus) ate a esquerda (180 graus) */
+            float ang = PI * 0.5f + PI * 0.5f * k / passos;
+            pts[n++] = (Vector2){ cx + (r - in) * cosf(ang), tampo.y + r - (r - in) * sinf(ang) };
+        }
+        pts[n++] = (Vector2){ tampo.x + in, meio - in };
+        pts[n++] = (Vector2){ cx - in, meio - in };
+        pts[n++] = (Vector2){ cx - in, tampo.y + in };
+        for (int k = 0; k < n; k++) triangulo_dos_dois_lados(centro, pts[k], pts[(k + 1) % n], ouro);
+    }
+    /* a divisoria no meio, ate onde os botoes acabam, e a base deles */
+    DrawLineEx((Vector2){ cx, tampo.y + 1.0f }, (Vector2){ cx, meio }, 2.5f, linha);
+    DrawLineEx((Vector2){ tampo.x + 2.0f, meio }, (Vector2){ tampo.x + tampo.width - 2.0f, meio }, 2.0f, linha);
     return w;
 }
 
-/* ESPACO e o clique lado a lado, centrados em c, respirando juntos: "toque
-   para continuar" sem frase (o fim da mao e a VEZ DE). */
+/* ESPACO e o clique lado a lado (24 px entre os dois), centrados em c,
+   respirando juntos: "toque para continuar" sem frase (o fim da mao e a
+   VEZ DE). */
+#define DICA_CONTINUAR_FOLGA 24.0f
 void ui_dica_continuar(Vector2 c, float respiro, float alfa) {
-    float wt = ui_dica_largura("ESPAÇO"), wc = UI_DICA_TECLA * 1.15f * 0.66f, folga = 22.0f;
-    float x0 = c.x - (wt + folga + wc) * 0.5f;
+    float wt = ui_dica_largura("ESPAÇO"), wc = UI_DICA_TECLA * CLIQUE_LARGURA;
+    float x0 = c.x - (wt + DICA_CONTINUAR_FOLGA + wc) * 0.5f;
     ui_dica("ESPAÇO", (Vector2){ x0 + wt * 0.5f, c.y }, respiro, alfa);
-    ui_icone_clique((Vector2){ x0 + wt + folga + wc * 0.5f, c.y }, UI_DICA_TECLA * 1.15f, respiro, alfa);
+    /* o mesmo deslocamento do ui_dica: corpo inteiro centrado em c */
+    ui_icone_clique((Vector2){ x0 + wt + DICA_CONTINUAR_FOLGA + wc * 0.5f, c.y - UI_DICA_TECLA * 0.07f }, UI_DICA_TECLA,
+                    respiro, alfa);
 }
 
 /* ----------------------------------------------------------------- dica */

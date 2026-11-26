@@ -862,6 +862,99 @@ static int conferir_recolhimento(void) {
     return achou;
 }
 
+/* FIM DA MAO: a faixa no centro da tela (ate 2 px) e o bloco de conteudo
+   no centro da faixa (ate 8 px), dentro do miolo (fora do degrade), com e
+   sem "<time> correu" e no empate, com o nome de 14 letras. E NADA SALTA:
+   a entrada e a saida (cortada em varios pontos, como pelo clique) a 60
+   quadros por segundo, e a plaquinha da rodada na apuracao inteira. */
+#define FIM_MAO_CENTRO_MAX   8.0f
+#define FIM_MAO_FAIXA_MAX    2.0f
+#define FIM_MAO_SALTO_ALFA   0.40f   /* o mais rapido que existe: ~0,36 por quadro, na saida */
+#define FIM_MAO_SALTO_ESCALA 0.05f
+static float maior_salto(const FimMaoAnima *a, const FimMaoAnima *b, float *escala) {
+    float d[7] = { a->abre - b->abre, a->rotulo - b->rotulo, a->nome - b->nome, a->ficha - b->ficha,
+                   a->conta - b->conta, a->correu - b->correu, a->teclas - b->teclas };
+    float m = 0.0f;
+    for (int k = 0; k < 7; k++) m = fmaxf(m, fabsf(d[k]));
+    *escala = fmaxf(fabsf(a->escalaNome - b->escalaNome), fabsf(a->escalaFicha - b->escalaFicha));
+    return m;
+}
+static int conferir_fim_mao(void) {
+    const char *nome = "Os Invencíveis";
+    struct { int dupla; const char *correu; const char *caso; } casos[] = {
+        { 0, NULL, "vitoria" }, { 1, nome, "com corrida" }, { -1, NULL, "empate" },
+    };
+    const float cortes[] = { 0.35f, 0.60f, 0.90f, 3.00f };   /* quando o clique fecha */
+    const float dt = 1.0f / 60.0f;
+    float piorCentro = 0.0f, piorFaixa = 0.0f, piorSalto = 0.0f, piorEscala = 0.0f, e;
+    int achou = 0;
+    for (int c = 0; c < QTD(casos); c++) {
+        FimMaoLayout l;
+        float meio, miolo0, miolo1;
+        telas_fim_mao_layout(casos[c].dupla, nome, casos[c].correu, 3, &l);
+        meio = l.faixa.y + l.faixa.height * 0.5f;
+        miolo0 = l.faixa.y + TELAS_FIM_MAO_DEGRADE;
+        miolo1 = l.faixa.y + l.faixa.height - TELAS_FIM_MAO_DEGRADE;
+        piorCentro = fmaxf(piorCentro, fabsf(l.centroBloco - meio));
+        piorFaixa = fmaxf(piorFaixa, fabsf(meio - TELA_ALTURA * 0.5f));
+        if (fabsf(l.centroBloco - meio) > FIM_MAO_CENTRO_MAX || fabsf(meio - TELA_ALTURA * 0.5f) > FIM_MAO_FAIXA_MAX ||
+            l.faixa.x != 0.0f || l.faixa.width != TELA_LARGURA) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao (%s): bloco a %.1f px do centro da faixa, faixa a %.1f px do centro da tela",
+                     casos[c].caso, l.centroBloco - meio, meio - TELA_ALTURA * 0.5f);
+            achou++;
+        }
+        if (l.rotulo.y < miolo0 || l.teclas.y + l.teclas.height > miolo1) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao (%s): o conteudo (%.0f a %.0f) passa do miolo da faixa (%.0f a %.0f)",
+                     casos[c].caso, l.rotulo.y, l.teclas.y + l.teclas.height, miolo0, miolo1);
+            achou++;
+        }
+    }
+    /* a entrada e, para cada corte, a saida continuando do mesmo quadro */
+    for (int k = 0; k < QTD(cortes); k++) {
+        FimMaoAnima antes, agora;
+        telas_fim_mao_anima(0.0f, 0.0f, &antes);
+        for (float t = dt; t <= cortes[k] + 1e-4f; t += dt) {
+            telas_fim_mao_anima(t, 0.0f, &agora);
+            piorSalto = fmaxf(piorSalto, maior_salto(&antes, &agora, &e));
+            piorEscala = fmaxf(piorEscala, e);
+            antes = agora;
+        }
+        for (float t = dt; t <= ANIMA_FIM_MAO_SAIDA + 1e-4f; t += dt) {
+            telas_fim_mao_anima(cortes[k], t / ANIMA_FIM_MAO_SAIDA, &agora);
+            piorSalto = fmaxf(piorSalto, maior_salto(&antes, &agora, &e));
+            piorEscala = fmaxf(piorEscala, e);
+            antes = agora;
+        }
+        /* fechada no fim da saida: o quadro seguinte (sem a faixa) nao salta */
+        if (agora.abre > 0.001f || agora.teclas > 0.001f || agora.nome > 0.001f) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao: a saida (corte em %.2f s) nao fechou tudo", cortes[k]);
+            achou++;
+        }
+    }
+    {   /* a plaquinha: entra, fica e sai dentro da apuracao, terminando em 0 */
+        float antes = telas_placa_alfa(0.0f, PARTIDA_TEMPO_APURACAO);
+        for (float t = dt; t <= PARTIDA_TEMPO_APURACAO + 1e-4f; t += dt) {
+            float agora = telas_placa_alfa(t, PARTIDA_TEMPO_APURACAO);
+            piorSalto = fmaxf(piorSalto, fabsf(agora - antes));
+            antes = agora;
+        }
+        if (antes > 0.001f) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: a plaquinha da rodada ainda aparece (%.2f) quando a apuracao acaba", antes);
+            achou++;
+        }
+    }
+    if (piorSalto > FIM_MAO_SALTO_ALFA || piorEscala > FIM_MAO_SALTO_ESCALA) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao: salto de %.2f (alfa) e %.3f (escala) num quadro (limites %.2f e %.2f)",
+                 piorSalto, piorEscala, FIM_MAO_SALTO_ALFA, FIM_MAO_SALTO_ESCALA);
+        achou++;
+    }
+    TraceLog(achou ? LOG_WARNING : LOG_INFO,
+             "CONFERENCIA: fim da mao: faixa a %.1f px do centro da tela (max %.0f), bloco a %.1f px do centro da faixa "
+             "(max %.0f); maior passo por quadro %.2f de alfa e %.3f de escala, com a plaquinha",
+             piorFaixa, FIM_MAO_FAIXA_MAX, piorCentro, FIM_MAO_CENTRO_MAX, piorSalto, piorEscala);
+    return achou;
+}
+
 int conferir_posicoes(void) {
     /* Bordas medidas pela camera do assento 0: para qualquer outro assento
        a tela e a mesma, so com a mesa girada. Leques com 3 cartas (o
@@ -910,6 +1003,7 @@ int conferir_posicoes(void) {
     achou += conferir_distribuicao();
     achou += conferir_crachas();
     achou += conferir_quarenta();
+    achou += conferir_fim_mao();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

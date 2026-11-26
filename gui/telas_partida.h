@@ -35,13 +35,39 @@ void telas_cobertura(int assento, const char *nome, float tempo, float trava);
 /* "Rodada: <nome do time>" na cor do time, ou "Empate", durante a
    apuracao. resultado: dupla interna 0/1 ou EMPATE. tempo = segundos desde
    que a apuracao comecou (a plaquinha aparece aos poucos). */
-void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo);
+void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo, float duracao);
+/* O alfa da plaquinha (entra e, no fim da apuracao de 'duracao', sai). */
+float telas_placa_alfa(float tempo, float duracao);
 
 /* Fim de mao por cima da mesa escurecida: a faixa com "FIM DA MÃO", o
    nome do time vencedor na cor dele e a ficha "+N PONTOS". dupla: interna
    0/1, ou -1 se a mao empatou (ninguem pontua). timeCorreu: NULL, ou o nome
    do time que correu do truco ("<time> correu"). */
 void telas_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempo, float trava);
+/* A SAIDA, no comeco do estado seguinte: tudo fecha na ordem inversa a
+   partir de como estava quando o fim da mao acabou (tempoFinal: quanto ele
+   durou); saida de 0 a 1 em ANIMA_FIM_MAO_SAIDA. */
+void telas_fim_mao_saida(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempoFinal,
+                         float trava, float saida);
+
+/* A faixa centrada na tela, de lado a lado: as contas que a conferencia
+   mede (o bloco de conteudo centrado na faixa, a faixa no centro). */
+#define TELAS_FIM_MAO_CENTRO  540.0f
+#define TELAS_FIM_MAO_ALT     440.0f
+#define TELAS_FIM_MAO_DEGRADE  40.0f
+typedef struct {
+    Rectangle faixa;
+    Rectangle rotulo, nome, ficha, correu, teclas;   /* correu vazio se ninguem correu */
+    int temCorreu;
+    float centroBloco;   /* o meio do bloco de conteudo, em y */
+} FimMaoLayout;
+void telas_fim_mao_layout(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, FimMaoLayout *l);
+/* O quanto cada parte entrou (0 a 1) e as escalas, no tempo da tela e na
+   saida: a conferencia confere que nada salta de um quadro para o outro. */
+typedef struct {
+    float abre, rotulo, nome, escalaNome, ficha, escalaFicha, conta, correu, teclas;
+} FimMaoAnima;
+void telas_fim_mao_anima(float tempo, float saida, FimMaoAnima *a);
 
 /* --- truco. nomeValor vem de partida_nome_do_valor ("TRUCO", "SEIS"...). */
 

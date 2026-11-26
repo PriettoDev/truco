@@ -168,6 +168,30 @@
 /* HISTORICO no menu: a janela sobe um pouco e cresce de 94% enquanto o
    menu borra e escurece atras (curta: e uma consulta, nao uma tela). */
 #define ANIMA_HISTORICO_ENTRADA   0.28f
+
+/* FIM DA MAO (telas_fim_mao): a faixa abre do centro; o nome entra
+   crescendo de 85%, passa 4% e assenta; a ficha aparece com um pulso e o
+   numero conta de 0 ate N; o "<time> correu" e as teclas por ultimo. A
+   SAIDA (no comeco do estado seguinte) fecha na ordem inversa. */
+#define ANIMA_FIM_MAO_ABRE        0.25f
+#define ANIMA_FIM_MAO_ROTULO0     0.10f   /* "FIM DA MÃO" acende */
+#define ANIMA_FIM_MAO_ROTULO_DUR  0.20f
+#define ANIMA_FIM_MAO_NOME0       0.15f
+#define ANIMA_FIM_MAO_NOME_DUR    0.40f
+#define ANIMA_FIM_MAO_NOME_DE     0.85f   /* escala de onde o nome sai */
+#define ANIMA_FIM_MAO_NOME_PASSA  1.04f   /* o quanto passa antes de assentar */
+#define ANIMA_FIM_MAO_FICHA0      0.45f
+#define ANIMA_FIM_MAO_FICHA_DUR   0.40f   /* o pulso */
+#define ANIMA_FIM_MAO_CONTA       0.40f   /* o numero contando */
+#define ANIMA_FIM_MAO_CORREU0     0.70f
+#define ANIMA_FIM_MAO_TECLAS0     0.85f
+#define ANIMA_FIM_MAO_SURGE       0.20f   /* correu e teclas acendendo */
+#define ANIMA_FIM_MAO_SAIDA       0.20f   /* tudo fechando, na ordem inversa */
+/* PLAQUINHA DA RODADA: entra crescendo de 85% com alfa e, no fim da
+   apuracao, sai do mesmo jeito ao contrario. */
+#define ANIMA_PLACA_ENTRA         0.25f
+#define ANIMA_PLACA_SAI           0.20f
+#define ANIMA_PLACA_DE            0.85f
 #define ANIMA_FIM_TITULO          0.40f   /* o time vencedor cai no lugar ... */
 #define ANIMA_FIM_TITULO_DUR      0.30f
 #define ANIMA_FIM_AVATARES        0.50f   /* os avatares do time vencedor sobem de tras do quadro */
