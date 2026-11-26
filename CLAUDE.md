@@ -309,8 +309,10 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
   lugar de toda frase de instrução, igual em todas as telas (JOGAR e
-  REVANCHE com ENTER, NÃO do ESC com ESC, FECHAR do VAR com ESC; o TAB
-  funciona no menu e no fim sem ser anunciado); a SOMBRA MACIA (ui_sombra:
+  REVANCHE com ENTER, HISTÓRICO com H, NÃO do ESC e FECHAR com ESC; o
+  ESPAÇO com o ÍCONE DE CLIQUE ao lado, ui_icone_clique, onde o clique
+  também continua: fim da mão e VEZ DE; o TAB funciona no menu e no fim
+  sem ser anunciado); a SOMBRA MACIA (ui_sombra:
   textura borrada gerada em código, em 9 fatias, só para baixo; pesos
   TEMA_SOMBRA_* em tema.h: tecla, peça e painel grande) em toda peça de
   interface, e o HALO (ui_brilho, a mesma textura em mistura aditiva,
@@ -327,7 +329,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   era o defeito do VAR, que acendia na vez e só era tratado na resposta.
 - MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
   devagar; luz, poeira e neon em código), campos com cursor de verdade
-  (nomes.c, UTF-8), o retrato de cada assento ao lado do campo, logo e pato.
+  (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
+  o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
+  cada assento ao lado do campo, logo e pato; JOGAR (ENTER) e HISTÓRICO (H).
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
   fundo parado, frente com paralaxe limitada; depois de entrar cada avatar
@@ -345,18 +349,38 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   teclas 1, 2, 3 dentro e só um halo dourado claro, aditivo, que respira
   de 20% a 45% em volta (sem moldura), e o VAR acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
+- FIM DA MÃO (telas_fim_mao): faixa escura que esmaece em degradê em
+  cima e embaixo (sem linhas), "FIM DA MÃO" pequeno, dourado e espaçado,
+  o time bem grande na cor dele e a ficha dourada "+N PONTOS"; "<time>
+  correu" quando alguém correu; ESPAÇO e o ícone de clique respirando.
+  Entrada: a faixa abre do centro, o nome bate, a ficha aparece. A
+  PLAQUINHA DA RODADA é só o quadro com a sombra macia (sem contorno
+  colorido; nenhuma moldura tem contorno colorido em volta), com 48 px de
+  folga de cada lado do nome, até 640 px (TELAS_RESULTADO_RODADA).
+- Nomes que mudaram (MURAL DO BAR -> HISTÓRICO etc.): tabela em
+  gui/LEIAME.md, "O que mudou de nome".
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
 - FIM (tela_fim.c): o bar escurecido andando de lado, os avatares do
   vencedor inteiros (260 x 390) nas colunas dos lados, respirando como no
-  VERSUS, e no meio o quadro com os nomes e pontos, as abas (o TAB troca)
-  ESTATÍSTICAS (frente a frente, do histórico: mãos ganhas, trucos
-  pedidos, correram X de Y, maior mão; sem truco, só duas linhas e a nota)
-  e MURAL DO BAR (a caderneta inteira em tabela, crescente de mãos
-  ganhas, 6 linhas com rolagem de linha inteira, que abre já rolada até
-  os jogadores da partida; retrato e faixa do time para eles, um marcador
-  neutro pequeno no lugar do retrato para os outros), as linhas com folga igual na altura; entrada em sequência com os números contando (ANIMA_FIM_*);
+  VERSUS; no topo, um bloco só: "FIM DE PARTIDA" (título, dourado) e o
+  time vencedor, maior, na cor dele (sem a frase dos nomes); no meio o
+  quadro com os nomes e pontos, as abas (o TAB troca) ESTATÍSTICAS (frente
+  a frente, do histórico: mãos ganhas, trucos pedidos, quantas vezes
+  correram, maior mão; sem truco, só duas linhas e a nota) e HISTÓRICO (a
+  tabela dos fregueses, a mesma do menu: tabela_fregueses.c, que abre já
+  rolada até os jogadores da partida), as linhas com folga igual na
+  altura; entrada em sequência com os números contando (ANIMA_FIM_*);
   REVANCHE com a dica ENTER.
+- HISTÓRICO (tela_historico.c + tabela_fregueses.c): botão azul ao lado do
+  JOGAR, com a tecla H (só fora dos campos); a janela no quadro de bar
+  entra curta (ANIMA_HISTORICO_ENTRADA) sobre o menu BORRADO (borrao.c) e
+  escurecido; título "HISTÓRICO" e "Mural do Bar"; a tabela (ícone de
+  iniciais neutro, ou na cor do time para os nomes dos 4 campos; nome,
+  PARTIDAS, MÃOS GANHAS, TRUCOS PEDIDOS, CORREU; cabeçalho fixo, zebra,
+  rolagem de linha inteira com roda, setas e PgUp/PgDn), crescente de
+  mãos ganhas; vazia: "Nenhum freguês ainda. Jogue a primeira partida.".
+  Fecha com ESC, FECHAR ou clique fora; o clique que fecha fica preso.
 - VAR (tela_var.c): o histórico rodada por rodada com as funções de
   navegação de src/historico.h; abre na rodada mais recente, pelo botão VAR
   (na vez e na resposta) e pelo fim; a partida para enquanto está aberto.
@@ -443,9 +467,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   encerrar_mao depois de somar e antes de passar o número (470-508,
   534-537), uma partida quando alguém chega a 12 (596-610). O arquivo é
   caderneta.txt AO LADO do executável (aberto depois das conferências,
-  que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: sinal
-  "novo", "freguês · N mãos" ou, com um caractere que a caderneta recusa
-  (|), "nome não entra na caderneta", na linha do rótulo. TEMPORARIOS em
+  que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: só o
+  aviso "nome não entra na caderneta" (nome com |), na linha do rótulo;
+  quem é freguês aparece no HISTÓRICO. TEMPORARIOS em
   caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 470-508) e
   a do nome_valido (caderneta.c 32-40), até as funções públicas. Teste próprio:
   gui/testes/teste_caderneta.c (arquivo só dele em output/).
