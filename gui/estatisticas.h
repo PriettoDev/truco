@@ -25,10 +25,14 @@ typedef struct {
     int maosGanhas[2];     /* maos levadas (a empatada nao conta para ninguem) */
     int pedidosTime[2];    /* pedidos feitos pelos dois jogadores do time */
     int corridasTime[2];   /* corridas do time ...                          */
-    int respondeuTime[2];  /* ... de quantos pedidos que o time respondeu   */
+    int respondeuTime[2];  /* pedidos que o time respondeu (a tela mostra so as corridas) */
     int maiorMao[2];       /* o maior valor de uma mao levada (0 = nenhuma) */
 } EstatisticasPartida;
 
 void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e);
+
+/* O texto da linha CORRERAM DO TRUCO: so o numero de vezes ("2"), sem o
+   "de N" (o teste confere). */
+void estatisticas_texto_corridas(int corridas, char *saida, int tamanho);
 
 #endif

@@ -1058,6 +1058,13 @@ static void testar_taxa_de_corrida(void) {
             "frente a frente: pedidos %d x %d, correu %d de %d x %d de %d, maos %d x %d, maior %d x %d", e.pedidosTime[0],
             e.pedidosTime[1], e.corridasTime[0], e.respondeuTime[0], e.corridasTime[1], e.respondeuTime[1],
             e.maosGanhas[0], e.maosGanhas[1], e.maiorMao[0], e.maiorMao[1]);
+    {   /* a linha CORRERAM DO TRUCO mostra so quantas vezes, sem o "de N" */
+        char t0[16], t1[16];
+        estatisticas_texto_corridas(e.corridasTime[0], t0, (int)sizeof t0);
+        estatisticas_texto_corridas(e.corridasTime[1], t1, (int)sizeof t1);
+        CONFERE(strcmp(t0, "1") == 0 && strcmp(t1, "0") == 0 && strstr(t0, "de") == NULL,
+                "CORRERAM DO TRUCO: \"%s\" x \"%s\", esperado \"1\" x \"0\"", t0, t1);
+    }
     destruirHistorico(h);
 }
 

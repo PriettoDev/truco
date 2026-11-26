@@ -150,13 +150,6 @@ static void linha(float y, const char *nome, const char *azul, const char *verme
     ui_texto(nome, meio, y + (FIM_LINHA_ALT - 32.0f) * 0.5f, 32.0f, Fade(TEMA_COR_TEXTO_2, a));
 }
 
-/* "X de Y" (corridas de quantos pedidos o time respondeu); sem pedido
-   respondido, o traco. */
-static const char *taxa(char *buf, int n, int corridas, int respostas) {
-    if (respostas == 0) return NULL;
-    snprintf(buf, (size_t)n, "%d de %d", corridas, respostas);
-    return buf;
-}
 
 /* Em cima de cada coluna: o nome do time e os pontos finais dele, grandes
    (o placar final mora aqui, sem repetir o nome do time em outra linha). */
@@ -201,8 +194,8 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
         snprintf(m[d], sizeof m[d], "%d", conta(e.maosGanhas[d], tempo, 0));
         snprintf(t[d], sizeof t[d], "%d", conta(e.pedidosTime[d], tempo, 1));
         snprintf(x[d], sizeof x[d], "%d", conta(e.maiorMao[d], tempo, iMaior));
-        e.corridasTime[d] = conta(e.corridasTime[d], tempo, 2);
-        e.respondeuTime[d] = e.respondeuTime[d] > 0 ? (conta(e.respondeuTime[d], tempo, 2) > 0 ? conta(e.respondeuTime[d], tempo, 2) : 1) : 0;
+        /* CORRERAM DO TRUCO: so quantas vezes (estatisticas_texto_corridas) */
+        estatisticas_texto_corridas(conta(e.corridasTime[d], tempo, 2), c[d], (int)sizeof c[d]);
     }
     cabecalho(p, a);
     {
@@ -226,8 +219,7 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
         }
         linha(y, "MÃOS GANHAS", m[0], m[1], a * aparece(tempo, 0));
         linha(y + passo, "TRUCOS PEDIDOS", t[0], t[1], a * aparece(tempo, 1));
-        linha(y + 2 * passo, "CORRERAM DO TRUCO", taxa(c[0], 16, e.corridasTime[0], e.respondeuTime[0]),
-              taxa(c[1], 16, e.corridasTime[1], e.respondeuTime[1]), a * aparece(tempo, 2));
+        linha(y + 2 * passo, "CORRERAM DO TRUCO", c[0], c[1], a * aparece(tempo, 2));
         linha(y + 3 * passo, "MAIOR MÃO LEVADA", e.maiorMao[0] > 0 ? x[0] : NULL, e.maiorMao[1] > 0 ? x[1] : NULL,
               a * aparece(tempo, 3));
     }

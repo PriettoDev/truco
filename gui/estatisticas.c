@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stddef.h>   /* NULL */
 #include "estatisticas.h"
 
@@ -66,4 +67,8 @@ void estatisticas_calcular(const tp_listad *historico, EstatisticasPartida *e) {
         e->corridasTime[s % 2] += e->corridas[s];
         e->respondeuTime[s % 2] += e->respondeu[s];
     }
+}
+
+void estatisticas_texto_corridas(int corridas, char *saida, int tamanho) {
+    snprintf(saida, (size_t)tamanho, "%d", corridas);
 }
