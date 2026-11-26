@@ -165,6 +165,9 @@
 /* Fim de partida: a tela entra por cima da mesa e as partes chegam em
    sequencia (segundos desde o comeco da tela de fim). */
 #define ANIMA_FIM_ENTRADA         0.40f   /* o bar cobre a mesa */
+/* HISTORICO no menu: a janela sobe um pouco e cresce de 94% enquanto o
+   menu borra e escurece atras (curta: e uma consulta, nao uma tela). */
+#define ANIMA_HISTORICO_ENTRADA   0.28f
 #define ANIMA_FIM_TITULO          0.40f   /* o time vencedor cai no lugar ... */
 #define ANIMA_FIM_TITULO_DUR      0.30f
 #define ANIMA_FIM_AVATARES        0.50f   /* os avatares do time vencedor sobem de tras do quadro */

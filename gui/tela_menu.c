@@ -21,7 +21,7 @@
 #define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
 #define MENU_LOGO            ((Rectangle){ 585, 18, 750, 250 })
 
-static UiBotao botaoJogar, botaoSair;
+static UiBotao botaoJogar, botaoSair, botaoHistorico;
 
 static Rectangle coluna(int time) {
     return time == 0 ? MENU_COLUNA_AZUL : MENU_COLUNA_VERMELHO;
@@ -48,22 +48,27 @@ Rectangle menu_area_campo(int campo) {
 }
 
 Rectangle menu_area_jogar(void) { return (Rectangle){ 780, 890, 360, 104 }; }
+/* O HISTORICO fica a direita do JOGAR, mais baixo e mais estreito: o JOGAR
+   continua o principal. */
+Rectangle menu_area_historico(void) { return (Rectangle){ 1170, 902, 330, 80 }; }
 Rectangle menu_area_sair(void) { return (Rectangle){ 1680, 986, 200, 64 }; }
 
 AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
     int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT), noCampo = -1, cp;
     int jogar = ui_botao_atualizar(&botaoJogar, menu_area_jogar(), 1, mouse, clique, dt);
     int sair = ui_botao_atualizar(&botaoSair, menu_area_sair(), 1, mouse, clique, dt);
+    int historico = ui_botao_atualizar(&botaoHistorico, menu_area_historico(), 1, mouse, clique, dt);
 
     for (int c = 0; c < JOGO_CAMPOS; c++)
         if (ui_sobre(menu_area_campo(c), mouse)) noCampo = c;
     SetMouseCursor(noCampo >= 0 ? MOUSE_CURSOR_IBEAM
-                   : (ui_sobre(menu_area_jogar(), mouse) || ui_sobre(menu_area_sair(), mouse))
+                   : (ui_sobre(menu_area_jogar(), mouse) || ui_sobre(menu_area_sair(), mouse) ||
+                      ui_sobre(menu_area_historico(), mouse))
                        ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
 
     /* clique num campo edita ele, com o cursor entre as letras onde caiu;
        fora de tudo, so sai do campo */
-    if (clique && !jogar && !sair) {
+    if (clique && !jogar && !sair && !historico) {
         if (noCampo >= 0) jogo_clicar(j, noCampo, ui_campo_letra_no_x(menu_area_campo(noCampo), j->campo[noCampo], mouse.x));
         else jogo_focar(j, -1);
     }
@@ -81,7 +86,10 @@ AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
     if (IsKeyPressed(KEY_ESCAPE)) jogo_focar(j, -1);
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) jogar = 1;
 
+    /* H abre o HISTORICO, mas so fora dos campos: dentro, e uma letra */
+    if (j->foco < 0 && IsKeyPressed(KEY_H)) historico = 1;
     if (jogar) return MENU_JOGAR;
+    if (historico) return MENU_HISTORICO;
     if (sair) return MENU_SAIR;
     return MENU_NADA;
 }
@@ -189,5 +197,6 @@ void menu_desenhar(const Jogo *j) {
     /* ENTER joga: a tecla dentro do botao, como no REVANCHE (o TAB continua
        valendo nos campos, sem anuncio: quem digita ja o procura) */
     ui_botao_com_dica(&botaoJogar, menu_area_jogar(), "JOGAR", "ENTER", UI_COR_BOTAO_JOGAR, 62.0f, 1);
+    ui_botao_com_dica(&botaoHistorico, menu_area_historico(), "HISTÓRICO", "H", UI_COR_BOTAO_HISTORICO, 40.0f, 1);
     ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 36.0f, 1);
 }

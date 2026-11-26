@@ -198,7 +198,7 @@ int main(void) {
     srand(7);
     {   /* A CADERNETA da captura, na pasta das capturas (nunca a do jogo):
            dois dos nomes padrao ja sao fregueses (o menu mostra "freguês" e
-           "novo") e mais seis de outras noites, para o mural ter mais linhas
+           "novo") e mais seis de outras noites, para o historico ter mais linhas
            do que cabem. As partidas daqui gravam nela como no jogo. */
         static const char *const FREGUESES[] = { "Seu Bigode", "Tonhão", "Zé do Bandolim", "Aparecida Dias",
                                                  "Joãozinho Neto", "Raimundo Nonato", "Iracema Sousa", "Valdemar" };
@@ -213,7 +213,7 @@ int main(void) {
                 cadgui_registrar_nome(FREGUESES[i]);
                 caderneta_aplicar(c, &d, 1);   /* as contas das outras noites */
             }
-            cadgui_usar(c);   /* a versao muda: o mural refaz a copia */
+            cadgui_usar(c);   /* a versao muda: a tabela refaz a copia */
         }
     }
 
@@ -246,6 +246,53 @@ int main(void) {
             tela_terminar_desenho();
         }
         TakeScreenshot(CAPTURA_PREFIXO "_31_menu_editando.png");
+        snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Kiko");
+        jogo_focar(&jogo, -1);
+        jogo_cursor_fim(&jogo);
+        {   /* o HISTORICO por cima do menu, como no main_gui: o menu borrado
+               atras, a janela entrando e parada; e a caderneta vazia */
+            const float ts[3] = { 0.10f, 0.20f, 2.0f };
+            const char *nomes[3] = { "_45_historico_entrada_0.png", "_45_historico_entrada_1.png", "_45_historico.png" };
+            jogo.entradaPresa = 0;
+            jogo_abrir_historico(&jogo);
+            jogo.entradaPresa = 0;   /* o clique que abriu ja foi solto: o FECHAR aceso */
+            for (int k = 0; k < 3; k++) {
+                jogo.tempoHistorico = ts[k];
+                for (int q = 0; q < 2; q++) {
+                    float e = historico_entrada(&jogo);
+                    borrao_comecar();
+                    menu_desenhar(&jogo);
+                    borrao_terminar();
+                    tela_comecar_desenho();
+                    if (e < 1.0f) menu_desenhar(&jogo);
+                    borrao_desenhar(e);
+                    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f * e));
+                    historico_desenhar(&jogo);
+                    tela_terminar_desenho();
+                }
+                TakeScreenshot(TextFormat("%s%s", CAPTURA_PREFIXO, nomes[k]));
+            }
+            {
+                Caderneta vazia = { 0 }, *antes;
+                vazia.raiz = arvore_avl_criar();
+                antes = cadgui_usar(&vazia);
+                for (int q = 0; q < 2; q++) {
+                    borrao_comecar();
+                    menu_desenhar(&jogo);
+                    borrao_terminar();
+                    tela_comecar_desenho();
+                    borrao_desenhar(1.0f);
+                    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f));
+                    historico_desenhar(&jogo);
+                    tela_terminar_desenho();
+                }
+                TakeScreenshot(CAPTURA_PREFIXO "_45_historico_vazio.png");
+                cadgui_usar(antes);
+                caderneta_destruir(&vazia);
+            }
+            jogo.vendoHistorico = 0;
+            jogo.entradaPresa = 0;   /* nada apertado: as telas seguintes com os botoes acesos */
+        }
     }
     {   /* nomes de 14 letras nos dois times e nos quatro jogadores: o pior
            caso do placar, dos crachas e das telas */
@@ -476,22 +523,23 @@ int main(void) {
             if (corridas >= 2 && e.valor >= 6) break;   /* truco aceito e corridas: tudo aparece */
         }
         capturar_fim(CAPTURA_PREFIXO "_34_fim_truco_e_corrida.png");
-        {   /* o MURAL DO BAR com a caderneta da captura: no topo e rolado */
+        {   /* a aba HISTORICO com a caderneta da captura: aberta (rolada ate a
+               partida) e rolada ate o fim */
             fim_mostrar_aba(1);
             for (int q = 0; q < 2; q++) {
                 tela_comecar_desenho();
                 fim_desenhar(&jogo);
                 tela_terminar_desenho();
             }
-            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_mural.png");
-            fim_rolar_mural(fim_mural_quantos());
+            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_historico.png");
+            fim_rolar_historico(fim_historico_quantos());
             for (int q = 0; q < 2; q++) {
                 tela_comecar_desenho();
                 fim_desenhar(&jogo);
                 tela_terminar_desenho();
             }
-            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_mural_rolado.png");
-            fim_rolar_mural(-fim_mural_quantos());
+            TakeScreenshot(CAPTURA_PREFIXO "_44_fim_historico_rolado.png");
+            fim_rolar_historico(-fim_historico_quantos());
             fim_mostrar_aba(0);
         }
         {   /* o VAR da partida que acabou: a ultima rodada e uma com a

@@ -16,6 +16,8 @@
 #include "tela_var.h"
 #include "rodada.h"   /* EMPATE */
 #include "caderneta_gui.h"
+#include "tela_historico.h"
+#include "bar.h"
 
 #define MAX_VISTOS 400
 
@@ -123,9 +125,10 @@ static void tela_saida(void) {
 /* CADERNETA DE EXEMPLO, so em memoria (arquivo vazio: caderneta_salvar
    recusa, nada vai para o disco), montada com as funcoes publicas da
    arvore: dois jogadores da conferencia ja sao fregueses (o menu mostra
-   "freguês · N mãos" e "novo") e o mural tem mais linhas do que cabem (a
-   barra de rolagem e o rodape tambem sao conferidos). So vale enquanto o
-   menu e o mural sao desenhados: as partidas da conferencia nao a usam. */
+   "freguês · N mãos" e "novo") e o HISTORICO tem mais linhas do que cabem
+   (a barra de rolagem e o rodape tambem sao conferidos). So vale enquanto
+   o menu e o historico sao desenhados: as partidas da conferencia nao a
+   usam. */
 static Caderneta exemplo;
 static void montar_exemplo(void) {
     static const char *const OUTROS[] = { "Zé do Bandolim", "Aparecida Dias", "Joãozinho Neto", "Raimundo Nonato",
@@ -200,12 +203,40 @@ static void tela_var_oito_fichas(void) {
     jogo_fechar_var(&jogo);
 }
 
-static void tela_fim_mural(void) {
+/* A janela HISTORICO por cima do menu, inteira, cheia e vazia. Atras,
+   so o fundo do bar com o veu: o menu de verdade fica BORRADO (sem texto
+   legivel nem pecas inteiras), e a raylib nao aninha texturas de desenho
+   para borrar aqui dentro; desenhado nitido, os textos e botoes dele
+   seriam cobrados como se estivessem a vista. */
+static void desenhar_historico(void) {
+    jogo.vendoHistorico = 1;
+    jogo.tempoHistorico = 3.0f;   /* entrada acabada, linhas todas a mostra */
+    bar_desenhar(3.3f, 1.0f, 1);
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f));
+    historico_desenhar(&jogo);
+    jogo.vendoHistorico = 0;
+}
+static void tela_historico(void) {
+    Caderneta *antes = cadgui_usar(&exemplo);
+    desenhar_historico();
+    cadgui_usar(antes);
+}
+static void tela_historico_vazio(void) {
+    Caderneta vazia = { 0 };
+    Caderneta *antes;
+    vazia.raiz = arvore_avl_criar();
+    antes = cadgui_usar(&vazia);
+    desenhar_historico();
+    cadgui_usar(antes);
+    caderneta_destruir(&vazia);
+}
+
+static void tela_fim_historico(void) {
     Caderneta *antes = cadgui_usar(&exemplo);
     fim_mostrar_aba(1);
-    fim_rolar_mural(1);   /* rolado uma linha: o rodape "2 a 7 de 9" aparece */
+    fim_rolar_historico(1);   /* rolado uma linha: o rodape "2 a 7 de 9" aparece */
     fim_desenhar(&jogo);
-    fim_rolar_mural(-1);
+    fim_rolar_historico(-1);
     fim_mostrar_aba(0);
     cadgui_usar(antes);
 }
@@ -330,6 +361,8 @@ int conferir_leitura(void) {
         { "cobertura da resposta", tela_cobertura_resposta },
         { "painel do ESC", tela_saida },
         { "menu", tela_menu },
+        { "historico no menu", tela_historico },
+        { "historico vazio", tela_historico_vazio },
     };
     RenderTexture2D rt = LoadRenderTexture(TELA_LARGURA, TELA_ALTURA);
     float menorTam = 1e9f, menorContraste = 1e9f;
@@ -359,7 +392,7 @@ int conferir_leitura(void) {
     qtdTelas++;
     jogar_ate_o_fim(0);
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
-    achou += conferir_tela(rt, "fim de partida, aba do mural", tela_fim_mural, &menorTam, &menorContraste, &total);
+    achou += conferir_tela(rt, "fim de partida, aba do historico", tela_fim_historico, &menorTam, &menorContraste, &total);
     qtdTelas += 4;
     partida_encerrar(&partida);
 

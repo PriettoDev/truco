@@ -65,6 +65,16 @@ void retrato_desenhar_ex(int assento, const char *nome, Vector2 centro, float ra
     desenhar_iniciais(nome, centro, raio, alfa);
 }
 
+void retrato_iniciais(const char *nome, Vector2 centro, float raio, Color cor, float alfa) {
+    if (alfa <= 0.0f) return;
+    if (alfa > 1.0f) alfa = 1.0f;
+    ui_leitura_elemento((Rectangle){ centro.x - raio, centro.y - raio, 2 * raio, 2 * raio }, "icone");
+    /* o mesmo disco do substituto do retrato, na cor pedida */
+    DrawCircleV(centro, raio, com_alfa(ColorBrightness(cor, -0.35f), alfa));
+    DrawCircleV(centro, raio * 0.86f, com_alfa(ColorBrightness(cor, -0.15f), alfa));
+    desenhar_iniciais(nome, centro, raio, alfa);
+}
+
 void retrato_desenhar(int assento, const char *nome, Vector2 centro, float raio, float anel) {
     retrato_desenhar_ex(assento, nome, centro, raio, anel, 1.0f);
 }

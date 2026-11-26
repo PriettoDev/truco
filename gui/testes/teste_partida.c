@@ -1124,6 +1124,33 @@ static void testar_nomes(void) {
 /* O caminho inteiro: menu (editar nomes) -> abertura -> partida ate o fim
    -> fim -> jogar de novo -> menu com os mesmos nomes -> segunda partida do
    zero, ate o fim. */
+/* HISTORICO no menu: aberto, o menu para (JOGAR e SAIR nao valem); o
+   clique que abre nao fecha, e o que fecha fica preso (nao cai no menu). */
+static int totHistorico;
+static void testar_historico(PartidaGui *p) {
+    static Jogo j;
+    jogo_iniciar(&j, p);
+    jogo_focar(&j, CAMPO_ASSENTO_1);
+    CONFERE(jogo_abrir_historico(&j) == 1 && j.vendoHistorico && j.foco == -1, "historico nao abriu (ou ficou no campo)");
+    CONFERE(jogo_fechar_historico(&j) == 0 && j.vendoHistorico, "o clique que abriu o historico fechou ele");
+    soltar(&j);
+    jogo_jogar(&j);
+    jogo_sair(&j);
+    CONFERE(j.tela == JOGO_MENU, "com o historico aberto, JOGAR ou SAIR valeu");
+    jogo_atualizar(&j, 0.1f);
+    CONFERE(j.tempoHistorico > 0.09f, "o tempo da entrada do historico nao andou");
+    CONFERE(jogo_abrir_historico(&j) == 0, "historico abriu duas vezes");
+    CONFERE(jogo_fechar_historico(&j) == 1 && !j.vendoHistorico, "historico nao fechou");
+    jogo_jogar(&j);   /* o mesmo clique que fechou: preso */
+    CONFERE(j.tela == JOGO_MENU, "o clique que fechou o historico caiu no JOGAR");
+    soltar(&j);
+    jogo_jogar(&j);
+    CONFERE(j.tela == JOGO_ABERTURA, "depois de soltar, o JOGAR nao valeu");
+    CONFERE(jogo_abrir_historico(&j) == 0, "historico abriu fora do menu");
+    totHistorico++;
+    printf("Historico no menu: abre, para o menu, o clique que fecha fica preso  %s\n", totHistorico ? "ok" : "FALHOU");
+}
+
 static void testar_jogo(PartidaGui *p) {
     static Jogo j;
     int ok;
@@ -1312,6 +1339,7 @@ int main(void) {
     testar_nomes();
     conferirInventario = 1;   /* as 40 cartas tambem nas partidas pelo jogo */
     testar_jogo(&p);
+    testar_historico(&p);
     conferirInventario = 0;
     testar_retomar(&p);
     partida_encerrar(&p);

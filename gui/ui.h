@@ -20,6 +20,7 @@ typedef struct {
 
 #define UI_COR_BOTAO_JOGAR  ((Color){  36, 112,  58, 255 })   /* escuro o bastante para o creme passar no contraste */
 #define UI_COR_BOTAO_SAIR   ((Color){ 110,  84,  70, 255 })
+#define UI_COR_BOTAO_HISTORICO ((Color){ 40,  70, 120, 255 })   /* o azul do VAR: consultas, nao acao */
 #define UI_COR_DESLIGADO    ((Color){  92,  92,  92, 255 })
 #define UI_BOTAO_MOLDURA    9.0f   /* a madeira em volta dos campos (os botoes sao de cor solida) */
 
