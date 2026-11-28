@@ -26,7 +26,7 @@
 #define FIM_ABA_ALT    56.0f
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
-/* O bloco do topo: "FIM DE PARTIDA" (titulo, dourado) e o time vencedor,
+/* O bloco do topo: "FIM DE PARTIDA" (titulo, creme contornado) e o time vencedor,
    da mesma familia e maior; juntos ocupam ~170 px dos 200 acima do quadro,
    com folga igual em cima e embaixo. */
 #define FIM_TOPO_Y      12.0f
@@ -255,7 +255,7 @@ void fim_desenhar(const Jogo *j) {
 
     /* o bar (o mesmo do menu, andando de lado devagar) cobre a mesa, mais
        escuro: o quadro e os avatares e que importam */
-    bar_desenhar(t, a, 0);
+    bar_desenhar(t, a);
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.5f * a));
     /* os avatares do time vencedor, inteiros, sobem sob um holofote e
        depois respiram como no VERSUS (presos pelos pes, cada um num ritmo) */
@@ -284,11 +284,13 @@ void fim_desenhar(const Jogo *j) {
         ui_leitura_elemento(base, "avatar do fim");
     }
     /* FAIXA DO TOPO, um bloco so, centrado no espaco acima do quadro (y 0 a
-       200): "FIM DE PARTIDA" na fonte de titulo, em dourado, e logo abaixo
+       200): "FIM DE PARTIDA" na fonte de titulo, creme com contorno escuro e
+       sombra macia (solto sobre o fundo pintado e quente, o dourado sumia),
+       e logo abaixo
        o time vencedor, maior ainda, na cor dele, caindo no lugar. Os nomes
        dos jogadores ficam nos avatares e no MURAL; o placar final, no
        alto das colunas do quadro. */
-    ui_titulo("FIM DE PARTIDA", cx, FIM_TOPO_Y, FIM_TOPO_LETRA, Fade(TEMA_COR_MOLDURA, a));
+    ui_titulo_contornado("FIM DE PARTIDA", cx, FIM_TOPO_Y, FIM_TOPO_LETRA, 1100.0f, Fade(TEMA_COR_TEXTO, a));
     ui_titulo_que_cabe(partida_nome_do_time(d), cx, FIM_TIME_Y - 40.0f * (1.0f - titulo), FIM_TIME_LETRA, 1100.0f,
                        Fade(cor, titulo));
 

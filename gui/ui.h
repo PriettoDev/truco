@@ -92,6 +92,12 @@ void ui_texto(const char *texto, float cx, float y, float tamanho, Color cor);
    de ate 14 letras: nunca cortados nem com reticencias). */
 void ui_titulo_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor);
 void ui_texto_que_cabe(const char *texto, float cx, float y, float tamanho, float largura, Color cor);
+/* Titulo SOLTO sobre a arte (sem quadro atras): a fonte de titulo, com
+   contorno escuro de TEMA_TITULO_CONTORNO px e sombra macia embaixo, para
+   ler sobre o fundo pintado e quente. Cabe na largura (contorno incluso);
+   o alfa de cor vale para tudo. Usado no titulo provisorio do menu e no
+   "FIM DE PARTIDA". */
+void ui_titulo_contornado(const char *texto, float cx, float y, float tamanho, float largura, Color cor);
 
 /* Anda o destaque e diz se o botao foi clicado neste quadro (ativo e com o
    mouse em cima). */

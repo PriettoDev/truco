@@ -219,7 +219,7 @@ int main(void) {
 
     {   /* o menu: como abre, e editando o nome de um jogador */
         jogo_iniciar(&jogo, &partida);
-        jogo.tempo = 3.3f;   /* o neon aceso (fora das falhas) e o cursor visivel */
+        jogo.tempo = 3.3f;   /* o cursor visivel */
         tela_comecar_desenho();
         menu_desenhar(&jogo);
         tela_terminar_desenho();
@@ -239,7 +239,7 @@ int main(void) {
         for (const char *c = "Seu "; *c; c++) jogo_digitar(&jogo, *c);
         /* e um nome que a caderneta recusa (com |): o unico aviso do menu */
         snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Ki|ko");
-        jogo.tempo = 3.3f;   /* cursor aceso e neon fora das falhas */
+        jogo.tempo = 3.3f;   /* cursor aceso */
         for (int k = 0; k < 2; k++) {
             tela_comecar_desenho();
             menu_desenhar(&jogo);

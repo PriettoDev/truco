@@ -11,19 +11,29 @@
 #include <math.h>
 #include "raymath.h"   /* Vector2Distance */
 
+/* A ALTURA DO MENU, de cima para baixo, com o mesmo vao (MENU_VAO) entre
+   as tres faixas: o logo grande no topo (1020 x 340), as colunas dos times
+   e a base com o JOGAR. O logo cresceu (era 540 x 180), entao as colunas
+   encolheram para 490 px em vez de descer: a base continua onde estava. A
+   conferencia do menu mede os dois vaos. */
+#define MENU_LOGO            ((Rectangle){ 450, 12, 1020, 340 })
+#define MENU_VAO             16.0f
+#define MENU_COLUNA_Y        (12.0f + 340.0f + MENU_VAO)   /* 368 */
+#define MENU_COLUNA_ALT      490.0f                         /* ate 858 */
 /* Colunas dos dois times (o azul a esquerda, como no placar). */
-#define MENU_COLUNA_AZUL     ((Rectangle){ 230, 296, 660, 566 })
-#define MENU_COLUNA_VERMELHO ((Rectangle){ 1030, 296, 660, 566 })
-#define MENU_FAIXA           84.0f    /* faixa colorida com o nome da coluna */
-#define MENU_CAMPO_ALTURA    76.0f
-#define MENU_RETRATO_RAIO    40.0f    /* o retrato de cada jogador, ao lado do campo dele */
-#define MENU_RETRATO_LARG   104.0f    /* o espaco que o retrato ocupa a esquerda do campo */
+#define MENU_COLUNA_AZUL     ((Rectangle){ 230, MENU_COLUNA_Y, 660, MENU_COLUNA_ALT })
+#define MENU_COLUNA_VERMELHO ((Rectangle){ 1030, MENU_COLUNA_Y, 660, MENU_COLUNA_ALT })
+#define MENU_FAIXA           72.0f    /* faixa colorida com o nome da coluna */
+#define MENU_FAIXA_LETRA     52.0f
+#define MENU_CAMPO_ALTURA    68.0f
+#define MENU_CAMPO_TOPO      72.0f    /* do fim da faixa ao alto do primeiro campo (o rotulo fica nesse vao) */
+#define MENU_CAMPO_PASSO    120.0f    /* de um campo ao seguinte: rotulo e retrato sem encostar */
+#define MENU_RETRATO_RAIO    34.0f    /* o retrato de cada jogador, ao lado do campo dele */
+#define MENU_RETRATO_LARG    92.0f    /* o espaco que o retrato ocupa a esquerda do campo */
 #define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
-/* O titulo (o logo, 3:1, ou o nome em letras centrado no mesmo lugar),
-   sem frase embaixo: do alto dele ate a base do JOGAR, o conjunto fica
-   centrado na altura da tela (a conferencia do menu mede). */
-#define MENU_LOGO            ((Rectangle){ 690, 80, 540, 180 })
-#define MENU_TITULO_LETRA    120.0f
+/* O titulo provisorio (sem ui/logo.png): o nome em letras, o maior que
+   cabe na largura do logo, centrado na altura dele. */
+#define MENU_TITULO_LETRA    150.0f
 
 static UiBotao botaoJogar, botaoSair, botaoMural;
 
@@ -43,7 +53,8 @@ Rectangle menu_area_coluna(int time) { return coluna(time); }
 Rectangle menu_area_campo(int campo) {
     Rectangle c = coluna(campo >= CAMPO_TIME_VERMELHO ? 1 : 0);
     int linha = campo % 3;   /* nome do time, jogador 1, jogador 2 */
-    Rectangle r = { c.x + 50.0f, c.y + MENU_FAIXA + 90.0f + linha * 136.0f, c.width - 100.0f, MENU_CAMPO_ALTURA };
+    Rectangle r = { c.x + 50.0f, c.y + MENU_FAIXA + MENU_CAMPO_TOPO + linha * MENU_CAMPO_PASSO, c.width - 100.0f,
+                     MENU_CAMPO_ALTURA };
     if (linha > 0) {   /* os jogadores: o retrato fica a esquerda do campo */
         r.x += MENU_RETRATO_LARG;
         r.width -= MENU_RETRATO_LARG;
@@ -59,7 +70,9 @@ Rectangle menu_area_campo(int campo) {
 #define MENU_CANTO_LARG 230.0f
 #define MENU_CANTO_ALT   76.0f
 #define MENU_CANTO_FOLGA 20.0f
-Rectangle menu_area_jogar(void) { return (Rectangle){ TELA_LARGURA * 0.5f - 180.0f, 890, 360, 104 }; }
+Rectangle menu_area_jogar(void) {
+    return (Rectangle){ TELA_LARGURA * 0.5f - 180.0f, MENU_COLUNA_Y + MENU_COLUNA_ALT + MENU_VAO, 360, 104 };   /* 874 a 978 */
+}
 Rectangle menu_area_sair(void) {
     return (Rectangle){ TELA_LARGURA - MENU_BASE_MARGEM - MENU_CANTO_LARG,
                         MENU_PATO.y + MENU_PATO.height - MENU_CANTO_ALT, MENU_CANTO_LARG, MENU_CANTO_ALT };
@@ -158,7 +171,8 @@ static void desenhar_coluna(const Jogo *j, int time) {
     Rectangle faixa = { c.x + UI_QUADRO_BORDA, c.y + UI_QUADRO_BORDA, c.width - 2 * UI_QUADRO_BORDA, MENU_FAIXA };
     ui_painel(c);
     DrawRectangleRec(faixa, ColorBrightness(cor, -0.35f));   /* escura: o creme passa no contraste */
-    ui_titulo(time == 0 ? "TIME AZUL" : "TIME VERMELHO", c.x + c.width * 0.5f, faixa.y + 14.0f, 58.0f, TEMA_COR_TEXTO);
+    ui_titulo(time == 0 ? "TIME AZUL" : "TIME VERMELHO", c.x + c.width * 0.5f, faixa.y + (MENU_FAIXA - MENU_FAIXA_LETRA) * 0.5f,
+              MENU_FAIXA_LETRA, TEMA_COR_TEXTO);
     for (int linha = 0; linha < 3; linha++) {
         int campo = time * 3 + linha;
         Rectangle r = menu_area_campo(campo);
@@ -175,22 +189,26 @@ static void desenhar_coluna(const Jogo *j, int time) {
 
 void menu_desenhar(const Jogo *j) {
     float t = j->tempo;
-    /* o bar com vida: o fundo andando devagar, a luz oscilando, a poeira no
-       ar e o neon piscando de vez em quando; um veu nos cantos segura o
-       olhar no meio */
-    bar_desenhar(t, 1.0f, 1);
+    /* o bar com vida: o fundo andando devagar, a luz oscilando e a poeira
+       no ar; um veu embaixo segura o olhar no meio */
+    bar_desenhar(t, 1.0f);
     DrawRectangleGradientV(0, 760, TELA_LARGURA, 320, Fade(BLACK, 0.0f), Fade(BLACK, 0.55f));
     desenhar_pato(t);
     /* o logo, se a arte existir; senao, o nome do jogo em letras */
     if (recurso_existe(REC_UI_LOGO)) {
         recurso_desenhar(REC_UI_LOGO, MENU_LOGO, 0, WHITE);
     } else {
-        ui_titulo("TRUCO NO BAR DO PATO", TELA_LARGURA * 0.5f, MENU_LOGO.y + (MENU_LOGO.height - MENU_TITULO_LETRA) * 0.5f,
-                  MENU_TITULO_LETRA, TEMA_COR_MOLDURA);
+        /* creme com contorno escuro: o dourado sumia no fundo quente */
+        const char *nome = "TRUCO NO BAR DO PATO";
+        float w = ui_medir(FONTE_TITULO, nome, MENU_TITULO_LETRA, 1.0f).x, livre = MENU_LOGO.width - 2.0f * TEMA_TITULO_CONTORNO;
+        float letra = w > livre ? MENU_TITULO_LETRA * livre / w : MENU_TITULO_LETRA;
+        ui_titulo_contornado(nome, TELA_LARGURA * 0.5f, MENU_LOGO.y + (MENU_LOGO.height - letra) * 0.5f, letra, MENU_LOGO.width,
+                             TEMA_COR_TEXTO);
     }
     desenhar_coluna(j, 0);
     desenhar_coluna(j, 1);
-    ui_titulo("x", TELA_LARGURA * 0.5f, 520.0f, 90.0f, TEMA_COR_MOLDURA);
+    /* o "x" no meio da altura das colunas (a letra tem o olho um pouco abaixo do topo) */
+    ui_titulo("x", TELA_LARGURA * 0.5f, MENU_COLUNA_Y + MENU_COLUNA_ALT * 0.5f - 59.0f, 90.0f, TEMA_COR_MOLDURA);
     /* ENTER joga: a tecla dentro do botao, como no REVANCHE (o TAB continua
        valendo nos campos, sem anuncio: quem digita ja o procura) */
     ui_botao_com_dica(&botaoJogar, menu_area_jogar(), "JOGAR", "ENTER", UI_COR_BOTAO_JOGAR, 62.0f, 1);

@@ -339,6 +339,34 @@ void ui_texto_que_cabe(const char *texto, float cx, float y, float tamanho, floa
     centro(FONTE_TEXTO, texto, cx, y, que_cabe(FONTE_TEXTO, texto, tamanho, largura), cor);
 }
 
+void ui_titulo_contornado(const char *texto, float cx, float y, float tamanho, float largura, Color cor) {
+    const float c = TEMA_TITULO_CONTORNO, a = cor.a / 255.0f;
+    float tam = que_cabe(FONTE_TITULO, texto, tamanho, largura - 2.0f * c);
+    Vector2 m = ui_medir(FONTE_TITULO, texto, tam, 1.0f), p = { cx - m.x * 0.5f, y };
+    Font f = recurso_fonte(FONTE_TITULO);
+    /* Sombra macia sem shader: o texto escuro repetido em aneis em volta de
+       um ponto abaixo, cada copia bem fraca; as copias somam no miolo e
+       esmaecem para fora (a mesma ideia da ui_sombra, so que na forma das
+       letras). So para baixo, como todas as sombras da interface. */
+    for (int r = 1; r <= 3; r++)
+        for (int k = 0; k < 12; k++) {
+            float ang = k * 2.0f * PI / 12.0f, d = r * 4.0f;
+            DrawTextEx(f, texto, (Vector2){ p.x + d * cosf(ang), p.y + 8.0f + d * sinf(ang) }, tam, 1.0f,
+                       Fade(BLACK, 0.05f * a));
+        }
+    /* Contorno: o texto escuro deslocado em volta, em 24 direcoes e 4
+       raios ate c (um raio so deixaria buracos nas curvas das letras). Fora
+       do ui_escrever: e o fundo das letras, nao outro texto (a conferencia
+       de leitura mede o creme contra ele). */
+    for (int r = 1; r <= 4; r++)
+        for (int k = 0; k < 24; k++) {
+            float ang = k * 2.0f * PI / 24.0f, d = c * r / 4.0f;
+            DrawTextEx(f, texto, (Vector2){ p.x + d * cosf(ang), p.y + d * sinf(ang) }, tam, 1.0f,
+                       Fade(TEMA_COR_CONTORNO, a));
+        }
+    ui_escrever(FONTE_TITULO, texto, p, tam, 1.0f, cor);
+}
+
 void ui_giz(FonteId fonte, const char *texto, float cx, float y, float tamanho, Color cor) {
     Vector2 m = ui_medir(fonte, texto, tamanho, 1.0f);
     Vector2 p = { cx - m.x * 0.5f, y };

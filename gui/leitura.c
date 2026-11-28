@@ -211,7 +211,7 @@ static void tela_var_oito_fichas(void) {
 static void desenhar_mural(void) {
     jogo.vendoMural = 1;
     jogo.tempoMural = 3.0f;   /* entrada acabada, linhas todas a mostra */
-    bar_desenhar(3.3f, 1.0f, 1);
+    bar_desenhar(3.3f, 1.0f);
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f));
     mural_desenhar(&jogo);
     jogo.vendoMural = 0;

@@ -39,6 +39,10 @@
 #define TEMA_COR_TEXTO_A  ((Color){ 110, 182, 240, 255 })
 #define TEMA_COR_TEXTO_B  ((Color){ 255, 136, 124, 255 })
 #define TEMA_COR_MOLDURA  ((Color){ 214, 170,  80, 255 })   /* dourado */
+/* O contorno dos titulos soltos sobre a arte (ui_titulo_contornado): quase
+   preto, puxado para o marrom do bar, para nao parecer recortado. */
+#define TEMA_COR_CONTORNO ((Color){  28,  16,  10, 255 })
+#define TEMA_TITULO_CONTORNO 6.0f
 #define TEMA_COR_PAINEL   ((Color){  18,  14,  12, 225 })
 
 /* --------------------------------------------------- sombras e brilhos */

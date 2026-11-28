@@ -959,7 +959,10 @@ static int conferir_fim_mao(void) {
 /* MENU, a base em equilibrio: o JOGAR no centro exato da tela (ate 2 px);
    MURAL e SAIR com a mesma altura e a mesma linha de base; e nenhum dos
    tres encosta no pato, nos quadros dos times nem um no outro (folga
-   minima de MENU_FOLGA_MIN). */
+   minima de MENU_FOLGA_MIN). Na altura, o logo centrado em x e o mesmo vao
+   (ate 2 px de diferenca) do logo as colunas e das colunas ao JOGAR: com o
+   logo de 1020 x 340 o conjunto nao cabe mais centrado na altura da tela,
+   entao o que se mede e o ritmo das tres faixas. */
 #define MENU_FOLGA_MIN 8.0f
 static int encosta(Rectangle a, Rectangle b) {
     Rectangle g = { a.x - MENU_FOLGA_MIN, a.y - MENU_FOLGA_MIN, a.width + 2 * MENU_FOLGA_MIN, a.height + 2 * MENU_FOLGA_MIN };
@@ -971,19 +974,25 @@ static int conferir_menu(void) {
     const Area fixos[] = { { menu_area_pato(), "o pato" }, { menu_area_coluna(0), "o quadro do time azul" },
                            { menu_area_coluna(1), "o quadro do time vermelho" } };
     float centro = jogar.x + jogar.width * 0.5f - TELA_LARGURA * 0.5f;
-    /* o conjunto (do alto do titulo a base do JOGAR) centrado na altura */
-    float alturaConjunto = (menu_area_logo().y + jogar.y + jogar.height) * 0.5f - TELA_ALTURA * 0.5f;
+    Rectangle logo = menu_area_logo(), col = menu_area_coluna(0);
+    float logoCentro = logo.x + logo.width * 0.5f - TELA_LARGURA * 0.5f;
+    float vaoCima = col.y - (logo.y + logo.height), vaoBaixo = jogar.y - (col.y + col.height);
     float base = (mural.y + mural.height) - (sair.y + sair.height);
     int achou = 0;
     if (fabsf(centro) > 2.0f) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: o JOGAR esta a %.1f px do centro da tela (max 2)", centro);
         achou++;
     }
-    if (fabsf(alturaConjunto) > 4.0f) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: menu: titulo e JOGAR centrados a %.1f px do meio da altura (max 4)", alturaConjunto);
+    if (fabsf(logoCentro) > 2.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo esta a %.1f px do centro da tela (max 2)", logoCentro);
         achou++;
     }
-    if (CheckCollisionRecs(menu_area_logo(), menu_area_coluna(0)) || CheckCollisionRecs(menu_area_logo(), menu_area_coluna(1))) {
+    if (fabsf(vaoCima - vaoBaixo) > 2.0f) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: vao de %.0f px do logo as colunas e de %.0f px das colunas ao JOGAR (max 2 de diferenca)",
+                 vaoCima, vaoBaixo);
+        achou++;
+    }
+    if (encosta(logo, menu_area_coluna(0)) || encosta(logo, menu_area_coluna(1))) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: o titulo encosta nos quadros dos times");
         achou++;
     }
@@ -1005,9 +1014,9 @@ static int conferir_menu(void) {
             }
     }
     TraceLog(achou ? LOG_WARNING : LOG_INFO,
-             "CONFERENCIA: menu: JOGAR a %.1f px do centro; titulo e JOGAR a %.1f px do meio da altura; MURAL e SAIR "
-             "com %.0f px de altura e a base a %.1f px; nada encosta no pato nem nos times (folga %.0f)",
-             centro, alturaConjunto, sair.height, base, MENU_FOLGA_MIN);
+             "CONFERENCIA: menu: JOGAR a %.1f px e o logo a %.1f px do centro; vaos de %.0f e %.0f px (logo, colunas, JOGAR); "
+             "MURAL e SAIR com %.0f px de altura e a base a %.1f px; nada encosta no pato nem nos times (folga %.0f)",
+             centro, logoCentro, vaoCima, vaoBaixo, sair.height, base, MENU_FOLGA_MIN);
     return achou;
 }
 

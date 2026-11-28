@@ -157,10 +157,9 @@
 #define ANIMA_TECLA_RESPIRA       1.6f    /* periodo do icone de tecla respirando (ui_tecla) */
 
 /* Menu: o fundo anda devagar dentro da folga (periodos diferentes em x e y,
-   para o caminho nao se repetir logo) e o neon falha de vez em quando. */
+   para o caminho nao se repetir logo). */
 #define MENU_FUNDO_PERIODO_X     47.0f
 #define MENU_FUNDO_PERIODO_Y     61.0f
-#define MENU_NEON_PERIODO         6.5f
 
 /* Fim de partida: a tela entra por cima da mesa e as partes chegam em
    sequencia (segundos desde o comeco da tela de fim). */

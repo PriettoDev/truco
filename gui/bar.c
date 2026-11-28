@@ -66,12 +66,15 @@ static void desenhar_fundo(float t, float alfa) {
     }
 }
 
-/* A luz da lampada sobre o meio: oscila devagar, com um tremido leve. */
+/* A luz da lampada sobre o meio: oscila devagar, com um tremido leve. Com
+   o fundo pintado (que ja tem lampadas e feixes), a metade do que era:
+   so o bastante para a luz parecer viva sem esquentar e achatar o meio. */
 static float luz(float t) {
-    return 0.34f + 0.05f * sinf(t * 1.7f) + 0.025f * sinf(t * 5.3f + 1.0f);
+    return 0.17f + 0.025f * sinf(t * 1.7f) + 0.0125f * sinf(t * 5.3f + 1.0f);
 }
 
-/* Poeira no ar: graos subindo devagar e balancando, mais visiveis na luz. */
+/* Poeira no ar: graos subindo devagar e balancando, mais visiveis na luz.
+   Na metade do brilho de antes: a pintura ja tem poeira nos feixes. */
 #define MENU_POEIRA 70
 static void desenhar_poeira(float t) {
     for (int i = 0; i < MENU_POEIRA; i++) {
@@ -80,44 +83,16 @@ static void desenhar_poeira(float t) {
         float x = ruido(i, 3) * TELA_LARGURA + 14.0f * sinf(t * (0.3f + 0.4f * ruido(i, 4)) + i);
         float perto = 1.0f - fminf(1.0f, Vector2Distance((Vector2){ x, y }, (Vector2){ 960, 260 }) / 900.0f);
         float brilho = (0.5f + 0.5f * sinf(t * (1.0f + ruido(i, 5)) + i * 1.7f)) * (0.15f + 0.6f * perto);
-        DrawCircleV((Vector2){ x, y }, 1.2f + 1.6f * ruido(i, 6), Fade((Color){ 255, 230, 180, 255 }, 0.55f * brilho));
+        DrawCircleV((Vector2){ x, y }, 1.2f + 1.6f * ruido(i, 6), Fade((Color){ 255, 230, 180, 255 }, 0.275f * brilho));
     }
-}
-
-/* Letreiro de neon na parede: um copo de chope com espuma, que pisca de vez
-   em quando (falha curta, como neon velho). */
-static void tubo(Vector2 a, Vector2 b, Color cor, float aceso) {
-    DrawLineEx(a, b, 16.0f, Fade(cor, 0.10f * aceso));
-    DrawLineEx(a, b, 9.0f, Fade(cor, 0.22f * aceso));
-    DrawLineEx(a, b, 3.5f, Fade(ColorBrightness(cor, 0.6f), 0.25f + 0.75f * aceso));
-}
-
-static void desenhar_neon(float t) {
-    float fase = fmodf(t, MENU_NEON_PERIODO);
-    int falha = (fase < 0.08f) || (fase > 0.16f && fase < 0.22f) || (fase > 0.30f && fase < 0.36f);
-    float aceso = falha ? 0.0f : 1.0f;
-    Color rosa = { 255, 80, 160, 255 }, ciano = { 80, 220, 255, 255 };
-    const float x = 120.0f, y = 70.0f;   /* canto de cima a esquerda, longe do logo e das colunas */
-    /* o copo */
-    tubo((Vector2){ x + 40, y + 40 }, (Vector2){ x + 56, y + 190 }, ciano, aceso);
-    tubo((Vector2){ x + 56, y + 190 }, (Vector2){ x + 150, y + 190 }, ciano, aceso);
-    tubo((Vector2){ x + 150, y + 190 }, (Vector2){ x + 166, y + 40 }, ciano, aceso);
-    tubo((Vector2){ x + 166, y + 70 }, (Vector2){ x + 206, y + 80 }, ciano, aceso);   /* a asa */
-    tubo((Vector2){ x + 206, y + 80 }, (Vector2){ x + 200, y + 150 }, ciano, aceso);
-    tubo((Vector2){ x + 200, y + 150 }, (Vector2){ x + 156, y + 160 }, ciano, aceso);
-    /* a espuma transbordando */
-    for (int k = 0; k < 4; k++)
-        DrawRing((Vector2){ x + 50 + k * 36, y + 36 }, 14.0f, 18.0f, 180, 360, 16, Fade(rosa, 0.25f + 0.75f * aceso));
-    DrawCircleGradient((Vector2){ x + 103, y + 110 }, 170.0f, Fade(rosa, 0.10f * aceso), Fade(rosa, 0.0f));
 }
 
 void bar_iniciar(void) {
     if (!recurso_existe(REC_MENU_FUNDO)) fundo_provisorio();
 }
 
-void bar_desenhar(float t, float alfa, int comNeon) {
+void bar_desenhar(float t, float alfa) {
     desenhar_fundo(t, alfa);
     DrawCircleGradient((Vector2){ 960.0f, 240.0f }, 1050.0f, Fade(TEMA_FUNDO_LUZ, luz(t) * alfa), Fade(TEMA_FUNDO_LUZ, 0.0f));
-    if (comNeon) desenhar_neon(t);
     desenhar_poeira(t);
 }

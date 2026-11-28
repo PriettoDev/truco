@@ -271,7 +271,7 @@ void var_desenhar(const Jogo *j) {
     jogo_var_posicao(j, &pos, &total);
 
     /* opaca: nada da mesa (nem a mao de ninguem) aparece por tras */
-    bar_desenhar(j->tempo, 1.0f, 0);
+    bar_desenhar(j->tempo, 1.0f);
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.55f));
     ui_painel(q);
 

@@ -328,14 +328,20 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   aparece aceso faz algo e o apagado não faz nada (o teste aperta todos);
   era o defeito do VAR, que acendia na vez e só era tratado na resposta.
 - MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
-  devagar; luz, poeira e neon em código), campos com cursor de verdade
+  devagar; a luz oscilando e a poeira em código, discretas, sem letreiro
+  nenhum: o fundo pintado já tem lâmpadas, feixes e poeira), campos com cursor de verdade
   (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
-  cada assento ao lado do campo, logo e pato. BASE em equilíbrio: o JOGAR
+  cada assento ao lado do campo, logo e pato. ALTURA em três faixas com o
+  mesmo vão de 16 px: o logo (ui/logo.png com 1020 x 340, centrado no topo,
+  y 12; sem ele, "TRUCO NO BAR DO PATO" em creme com contorno escuro de 6
+  px e sombra macia, ui_titulo_contornado), as colunas dos times (y 368,
+  490 px) e o JOGAR (y 874). BASE em equilíbrio: o JOGAR
   (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
   lado no canto de baixo à direita, alinhados pela base com o pato (24 px
-  da borda), o contrapeso dele; a conferência mede (JOGAR a até 2 px do
-  centro, mesma altura e base, nada encosta no pato nem nos times).
+  da borda), o contrapeso dele; a conferência mede (JOGAR e logo a até 2
+  px do centro, os dois vãos iguais, mesma altura e base, nada encosta no
+  pato nem nos times).
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
   fundo parado, frente com paralaxe limitada; depois de entrar cada avatar
@@ -375,7 +381,7 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
 - FIM (tela_fim.c): o bar escurecido andando de lado, os avatares do
   vencedor inteiros (260 x 390) nas colunas dos lados, respirando como no
-  VERSUS; no topo, um bloco só: "FIM DE PARTIDA" (título, dourado) e o
+  VERSUS; no topo, um bloco só: "FIM DE PARTIDA" (título creme contornado, como o do menu) e o
   time vencedor, maior, na cor dele (sem a frase dos nomes); no meio o
   quadro com os nomes e pontos, as abas (o TAB troca) ESTATÍSTICAS (frente
   a frente, do histórico: mãos ganhas, trucos pedidos, quantas vezes
