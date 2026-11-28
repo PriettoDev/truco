@@ -43,6 +43,7 @@
 #include "ui.h"
 #include "crachas.h"
 #include "caderneta_gui.h"
+#include "times_gui.h"
 #include "tela_mural.h"
 
 /* Tamanho inicial pensado para caber em notebooks; o minimo e metade da
@@ -790,6 +791,10 @@ int main(int argc, char **argv) {
         char arquivo[512];
         snprintf(arquivo, sizeof arquivo, "%scaderneta.txt", GetApplicationDirectory());
         if (cadgui_abrir(arquivo)) TraceLog(LOG_INFO, "CADERNETA: %s", arquivo);
+        /* o time de cada freguês (so da interface: a caderneta nao o guarda),
+           no mesmo lugar; ausente ou estragado, o MURAL fica neutro */
+        snprintf(arquivo, sizeof arquivo, "%stimes_gui.txt", GetApplicationDirectory());
+        TraceLog(LOG_INFO, "TIMES: %s (%d nomes)", arquivo, times_gui_abrir(arquivo));
     }
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
 
@@ -927,6 +932,7 @@ int main(int argc, char **argv) {
 
     partida_encerrar(&partida);   /* libera o historico (main.c 535) */
     cadgui_fechar();              /* main.c 621 (progresso-salvo) */
+    times_gui_fechar();
     som_encerrar();
     borrao_encerrar();
     fundo_mesa_encerrar();

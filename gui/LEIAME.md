@@ -110,7 +110,17 @@ teste`, com um arquivo só dele em `output/`, apagado no fim):
 - arquivo estragado não abre, nada é gravado e ele fica intacto.
 
 A caderneta do jogo é `caderneta.txt`, **ao lado do executável**
-(`output/` no Mac, `jogo/` no pacote do Windows).
+(`output/` no Mac, `jogo/` no pacote do Windows), e o time de cada
+freguês (para a cor da linha no MURAL) fica em `times_gui.txt`, no mesmo
+lugar. Nenhum dos dois vai para o git nem para o pacote.
+
+O mesmo teste confere o `times_gui` (arquivo só dele, apagado no fim): os
+quatro de uma partida ficam no time do assento e em destaque; fechar e
+abrir de novo mantém as cores e zera o destaque; vale o último time;
+arquivo estragado só aproveita as linhas boas; sem arquivo, tudo neutro;
+fechado, nada é gravado. E o teste de partidas confere que o retrato é da
+cadeira: com os quatro nomes trocados de lugar, cada assento continua com
+o mesmo retrato.
 
 **Conferências ao abrir o jogo** (`conferencia.c` e `leitura.c`; o
 resultado sai no log com o prefixo `CONFERENCIA:`):

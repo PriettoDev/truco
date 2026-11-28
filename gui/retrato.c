@@ -1,7 +1,9 @@
+#include <math.h>
 #include "retrato.h"
 #include "recursos.h"
 #include "tema.h"
-#include "ui.h"   /* a conferencia dos quadros ve o retrato */
+#include "ui.h"     /* a conferencia dos quadros ve o retrato */
+#include "rlgl.h"   /* a textura num circulo de triangulos */
 
 /* As DUAS primeiras letras do nome (com nomes livres, a inicial sozinha se
    repete: tres "J" na mesa). Letras inteiras, mesmo acentuadas ("Zé" tem 3
@@ -34,6 +36,63 @@ static void desenhar_iniciais(const char *nome, Vector2 centro, float raio, floa
                tamanho, 0.0f, Fade(TEMA_COR_TEXTO, alfa));
 }
 
+/* A textura inteira (o quadrado do retrato) recortada no circulo inscrito,
+   sem shader: um leque de triangulos com as coordenadas de textura do
+   proprio circulo. Mesma ordem de vertices do DrawCircleSector da raylib
+   (centro, proximo, atual), que e a frente para a tela. */
+#define RETRATO_LADOS 64
+static void textura_no_circulo(Texture2D t, Vector2 c, float raio, Color tinta) {
+    rlSetTexture(t.id);
+    rlBegin(RL_TRIANGLES);
+    rlColor4ub(tinta.r, tinta.g, tinta.b, tinta.a);
+    for (int i = 0; i < RETRATO_LADOS; i++) {
+        float a0 = 2.0f * PI * i / RETRATO_LADOS, a1 = 2.0f * PI * (i + 1) / RETRATO_LADOS;
+        rlTexCoord2f(0.5f, 0.5f);
+        rlVertex2f(c.x, c.y);
+        rlTexCoord2f(0.5f + 0.5f * cosf(a1), 0.5f + 0.5f * sinf(a1));
+        rlVertex2f(c.x + raio * cosf(a1), c.y + raio * sinf(a1));
+        rlTexCoord2f(0.5f + 0.5f * cosf(a0), 0.5f + 0.5f * sinf(a0));
+        rlVertex2f(c.x + raio * cosf(a0), c.y + raio * sinf(a0));
+    }
+    rlEnd();
+    rlSetTexture(0);
+}
+
+/* O FUNDO do retrato: o gradiente radial (TEMA_RETRATO_FUNDO_*) num leque
+   de triangulos com cor por vertice, sem shader. O ponto mais claro fica um
+   pouco acima do centro (atras da cabeca); um anel no meio do caminho, ja
+   mais perto da cor da borda, deixa a queda suave em vez de linear. */
+static Color misturar_cor(Color a, Color b, float t, float alfa) {
+    return (Color){ (unsigned char)(a.r + (b.r - a.r) * t), (unsigned char)(a.g + (b.g - a.g) * t),
+                    (unsigned char)(a.b + (b.b - a.b) * t), (unsigned char)(255 * alfa) };
+}
+static void fundo_do_retrato(Vector2 c, float raio, float alfa) {
+    Color centro = misturar_cor(TEMA_RETRATO_FUNDO_CENTRO, TEMA_RETRATO_FUNDO_CENTRO, 0.0f, alfa);
+    Color meio = misturar_cor(TEMA_RETRATO_FUNDO_CENTRO, TEMA_RETRATO_FUNDO_BORDA, 0.45f, alfa);
+    Color borda = misturar_cor(TEMA_RETRATO_FUNDO_CENTRO, TEMA_RETRATO_FUNDO_BORDA, 1.0f, alfa);
+    Vector2 luz = { c.x, c.y + TEMA_RETRATO_LUZ_Y * raio };
+    rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < RETRATO_LADOS; i++) {
+        float a0 = 2.0f * PI * i / RETRATO_LADOS, a1 = 2.0f * PI * (i + 1) / RETRATO_LADOS;
+        Vector2 b0 = { c.x + raio * cosf(a0), c.y + raio * sinf(a0) }, b1 = { c.x + raio * cosf(a1), c.y + raio * sinf(a1) };
+        /* o anel do meio: a 55% do caminho do ponto de luz ate a borda */
+        Vector2 m0 = { luz.x + (b0.x - luz.x) * 0.55f, luz.y + (b0.y - luz.y) * 0.55f };
+        Vector2 m1 = { luz.x + (b1.x - luz.x) * 0.55f, luz.y + (b1.y - luz.y) * 0.55f };
+        /* miolo (luz, m1, m0) e coroa (m0, m1, b1) + (m0, b1, b0), na ordem
+           de frente do DrawCircleSector */
+        rlColor4ub(centro.r, centro.g, centro.b, centro.a); rlVertex2f(luz.x, luz.y);
+        rlColor4ub(meio.r, meio.g, meio.b, meio.a); rlVertex2f(m1.x, m1.y);
+        rlColor4ub(meio.r, meio.g, meio.b, meio.a); rlVertex2f(m0.x, m0.y);
+        rlColor4ub(meio.r, meio.g, meio.b, meio.a); rlVertex2f(m0.x, m0.y);
+        rlColor4ub(meio.r, meio.g, meio.b, meio.a); rlVertex2f(m1.x, m1.y);
+        rlColor4ub(borda.r, borda.g, borda.b, borda.a); rlVertex2f(b1.x, b1.y);
+        rlColor4ub(meio.r, meio.g, meio.b, meio.a); rlVertex2f(m0.x, m0.y);
+        rlColor4ub(borda.r, borda.g, borda.b, borda.a); rlVertex2f(b1.x, b1.y);
+        rlColor4ub(borda.r, borda.g, borda.b, borda.a); rlVertex2f(b0.x, b0.y);
+    }
+    rlEnd();
+}
+
 /* Multiplica o alfa que a cor ja tem (Fade troca o alfa, nao multiplica:
    o fundo do painel e meio transparente de proposito). */
 static Color com_alfa(Color c, float alfa) {
@@ -51,11 +110,13 @@ void retrato_desenhar_ex(int assento, const char *nome, Vector2 centro, float ra
                         "retrato");
     if (anel > 0.0f) DrawCircleV(centro, raio + anel, com_alfa(dupla, alfa));
     if (recurso_existe(id)) {
-        /* A arte vem recortada em circulo (fundo transparente): o fundo
-           escuro aparece so nas bordas transparentes. */
-        DrawCircleV(centro, raio, com_alfa(TEMA_COR_PAINEL, alfa));
-        recurso_desenhar(id, (Rectangle){ centro.x - raio, centro.y - raio, raio * 2.0f, raio * 2.0f }, 0,
-                         Fade(WHITE, alfa));
+        /* A arte e um BUSTO no quadrado (cortado na base e nas laterais):
+           SEMPRE recortada no circulo, nunca solta. O fundo escuro aparece
+           onde a arte e transparente (em volta da cabeca); o anel cobre a
+           costura da borda. */
+        fundo_do_retrato(centro, raio, alfa);
+        textura_no_circulo(recurso_textura(id), centro, raio, Fade(WHITE, alfa));
+        if (anel > 0.0f) DrawRing(centro, raio - 0.75f, raio + 0.5f, 0.0f, 360.0f, 64, com_alfa(dupla, alfa));
         return;
     }
     /* Substituto: disco na cor da dupla, um pouco mais escuro no centro

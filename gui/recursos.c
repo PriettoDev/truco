@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "recursos.h"
+#include "retrato_assento.h"   /* o retrato e da cadeira */
 #include "tema.h"
 
 #define LADO_MAXIMO_TEXTURA 4096   /* limite combinado; acima disso algumas
@@ -107,7 +108,18 @@ static void carregar_textura(RecursoId id) {
         TraceLog(LOG_WARNING, "RECURSO: assets/%s nao foi para a placa de video", nomes[id]);
         return;
     }
-    SetTextureFilter(texturas[id], TEXTURE_FILTER_BILINEAR);
+    if (id >= REC_RETRATO_1 && id <= REC_RETRATO_4) {
+        /* os retratos (512 px) aparecem bem pequenos (crachas, fichas de
+           ~40 px): com mipmaps e filtro trilinear (bilinear entre os niveis)
+           ficam nitidos em vez de granulados */
+        GenTextureMipmaps(&texturas[id]);
+        SetTextureFilter(texturas[id], TEXTURE_FILTER_TRILINEAR);
+        /* a base do circulo encosta na borda de baixo do arquivo: sem
+           repetir, a amostragem nao puxa a linha de cima (transparente) */
+        SetTextureWrap(texturas[id], TEXTURE_WRAP_CLAMP);
+    } else {
+        SetTextureFilter(texturas[id], TEXTURE_FILTER_BILINEAR);
+    }
     carregada[id] = 1;
 }
 
@@ -193,8 +205,8 @@ void recursos_descarregar(void) {
 }
 
 RecursoId recurso_retrato(int assento) {
-    if (assento < 0 || assento > 3) assento = 0;   /* nunca sai da tabela */
-    return (RecursoId)(REC_RETRATO_1 + assento);
+    /* so a cadeira escolhe o retrato (retrato_assento.h, conferido no teste) */
+    return (RecursoId)(REC_RETRATO_1 + retrato_do_assento(assento) - 1);
 }
 
 int recurso_existe(RecursoId id) {

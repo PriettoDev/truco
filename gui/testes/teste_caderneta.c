@@ -26,6 +26,7 @@
 #include <string.h>
 #include "partida_gui.h"
 #include "caderneta_gui.h"
+#include "times_gui.h"
 
 static int erros = 0, conferidos = 0;
 #define CONFERE(cond, ...) do { conferidos++; if (!(cond)) { erros++; if (erros <= 20) { printf("ERRO: "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
@@ -123,13 +124,18 @@ static void conferir_mural(int quantos) {
 int main(int argc, char **argv) {
     static PartidaGui partida;
     const char *arquivo = argc > 1 ? argv[1] : "teste_caderneta.txt";
-    char estragado[300], lido[256];
+    char estragado[300], lido[256], arqTimes[300];
+    const char *trocadosFechado[4] = { "A", "B", "C", "D" };
     FreguesAVL f;
     int maosPrimeira[NUM_JOGADORES];
     srand(4242);
     /* o arquivo de quem joga se chama caderneta.txt: o teste nunca usa esse */
     CONFERE(strstr(arquivo, "teste") != NULL, "o arquivo do teste precisa ser so do teste: %s", arquivo);
     remove(arquivo);
+    /* o arquivo dos times do teste, ao lado (como o times_gui.txt do jogo) */
+    snprintf(arqTimes, sizeof arqTimes, "%s.times", arquivo);
+    remove(arqTimes);
+    CONFERE(times_gui_abrir(arqTimes) == 0 && !times_gui_tem_destaque(), "times: arquivo novo, vazio e sem destaque");
 
     /* SEM CADERNETA: nada e consultado nem gravado */
     CONFERE(cadgui_estado() == CADGUI_FECHADA, "a caderneta comeca fechada");
@@ -163,6 +169,14 @@ int main(int argc, char **argv) {
     jogar_partida(&partida);
     conferir_contas("primeira partida");
     for (int s = 0; s < NUM_JOGADORES; s++) maosPrimeira[s] = (int)esperado[s].maos;
+    /* O TIME DE CADA UM (times_gui, o arquivo so da interface): gravado no
+       fim da partida, junto com a caderneta; os quatro em destaque */
+    for (int s = 0; s < NUM_JOGADORES; s++) {
+        CONFERE(times_gui_time(JOGADORES[s]) == s % 2, "%s no time %d", JOGADORES[s], s % 2);
+        CONFERE(times_gui_destacado(JOGADORES[s]), "%s em destaque depois da partida", JOGADORES[s]);
+    }
+    CONFERE(times_gui_time("Zeca") == -1 && !times_gui_destacado("Zeca"), "Zeca nao jogou: sem time e sem destaque");
+    CONFERE(existe(arqTimes), "o arquivo dos times foi gravado");
     CONFERE(esperado[0].maos + esperado[1].maos > 0, "a partida teve maos ganhas");
     CONFERE(esperado[0].trucos + esperado[1].trucos + esperado[2].trucos + esperado[3].trucos > 0, "a partida teve truco");
     CONFERE(esperado[0].correu + esperado[1].correu + esperado[2].correu + esperado[3].correu > 0, "alguem correu");
@@ -174,6 +188,12 @@ int main(int argc, char **argv) {
     CONFERE(cadgui_abrir(arquivo) == 1, "reabrir %s", arquivo);
     conferir_contas("depois de reler o arquivo");
     CONFERE(cadgui_consultar("Zeca", &f) == 1 && f.maos_ganhas == 0, "Zeca continua, zerado");
+    /* FECHAR E ABRIR O JOGO: as cores continuam, o destaque nao (sessao nova) */
+    times_gui_fechar();
+    CONFERE(times_gui_abrir(arqTimes) == NUM_JOGADORES, "o arquivo dos times relido (%s)", arqTimes);
+    for (int s = 0; s < NUM_JOGADORES; s++)
+        CONFERE(times_gui_time(JOGADORES[s]) == s % 2, "%s continua no time %d depois de reabrir", JOGADORES[s], s % 2);
+    CONFERE(!times_gui_tem_destaque() && !times_gui_destacado("Kiko"), "jogo aberto do zero: ninguem em destaque");
 
     /* SEGUNDA PARTIDA (revanche: o clique no fim comeca outra com os mesmos
        nomes): soma por cima, na mesma caderneta */
@@ -221,6 +241,38 @@ int main(int argc, char **argv) {
     partida_encerrar(&partida);
     remove(estragado);
     remove(arquivo);
+
+    /* VALE O ULTIMO TIME: os mesmos nomes em outras cadeiras */
+    {
+        const char *trocados[4] = { "Kiko", "Seu Bigode", "Dona Marlene", "Tonhão" };
+        CONFERE(times_gui_registrar_partida(trocados) == 1, "registrar a partida com os nomes trocados");
+        times_gui_fechar();
+        times_gui_abrir(arqTimes);
+        CONFERE(times_gui_time("Kiko") == 0 && times_gui_time("Seu Bigode") == 1 && times_gui_time("Dona Marlene") == 0 &&
+                    times_gui_time("Tonhão") == 1, "vale o ultimo time de cada nome");
+    }
+    /* ARQUIVO DOS TIMES ESTRAGADO: as linhas ruins sao puladas, nada quebra;
+       AUSENTE: tudo neutro */
+    {
+        FILE *a = fopen(arqTimes, "w");
+        if (a) {
+            fputs("lixo sem formato\n2|Time que nao existe\n0|\n|Kiko\n1|Ana\n\x01\x02\x03\n", a);
+            for (int i = 0; i < 300; i++) fputc('x', a);   /* uma linha comprida demais */
+            fputs("\n0|Zeca", a);   /* a ultima linha sem quebra */
+            fclose(a);
+        }
+        times_gui_fechar();
+        CONFERE(times_gui_abrir(arqTimes) == 2, "do arquivo estragado so as 2 linhas boas");
+        CONFERE(times_gui_time("Ana") == 1 && times_gui_time("Zeca") == 0 && times_gui_time("Kiko") == -1,
+                "as linhas boas valem, as ruins nao");
+        times_gui_fechar();
+        remove(arqTimes);
+        CONFERE(times_gui_abrir(arqTimes) == 0 && times_gui_time("Ana") == -1, "sem o arquivo: todos neutros");
+        times_gui_fechar();
+        CONFERE(times_gui_registrar_partida(trocadosFechado) == 0, "fechado, registrar nao grava");
+        CONFERE(!existe(arqTimes), "fechado, nenhum arquivo dos times");
+    }
+    remove(arqTimes);
 
     printf("Teste da caderneta (arquivo %s, apagado no fim)\n", arquivo);
     printf("  conferencias               : %d\n", conferidos);

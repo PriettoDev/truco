@@ -16,6 +16,7 @@
 #include "tela_var.h"
 #include "rodada.h"   /* EMPATE */
 #include "caderneta_gui.h"
+#include "times_gui.h"
 #include "tela_mural.h"
 #include "bar.h"
 
@@ -221,6 +222,24 @@ static void tela_mural(void) {
     desenhar_mural();
     cadgui_usar(antes);
 }
+/* O MURAL na cor dos times (times_gui): os sete "outros" ficam no topo da
+   lista (menos maos ganhas). Azul, vermelho e sem time misturados; com o
+   DESTAQUE de uma partida (dois de cada time vivos, os outros com time
+   apagados), as duas versoes de cada cor sao medidas. */
+static void times_do_exemplo(void) {
+    static const char *const TIMES_OUTROS[][2] = { { "Zé do Bandolim", "0" }, { "Aparecida Dias", "1" },
+                                                   { "Joãozinho Neto", "0" }, { "Raimundo Nonato", "1" },
+                                                   { "Valdemar Couto", "0" }, { "Iracema Sousa", "1" } };
+    times_gui_limpar();
+    for (int i = 0; i < 6; i++) times_gui_definir(TIMES_OUTROS[i][0], TIMES_OUTROS[i][1][0] - '0');
+    times_gui_definir(NOMES[0], 0);   /* o Severino Lopes e o NOMES[2] ficam sem time: neutros */
+}
+static void tela_mural_depois_da_partida(void) {
+    static const char *const JOGARAM[4] = { "Zé do Bandolim", "Aparecida Dias", "Joãozinho Neto", "Raimundo Nonato" };
+    times_gui_definir_destaque(JOGARAM);
+    tela_mural();
+    times_do_exemplo();   /* sem o destaque de novo */
+}
 static void tela_mural_vazio(void) {
     Caderneta vazia = { 0 };
     Caderneta *antes;
@@ -232,12 +251,15 @@ static void tela_mural_vazio(void) {
 }
 
 static void tela_fim_mural(void) {
+    static const char *const JOGARAM[4] = { "Zé do Bandolim", "Aparecida Dias", "Joãozinho Neto", "Raimundo Nonato" };
     Caderneta *antes = cadgui_usar(&exemplo);
+    times_gui_definir_destaque(JOGARAM);   /* a aba do fim vem sempre depois de uma partida */
     fim_mostrar_aba(1);
     fim_rolar_mural(1);   /* rolado uma linha: o rodape "2 a 7 de 9" aparece */
     fim_desenhar(&jogo);
     fim_rolar_mural(-1);
     fim_mostrar_aba(0);
+    times_do_exemplo();   /* tira o destaque */
     cadgui_usar(antes);
 }
 
@@ -427,7 +449,8 @@ int conferir_leitura(void) {
         { "cobertura da resposta", tela_cobertura_resposta },
         { "painel do ESC", tela_saida },
         { "menu", tela_menu },
-        { "mural no menu", tela_mural },
+        { "mural no menu (jogo aberto do zero: tons normais dos times)", tela_mural },
+        { "mural no menu, depois de uma partida (vivos e apagados)", tela_mural_depois_da_partida },
         { "mural vazio", tela_mural_vazio },
     };
     RenderTexture2D rt = LoadRenderTexture(TELA_LARGURA, TELA_ALTURA);
@@ -436,6 +459,7 @@ int conferir_leitura(void) {
     char times[2][NOME_TAMANHO], jogadores[4][NOME_TAMANHO];
 
     montar_exemplo();
+    times_do_exemplo();
     jogo_iniciar(&jogo, &partida);
     for (int t = 0; t < 2; t++) snprintf(jogo.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s", TIMES[t]);
     snprintf(jogo.campo[CAMPO_ASSENTO_0], NOME_TAMANHO, "%s", NOMES[0]);
@@ -479,6 +503,7 @@ int conferir_leitura(void) {
     for (int s = 0; s < 4; s++) snprintf(jogadores[s], NOME_TAMANHO, "%s", partida_nome_padrao(s));
     partida_definir_nomes((const char (*)[NOME_TAMANHO])times, (const char (*)[NOME_TAMANHO])jogadores);
     caderneta_destruir(&exemplo);
+    times_gui_limpar();   /* nenhum time nem destaque fica da conferencia */
     UnloadRenderTexture(rt);
 
     TraceLog(problemasQuadros ? LOG_WARNING : LOG_INFO,

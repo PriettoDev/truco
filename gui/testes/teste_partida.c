@@ -35,6 +35,7 @@
 #include "jogo.h"
 #include "estatisticas.h"
 #include "botoes_partida.h"
+#include "retrato_assento.h"   /* o retrato e da cadeira */
 #include <string.h>
 
 static int erros = 0;
@@ -1133,6 +1134,38 @@ static void testar_nomes(void) {
    zero, ate o fim. */
 /* MURAL no menu: aberto, o menu para (JOGAR e SAIR nao valem); o
    clique que abre nao fecha, e o que fecha fica preso (nao cai no menu). */
+/* O RETRATO E DA CADEIRA: com os quatro nomes trocados de lugar (e depois
+   com nomes de outras pessoas), cada campo do menu vai para o mesmo
+   assento e o assento mostra sempre o mesmo retrato. A conta e a do jogo
+   (recurso_retrato usa retrato_do_assento). */
+static void testar_retrato_do_assento(PartidaGui *p) {
+    static Jogo j;
+    /* Azul/J1, Vermelho/J1, Azul/J2, Vermelho/J2 = assentos 0, 1, 2, 3 = p1 a p4 */
+    const int campos[4] = { CAMPO_ASSENTO_0, CAMPO_ASSENTO_1, CAMPO_ASSENTO_2, CAMPO_ASSENTO_3 };
+    const char *rodadas[3][4] = {
+        { "Seu Bigode", "Dona Marlene", "Tonhão", "Kiko" },
+        { "Kiko", "Tonhão", "Dona Marlene", "Seu Bigode" },   /* os quatro trocados */
+        { "Zé", "Ana", "Bia", "Lu" },
+    };
+    int ok = 1;
+    for (int r = 0; r < 3; r++) {
+        jogo_iniciar(&j, p);
+        for (int k = 0; k < 4; k++) snprintf(j.campo[campos[k]], NOME_TAMANHO, "%s", rodadas[r][k]);
+        soltar(&j);
+        jogo_jogar(&j);
+        CONFERE(j.tela == JOGO_ABERTURA, "retrato: o JOGAR nao comecou a partida");
+        for (int k = 0; k < 4; k++) {
+            int s = jogo_assento_do_campo(campos[k]);
+            if (s != k || strcmp(partida_nome(s), rodadas[r][k]) != 0 || retrato_do_assento(s) != k + 1) ok = 0;
+            CONFERE(s == k, "retrato: o campo %d foi para o assento %d (esperado %d)", campos[k], s, k);
+            CONFERE(strcmp(partida_nome(s), rodadas[r][k]) == 0, "retrato: o assento %d ficou com \"%s\"", s, partida_nome(s));
+            CONFERE(retrato_do_assento(s) == k + 1, "retrato: o assento %d mostra p%d (esperado p%d)", s,
+                    retrato_do_assento(s), k + 1);
+        }
+    }
+    printf("Retrato da cadeira: 3 jogos de nomes (os quatro trocados e outros), p1 a p4 fixos  %s\n", ok ? "ok" : "FALHOU");
+}
+
 static int totMural;
 static void testar_mural(PartidaGui *p) {
     static Jogo j;
@@ -1347,6 +1380,7 @@ int main(void) {
     conferirInventario = 1;   /* as 40 cartas tambem nas partidas pelo jogo */
     testar_jogo(&p);
     testar_mural(&p);
+    testar_retrato_do_assento(&p);
     conferirInventario = 0;
     testar_retomar(&p);
     partida_encerrar(&p);

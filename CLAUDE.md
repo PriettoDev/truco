@@ -279,6 +279,22 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   assets/retratos/p(s+1).png e o avatar de corpo abertura/avatar_p(s+1).png
   (fixos por assento); sem eles, círculo na cor da dupla com as duas
   primeiras letras do nome (sem número) e uma silhueta com a camisa do time.
+- RETRATOS (28/11/2026): da CADEIRA, nunca do nome (Azul/J1 = assento 0 =
+  p1 Seu Bigode, Vermelho/J1 = 1 = p2 Dona Marlene, Azul/J2 = 2 = p3
+  Tonhão, Vermelho/J2 = 3 = p4 Kiko; a conta em gui/retrato_assento.h,
+  conferida no teste com os nomes trocados). 512 x 512, gerados por
+  gui/ferramentas/retratos.py dos originais (fora do repositório): limpeza
+  padrão mais a franja ciano do contorno; RÉGUA DA CABEÇA INTEIRA (crânio,
+  cabelo, lenço, boné, barba e orelhas; sem ombro, toalha, gola, brinco):
+  meio horizontal em x 256, a maior medida e o topo iguais aos do Seu
+  Bigode, e um FATOR por personagem para os rostos parecerem do mesmo
+  tamanho (0,94 / 1,12 / 0,91 / 1,08), folga mínima de 15 px do círculo;
+  se o original não chegar à base, desce até 12 px ou preenche com a cor
+  média da roupa (nunca repete linha). No jogo, SEMPRE recortados num
+  círculo (leque de triângulos, sem shader), sobre um gradiente radial
+  VINHO (#6B3238 no centro, um pouco acima do meio, #2A1216 na borda,
+  TEMA_RETRATO_FUNDO_*) igual em todas as telas, com o anel do time onde
+  há anel; textura com mipmaps, trilinear e sem repetir na borda.
 - Duplas na tela: dupla A = assentos 0 e 2 (interna 0), dupla B = 1 e 3
   (interna 1), com cores fixas em tema.h.
 - Nomes padrão (gui/partida_gui.c): assento 0 Seu Bigode, 1 Dona
@@ -432,8 +448,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - MURAL (tela_mural.c + tabela_fregueses.c): botão azul MURAL, sem tecla de
   atalho, ao lado do SAIR; a janela no quadro de bar entra curta
   (ANIMA_MURAL_ENTRADA) sobre o menu BORRADO (borrao.c) e escurecido;
-  título "MURAL DO BAR", sem subtítulo; a tabela (ícone de
-  iniciais neutro, ou na cor do time para os nomes dos 4 campos; nome,
+  título "MURAL DO BAR", sem subtítulo; a tabela (o círculo com as duas
+  iniciais em TODAS as linhas, sem retrato; cada linha na cor do ÚLTIMO time
+  em que aquele freguês jogou, gravado em times_gui.txt; sem registro, a
+  linha neutra; com o jogo recém-aberto, o tom normal do time; depois de
+  uma partida, os quatro dela VIVOS (cor saturada, contorno claro, creme
+  cheio) e os outros com time APAGADOS (escuros, TEMA_COR_TEXTO_2), e a
+  lista rola até eles se estiverem fora; TEMA_MURAL_* em tema.h, a leitura
+  mede os três tons nos dois times; nome,
   PARTIDAS, MÃOS GANHAS, TRUCOS PEDIDOS, CORREU; cabeçalho fixo, zebra,
   rolagem de linha inteira com roda, setas e PgUp/PgDn), crescente de
   mãos ganhas; vazia: "Nenhum freguês ainda. Jogue a primeira partida.".
@@ -526,7 +548,15 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   caderneta.txt AO LADO do executável (aberto depois das conferências,
   que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: só o
   aviso "nome não entra na caderneta" (nome com |), na linha do rótulo;
-  quem é freguês aparece no MURAL. TEMPORARIOS em
+  quem é freguês aparece no MURAL. O TIME de cada freguês (a caderneta
+  não guarda e src/ não muda): gui/times_gui.c (sem raylib) grava
+  times_gui.txt AO LADO do executável, junto com a caderneta, no fim de
+  cada partida ("0|Nome" ou "1|Nome", vale o último time; arquivo
+  temporário e troca); ausente ou estragado, o MURAL fica neutro; fechado
+  (conferências e testes), não grava. Também guarda, só na memória da
+  sessão, os quatro da última partida (o destaque do MURAL). Nenhum desses
+  arquivos vai para o git (.gitignore) nem para o pacote (o Makefile
+  confere). TEMPORARIOS em
   caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 470-508) e
   a do nome_valido (caderneta.c 32-40), até as funções públicas. Teste próprio:
   gui/testes/teste_caderneta.c (arquivo só dele em output/).

@@ -8,13 +8,26 @@
      cor da franja de fora);
   5. opcional: abaixo de base_y1 o alfa ORIGINAL (esfumado intencional),
      misturando entre base_y0 e base_y1;
-  6. reduz com LANCZOS (o Pillow reduz RGBA premultiplicado).
+  6. opcional ('ciano' px, os retratos): a FRANJA COLORIDA que o gerador
+     deixa DENTRO da parte opaca (uma faixa azul-esverdeada de 10 a 15 px
+     no contorno, sobra do fundo) sai: perto da borda, pixel com verde e
+     azul bem acima do vermelho e parecidos entre si vira transparente.
+     Roupa azul de verdade tem pouco verde e fica;
+  7. reduz com LANCZOS (o Pillow reduz RGBA premultiplicado).
 Uso: python3 limpar_arte.py <original> <saida> <L> <A> [base_y0 base_y1]"""
 import sys
 from collections import deque
 from PIL import Image, ImageFilter, ImageChops
 
-def limpar(src, L, A, erosao=2, suave=1.0, base=None, minimo=0.002):
+def mascara_ciano(im, limiar=35):
+    """255 onde o pixel e azul-esverdeado (a franja), 0 no resto."""
+    r, g, b, _ = im.split()
+    gr = ImageChops.subtract(g, r).point(lambda v: 255 if v > limiar else 0)
+    br = ImageChops.subtract(b, r).point(lambda v: 255 if v > limiar else 0)
+    parecidos = ImageChops.difference(g, b).point(lambda v: 255 if v < 70 else 0)
+    return ImageChops.multiply(ImageChops.multiply(gr, br), parecidos)
+
+def limpar(src, L, A, erosao=2, suave=1.0, base=None, minimo=0.002, ciano=0):
     im = Image.open(src).convert('RGBA'); W, H = im.size
     a = im.getchannel('A')
     # nevoa abaixo de 16 em rampa (so importa para o esfumado da base)
@@ -46,6 +59,17 @@ def limpar(src, L, A, erosao=2, suave=1.0, base=None, minimo=0.002):
     portaBase = portaBase.resize((W, H), Image.NEAREST)
     porta = porta.resize((W, H), Image.NEAREST).filter(ImageFilter.MaxFilter(2 * F + 3))
     duro = ImageChops.multiply(duro, porta)
+    if ciano:
+        # a faixa da borda (ate 'ciano' px para dentro) e, nela, o ciano
+        dentro = duro
+        for _ in range(max(1, ciano // 2)):
+            dentro = dentro.filter(ImageFilter.MinFilter(5))
+        banda = ImageChops.subtract(duro, dentro)
+        corte = ImageChops.multiply(banda, mascara_ciano(im))
+        # sai o ciano e mais 1 px em volta (a transicao ainda puxa a cor)
+        corte = corte.filter(ImageFilter.MaxFilter(3))
+        duro = ImageChops.subtract(duro, corte)
+        print('  franja ciano: %d px tirados' % sum(1 for v in corte.getdata() if v))
     macio = duro.filter(ImageFilter.GaussianBlur(suave))
     if base:
         y0, y1 = base
@@ -62,7 +86,8 @@ def limpar(src, L, A, erosao=2, suave=1.0, base=None, minimo=0.002):
 
 if __name__ == '__main__':
     src, saida, L, A = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
-    base = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else None
-    final, _ = limpar(src, L, A, base=base)
+    base = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 and sys.argv[5] != '-' else None
+    ciano = int(sys.argv[7]) if len(sys.argv) > 7 else 0   # ex.: '- - 20' so a franja ciano
+    final, _ = limpar(src, L, A, base=base, ciano=ciano)
     final.save(saida, optimize=True)
     print('salvo', saida, final.size, final.getchannel('A').getbbox())

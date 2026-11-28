@@ -81,7 +81,7 @@ GABARITO = $(OUT_DIR)/gabarito$(EXE)
 
 # O teste usa so a partida_gui (que nao tem raylib) e os modulos de regra:
 # roda em qualquer maquina, sem janela e sem a raylib instalada.
-TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c caderneta_gui.c
+TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c estatisticas.c botoes_partida.c caderneta_gui.c times_gui.c
 # O teste da caderneta usa um arquivo SO DELE, em output/ (apagado no fim),
 # nunca a caderneta.txt de quem joga.
 TESTE_CADERNETA     = $(OUT_DIR)/teste_caderneta$(EXE)
@@ -191,6 +191,9 @@ pacote: windows
 	cp $(WIN_GRAFICO) $(WIN_TERMINAL) $(PACOTE)/jogo/
 	rsync -a --exclude gabarito --exclude LEIAME.md --exclude .DS_Store ../assets/ $(PACOTE)/assets/
 	cp pacote/LEIAME.txt $(PACOTE)/LEIAME.txt
+	@# o pacote nunca leva dados de quem jogou: a caderneta e os times nascem
+	@# vazios ao lado do executavel (jogo/) no primeiro jogo
+	@test -z "$$(find $(PACOTE) \( -name caderneta.txt -o -name times_gui.txt -o -name '*.tmp' \))" || (echo 'PACOTE: arquivo de dados dentro do pacote'; exit 1)
 	printf '@echo off\r\ncd /d "%%~dp0jogo"\r\nstart "" truco_gui.exe\r\n' > $(PACOTE)/Jogar.bat
 	cd $(OUT_DIR) && zip -qr TrucoNoBarDoPato.zip TrucoNoBarDoPato
 	@du -sh $(PACOTE) $(PACOTE).zip

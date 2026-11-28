@@ -19,9 +19,10 @@ TECLAS
 - M liga e desliga o som. F11 entra e sai da tela cheia.
 
 CADERNETA DO BAR
-- Os fregueses e as contas deles ficam em jogo\caderneta.txt (criado na
-  primeira partida). Para levar a caderneta para outro computador, copie
-  esse arquivo; para zerar, apague.
+- Os fregueses e as contas deles ficam em jogo\caderneta.txt, e o time
+  de cada um (a cor da linha no MURAL) em jogo\times_gui.txt (os dois
+  criados na primeira partida). Para levar para outro computador, copie
+  os dois; para zerar, apague.
 
 SE NÃO ABRIR
 - O Windows pode avisar "O Windows protegeu o computador" porque o

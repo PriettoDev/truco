@@ -240,13 +240,11 @@ void fim_rolar_mural(int passo) {
     tabela_fregueses_rolar(&tabela, area_tabela(), passo);
 }
 
-/* MURAL: a caderneta inteira, crescente de maos ganhas; os quatro da
-   partida com o icone e a faixa do time. */
+/* MURAL: a caderneta inteira, crescente de maos ganhas, cada linha na cor
+   do time; os quatro desta partida em destaque (times_gui). */
 static void aba_mural(const PartidaGui *p, float a, float tempo) {
-    DestaqueFregueses d;
-    for (int s = 0; s < 4; s++) d.nomes[s] = partida_nome(s);
     cabecalho(p, a);
-    tabela_fregueses_desenhar(&tabela, area_tabela(), &d, a, tempo - ANIMA_FIM_LINHA0);
+    tabela_fregueses_desenhar(&tabela, area_tabela(), a, tempo - ANIMA_FIM_LINHA0);
 }
 
 void fim_desenhar(const Jogo *j) {

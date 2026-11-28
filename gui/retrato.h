@@ -2,13 +2,17 @@
 #define RETRATO_H
 
 /*
- * retrato.h - o rosto pequeno de cada jogador (placar, crachas, tela de
- * preparo, trofeus). O retrato e ligado ao ASSENTO (assets/retratos/
- * pN.png, N = assento + 1, 256x256 com fundo transparente); o nome
- * vem de quem joga e pode ter sido digitado.
+ * retrato.h - o rosto pequeno de cada jogador (menu, crachas, ordem da
+ * rodada, VEZ DE, fichas do pedido e do VAR, VAR, abertura, MURAL). O
+ * retrato e da CADEIRA, nao do nome (assets/retratos/pN.png, N = assento +
+ * 1, 512x512 com fundo transparente, os rostos alinhados pelos olhos e
+ * pelo queixo: gui/ferramentas/retratos.py); o nome vem de quem joga e
+ * pode ter sido digitado, e trocar o nome nao troca o rosto.
  *
- * Sem a imagem: circulo na cor da dupla com as duas primeiras letras do
- * nome.
+ * A arte e um busto cortado na base e nas laterais: SEMPRE desenhada
+ * recortada num circulo (com o anel na cor do time em volta quando ha
+ * anel), nunca solta. Sem a imagem: circulo na cor da dupla com as duas
+ * primeiras letras do nome.
  */
 #include "raylib.h"
 

@@ -34,7 +34,7 @@ int mural_atualizar(Jogo *j, Vector2 mouse, float dt) {
     int clique = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     int pode = jogo_aceita_entrada(j) && j->tempoMural >= ANIMA_MURAL_ENTRADA * 0.5f;
     int fechar = ui_botao_atualizar(&botaoFechar, mural_area_fechar(), pode, mouse, clique, dt);
-    if (!abertaAntes) {   /* cada abertura comeca no topo, rolada ate quem esta no menu */
+    if (!abertaAntes) {   /* cada abertura comeca no topo, ou rolada ate os quatro da ultima partida */
         tabela_fregueses_abrir(&tabela);
         abertaAntes = 1;
     }
@@ -54,17 +54,9 @@ void mural_desenhar(const Jogo *j) {
     Rectangle q = MURAL_JANELA;
     float e = mural_entrada(j), cx = q.x + q.width * 0.5f, cy = q.y + q.height * 0.5f;
     float escala = 0.94f + 0.06f * e;
-    char nomes[4][NOME_TAMANHO];
-    DestaqueFregueses d;
-    /* os 4 nomes do menu, arrumados como no JOGAR: quem vai sentar na mesa
-       aparece na cor do time */
-    for (int c = 0; c < JOGO_CAMPOS; c++) {
-        int s = jogo_assento_do_campo(c);
-        if (s < 0) continue;
-        snprintf(nomes[s], NOME_TAMANHO, "%s", j->campo[c]);
-        nome_arrumar(nomes[s], jogo_padrao_do_campo(c));
-        d.nomes[s] = nomes[s];
-    }
+    /* as cores e o destaque vem do times_gui (o ultimo time de cada um e os
+       quatro da ultima partida desta sessao), nao dos campos do menu: quem
+       ainda nao jogou nao tem por que aparecer em destaque */
     if (e <= 0.0f) return;
     rlDrawRenderBatchActive();
     rlPushMatrix();
@@ -76,7 +68,7 @@ void mural_desenhar(const Jogo *j) {
     ui_cenario_escurecer(q, e);
     ui_painel_cenario(q, e);
     ui_titulo("MURAL DO BAR", cx, q.y + 52.0f, 84.0f, Fade(TEMA_COR_MOLDURA, e));
-    tabela_fregueses_desenhar(&tabela, mural_area_tabela(), &d, e, j->tempoMural);
+    tabela_fregueses_desenhar(&tabela, mural_area_tabela(), e, j->tempoMural);
     ui_botao_com_dica(&botaoFechar, mural_area_fechar(), "FECHAR", "ESC", UI_COR_BOTAO_SAIR, 46.0f,
                       jogo_aceita_entrada(j));
     rlDrawRenderBatchActive();

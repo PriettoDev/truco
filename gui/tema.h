@@ -100,7 +100,33 @@
 /* Caminhos relativos a assets/. Mesma ordem do enum RecursoId (recursos.h). */
 #define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048 (ate 4096), vista de cima */
 #define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
-#define TEMA_IMG_RETRATO_1    "retratos/p1.png"           /*  256 x 256, fixo por assento (p1 = assento 0) */
+/* O MURAL na cor do time (times_gui.c guarda o ultimo time de cada nome),
+   derivada do azul #2B6A9E e do vermelho #A82C28 dos times. NORMAL quando
+   nenhuma partida foi jogada desde que o jogo abriu; depois de uma, os
+   quatro dela ficam VIVOS (mais saturado, com um contorno claro do mesmo
+   tom e o texto em creme cheio) e os outros com time ficam APAGADOS (mais
+   escuros e menos saturados, texto em TEMA_COR_TEXTO_2). Os vivos ficam no
+   limite do contraste com o creme (4,5:1, a regra de leitura): o tom ganha
+   saturacao mais do que brilho; o que salta aos olhos e o apagado escuro e
+   o contorno. Sem time registrado: a linha neutra de antes. */
+#define TEMA_MURAL_AZUL             ((Color){ 0x2B, 0x6A, 0x9E, 255 })
+#define TEMA_MURAL_VERMELHO         ((Color){ 0xA8, 0x2C, 0x28, 255 })
+#define TEMA_MURAL_AZUL_VIVO        ((Color){ 0x1D, 0x68, 0xBA, 255 })
+#define TEMA_MURAL_VERMELHO_VIVO    ((Color){ 0xC8, 0x28, 0x1F, 255 })
+#define TEMA_MURAL_AZUL_CONTORNO    ((Color){ 0x7D, 0xB8, 0xEE, 255 })
+#define TEMA_MURAL_VERMELHO_CONTORNO ((Color){ 0xF0, 0x84, 0x7A, 255 })
+#define TEMA_MURAL_AZUL_APAGADO     ((Color){ 0x23, 0x36, 0x46, 255 })
+#define TEMA_MURAL_VERMELHO_APAGADO ((Color){ 0x48, 0x26, 0x24, 255 })
+/* O FUNDO DO RETRATO (atras do busto, dentro do circulo): o MESMO
+   gradiente radial discreto em todas as telas, mais claro atras da cabeca
+   (o centro um pouco acima do meio) e escuro na borda, para o cabelo da
+   Marlene, os cachos do Kiko e a barba do Tonhao nao sumirem num fundo
+   quase preto. VINHO (escolha de 28/11/2026, entre vinho, petroleo e
+   cafe), pouco saturado. */
+#define TEMA_RETRATO_FUNDO_CENTRO ((Color){ 0x6B, 0x32, 0x38, 255 })   /* #6B3238 */
+#define TEMA_RETRATO_FUNDO_BORDA  ((Color){ 0x2A, 0x12, 0x16, 255 })   /* #2A1216 */
+#define TEMA_RETRATO_LUZ_Y   -0.18f   /* o ponto mais claro, em raios, acima do centro */
+#define TEMA_IMG_RETRATO_1    "retratos/p1.png"           /*  512 x 512, fixo por assento (p1 = assento 0) */
 #define TEMA_IMG_RETRATO_2    "retratos/p2.png"
 #define TEMA_IMG_RETRATO_3    "retratos/p3.png"
 #define TEMA_IMG_RETRATO_4    "retratos/p4.png"

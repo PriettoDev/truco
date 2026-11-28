@@ -72,6 +72,7 @@
 
 #include "partida_gui.h"
 #include "caderneta_gui.h"   /* a caderneta do bar (src/caderneta.h) */
+#include "times_gui.h"       /* o time de cada freguês, para o MURAL */
 #include "inventario.h"   /* o ritmo do recolhimento depende de quantas cartas voltam */
 
 /* Assento 0 a 3. Os pares (0 e 2) sao a dupla interna 0. */
@@ -423,8 +424,14 @@ static void encerrar_mao(PartidaGui *p) {
     /* main.c 596-610: a partida acabou (alguem chegou a 12): uma partida
        jogada para cada um. Aqui, e nao no clique do fim da mao, para valer
        mesmo se a janela fechar na tela do fim. */
-    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER)
+    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
+        const char *nomes[4];
         cadgui_registrar_partida(&p->mesa);
+        /* junto com a caderneta: o time de cada um (assento % 2) para o
+           MURAL, e os quatro viram o destaque desta sessao */
+        for (int s = 0; s < 4; s++) nomes[s] = p->mesa.jogadores[s].nome;
+        times_gui_registrar_partida(nomes);
+    }
     p->mesa.numeroDaRodada++;
     mudar_estado(p, PARTIDA_FIM_MAO);
     /* >>> SALVAMENTO A PROVA DE FALHA (da partida): e AQUI que o modulo do

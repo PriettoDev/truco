@@ -97,7 +97,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `fundo/tampo_mesa.png` | 2048 x 2048 | transparente fora do disco | o tampo da mesa, visto de cima, girando com a câmera (`tampo_molde.png`) |
 | `fundo/ambiente.png` | 1920 x 1080 | opaco | em volta da mesa, parado (`ambiente_molde.png`) |
 | `objetos/copo.png`, `petisqueira.png`, `garrafa.png`, `prato_limao.png` | 622, 1463, 278 e 1782 x 1024 | transparente | os objetos da mesa (opcionais: a versão final é o sólido em código) |
-| `retratos/p1.png` … `p4.png` | 256 x 256 | transparente | rosto de cada assento: menu, ordem da rodada, crachás, troca, abertura, VAR (fichas da negociação) |
+| `retratos/p1.png` … `p4.png` | 512 x 512 | transparente | busto de cada cadeira, recortado em círculo sobre o fundo vinho (régua da cabeça com fator por personagem: gui/ferramentas/retratos.py): menu, ordem da rodada, crachás, troca, abertura, VAR (fichas da negociação) |
 | `abertura/avatar_p1.png` … `avatar_p4.png` | 512 x 768 | transparente | corpo de cada assento: só na abertura (300 x 450) |
 | `abertura/fundo.png` | 2112 x 1188 | opaco | fundo da tela de VERSUS, com paralaxe |
 | `abertura/frente.png` | 2112 x 1188 | transparente | frente da tela de VERSUS, com paralaxe |

@@ -13,6 +13,7 @@
 #include "../main_gui.c"
 #undef main
 #include "estatisticas.h"
+#include "retrato.h"   /* os quatro retratos no tamanho do VEZ DE */
 
 #ifndef CAPTURA_PREFIXO
 #define CAPTURA_PREFIXO "cap"
@@ -214,6 +215,19 @@ int main(void) {
                 caderneta_aplicar(c, &d, 1);   /* as contas das outras noites */
             }
             cadgui_usar(c);   /* a versao muda: a tabela refaz a copia */
+        }
+        {   /* os TIMES de outras noites (times_gui, arquivo so da captura):
+               azuis, vermelhos e dois sem time (Iracema e Valdemar, neutros).
+               Aberto do zero, ninguem em destaque; as partidas daqui gravam
+               nele como no jogo e os quatro delas ficam em destaque */
+            FILE *t;
+            remove("captura_times.txt");
+            t = fopen("captura_times.txt", "w");
+            if (t) {
+                fputs("0|Seu Bigode\n0|Tonhão\n1|Zé do Bandolim\n0|Aparecida Dias\n1|Joãozinho Neto\n0|Raimundo Nonato\n", t);
+                fclose(t);
+            }
+            times_gui_abrir("captura_times.txt");
         }
     }
 
@@ -581,6 +595,41 @@ int main(void) {
                 jogo_fechar_var(&jogo);
             }
         }
+        {   /* de volta ao menu DEPOIS das partidas: o MURAL com os quatro
+               delas em destaque (vivos), os outros com time apagados e os
+               sem time neutros; abre rolado ate eles se estiverem fora */
+            jogo.tela = JOGO_MENU;
+            jogo.entradaPresa = 0;
+            jogo_abrir_mural(&jogo);
+            jogo.entradaPresa = 0;
+            mural_atualizar(&jogo, (Vector2){ -100.0f, -100.0f }, 0.0f);   /* a rolagem ate os destacados */
+            jogo.tempoMural = 2.0f;
+            for (int q = 0; q < 2; q++) {
+                borrao_comecar();
+                menu_desenhar(&jogo);
+                borrao_terminar();
+                tela_comecar_desenho();
+                borrao_desenhar(1.0f);
+                DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f));
+                mural_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_47_mural_depois_da_partida.png");
+            jogo.vendoMural = 0;
+        }
+        {   /* os QUATRO RETRATOS desenhados pelo jogo no tamanho do VEZ DE
+               (raio 170, anel de 7%), lado a lado na lousa: a base de cada
+               busto no circulo, para conferir de perto */
+            for (int q = 0; q < 2; q++) {
+                tela_comecar_desenho();
+                ClearBackground((Color){ 34, 42, 38, 255 });
+                for (int s = 0; s < 4; s++)
+                    retrato_desenhar_ex(s, partida_nome_padrao(s), (Vector2){ 240.0f + s * 480.0f, 540.0f }, 170.0f, 12.0f,
+                                        1.0f);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_48_retratos_vez_de.png");
+        }
         {   /* a frase de vitoria: uma partida que o azul vence, uma que o
                vermelho vence (os nomes de 14 letras de sempre) e o pior caso
                do nome, 14 letras W (a mais larga da fonte de titulo) nos dois
@@ -616,6 +665,7 @@ int main(void) {
         }
     }
     cadgui_fechar();
+    times_gui_fechar();
     fundo_mesa_encerrar();
     borrao_encerrar();
     cartas_mesa_encerrar();

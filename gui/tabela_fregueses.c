@@ -2,6 +2,7 @@
 #include <string.h>
 #include "tabela_fregueses.h"
 #include "caderneta_gui.h"
+#include "times_gui.h"
 #include "retrato.h"
 #include "ui.h"
 #include "tema.h"
@@ -63,13 +64,35 @@ void tabela_fregueses_atualizar(TabelaFregueses *t, Rectangle area, Vector2 mous
     if (passo != 0) tabela_fregueses_rolar(t, area, passo);
 }
 
-/* O assento de quem esta na mesa com esse nome (a chave da caderneta e o
-   nome exato), ou -1. */
-static int assento_destacado(const DestaqueFregueses *d, const char *nome) {
-    if (d == NULL) return -1;
-    for (int s = 0; s < 4; s++)
-        if (d->nomes[s] && strcmp(d->nomes[s], nome) == 0) return s;
-    return -1;
+/* O tom de uma linha: a cor do ULTIMO time do freguês (times_gui), viva
+   se ele jogou a ultima partida desta sessao, apagada se outra pessoa
+   jogou, normal se ainda nao houve partida; sem time, neutra. */
+typedef enum { LINHA_NEUTRA, LINHA_NORMAL, LINHA_VIVA, LINHA_APAGADA } TomLinha;
+typedef struct {
+    TomLinha tom;
+    Color faixa, contorno, icone, texto;
+} EstiloLinha;
+
+static EstiloLinha estilo_da_linha(const char *nome) {
+    EstiloLinha e = { LINHA_NEUTRA, BLANK, BLANK, (Color){ 120, 108, 96, 255 }, TEMA_COR_TEXTO };
+    int time = times_gui_time(nome);
+    if (time != 0 && time != 1) return e;
+    if (!times_gui_tem_destaque()) {
+        e.tom = LINHA_NORMAL;
+        e.faixa = time == 0 ? TEMA_MURAL_AZUL : TEMA_MURAL_VERMELHO;
+        e.icone = ColorBrightness(e.faixa, 0.45f);
+    } else if (times_gui_destacado(nome)) {
+        e.tom = LINHA_VIVA;
+        e.faixa = time == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO;
+        e.contorno = time == 0 ? TEMA_MURAL_AZUL_CONTORNO : TEMA_MURAL_VERMELHO_CONTORNO;
+        e.icone = e.contorno;
+    } else {
+        e.tom = LINHA_APAGADA;
+        e.faixa = time == 0 ? TEMA_MURAL_AZUL_APAGADO : TEMA_MURAL_VERMELHO_APAGADO;
+        e.icone = ColorBrightness(e.faixa, 0.55f);
+        e.texto = TEMA_COR_TEXTO_2;   /* um pouco mais fraco, ainda dentro do contraste */
+    }
+    return e;
 }
 
 /* As colunas de numeros, da direita para a esquerda: cada uma com a
@@ -90,8 +113,7 @@ static void mensagem(Rectangle area, const char *texto, float alfa) {
              Fade(TEMA_COR_TEXTO_2, alfa));
 }
 
-void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, const DestaqueFregueses *destaque, float alfa,
-                               float tempo) {
+void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, float alfa, float tempo) {
     float col[4], y, x0 = area.x, largura = area.width - TAB_BARRA - 14.0f;
     int n, linhas = tabela_fregueses_linhas(area);
     if (cadgui_estado() != CADGUI_ABERTA) {
@@ -105,15 +127,18 @@ void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, const Destaqu
         return;
     }
     if (t->focar) {
-        /* a primeira e a ultima linha dos destacados; se cabem juntas,
-           ficam centradas na janela; se nao, a primeira no topo */
+        /* depois de uma partida: se o primeiro dos quatro esta fora da
+           janela (com a lista no topo), rola ate eles (os quatro centrados
+           se cabem juntos; senao, o primeiro no topo). Sem partida nesta
+           sessao, fica no topo. */
         int primeira = -1, ultima = -1;
         for (int i = 0; i < n; i++)
-            if (assento_destacado(destaque, lista[i].nome) >= 0) {
+            if (times_gui_destacado(lista[i].nome)) {
                 if (primeira < 0) primeira = i;
                 ultima = i;
             }
-        if (primeira >= 0) {
+        t->rolagem = 0;
+        if (primeira >= linhas) {
             int vao = linhas - (ultima - primeira + 1);
             t->rolagem = vao >= 0 ? primeira - vao / 2 : primeira;
         }
@@ -130,20 +155,22 @@ void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, const Destaqu
     y = area.y + TAB_CAB_ALT + 4.0f;
     for (int k = 0; k < linhas && t->rolagem + k < n; k++) {
         const FreguesAVL *f = &lista[t->rolagem + k];
-        int s = assento_destacado(destaque, f->nome);
+        EstiloLinha e = estilo_da_linha(f->nome);
         float u = alfa * anima_suave((tempo - 0.10f - k * 0.06f) / 0.25f);   /* as linhas entram uma a uma */
         Rectangle faixa = { x0, y + 3.0f, largura, TAB_LINHA_ALT - 6.0f };
         float meio = y + TAB_LINHA_ALT * 0.5f;
         unsigned long long v[4] = { f->partidas_jogadas, f->maos_ganhas, f->trucos_pedidos, f->vezes_correu };
-        /* zebra discreta; quem esta na mesa, a faixa do time */
-        if (s >= 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(ColorBrightness(tema_cor_da_dupla(s), -0.45f), 0.85f * u));
+        /* a faixa na cor do time (opaca: a leitura mede o texto contra ela),
+           o contorno claro so nos vivos; sem time, a zebra discreta */
+        if (e.tom != LINHA_NEUTRA) DrawRectangleRounded(faixa, 0.3f, 8, Fade(e.faixa, u));
         else if ((t->rolagem + k) % 2 == 0) DrawRectangleRounded(faixa, 0.3f, 8, Fade(BLACK, 0.22f * u));
-        /* o icone: neutro, ou na cor do time de quem esta na mesa */
-        retrato_iniciais(f->nome, (Vector2){ x0 + 38.0f, meio }, TAB_ICONE_RAIO,
-                         s >= 0 ? tema_cor_da_dupla(s) : (Color){ 120, 108, 96, 255 }, u);
-        ui_escrever(FONTE_TEXTO, f->nome, (Vector2){ x0 + 76.0f, meio - 17.0f }, 34.0f, 1.0f, Fade(TEMA_COR_TEXTO, u));
+        if (e.tom == LINHA_VIVA) DrawRectangleRoundedLinesEx(faixa, 0.3f, 8, 2.0f, Fade(e.contorno, u));
+        /* o icone: sempre as duas iniciais, no tom da linha (o retrato e da
+           cadeira, e o mural lista nomes, nao cadeiras) */
+        retrato_iniciais(f->nome, (Vector2){ x0 + 38.0f, meio }, TAB_ICONE_RAIO, e.icone, u);
+        ui_escrever(FONTE_TEXTO, f->nome, (Vector2){ x0 + 76.0f, meio - 17.0f }, 34.0f, 1.0f, Fade(e.texto, u));
         for (int c = 0; c < 4; c++)
-            ui_titulo(TextFormat("%llu", v[c]), col[c], meio - 22.0f, 44.0f, Fade(TEMA_COR_TEXTO, u));
+            ui_titulo(TextFormat("%llu", v[c]), col[c], meio - 22.0f, 44.0f, Fade(e.texto, u));
         y += TAB_LINHA_ALT;
     }
 
