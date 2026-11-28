@@ -316,9 +316,9 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   do tampo, nunca sobre crachás e HUD. UMA IMAGEM POR ASSENTO (opcional):
   fundo/ambiente_1.png a _3.png; sem a sua, o assento usa ambiente.png.
   Instaladas (28/11/2026): ambiente_1 (balcão e freezer, sem
-  deslocamento) e ambiente_3 (o canto do menu, SUBINDO 110 px: o canto
-  do piso de y 385 para 275); o assento 2 usa ambiente.png até a parede
-  dele ser aprovada. Cada parede tem o seu deslocamento na tabela PAREDES
+  deslocamento), ambiente_2 (a sinuca com as camisas, SUBINDO 50 px: o
+  piso de y 337 para 287) e ambiente_3 (o canto do menu, SUBINDO 110 px:
+  o canto do piso de y 385 para 275). Cada parede tem o seu deslocamento na tabela PAREDES
   do ambiente.py (a referência é a linha do piso da parede 0, y ~242;
   negativo sobe, e a faixa de baixo é o chão escuro espelhado). A
   troca acontece no giro da troca de jogador (cena borrada, VEZ DE na

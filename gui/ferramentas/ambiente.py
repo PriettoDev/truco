@@ -37,6 +37,9 @@ L_SAIDA, A_SAIDA = 1920, 1080
 PAREDES = {
     'ambiente.png':   ('magnific_music-wall-background-no-table_cp7qhQF0eP.png', 75, (470, 1240)),
     'ambiente_1.png': ('magnific_warm-boteco-storage-wall_1loz8mSr4r.png', 0, (400, 1300)),
+    # piso a ~31% do topo (y 337): subindo 50 ele fica em y 287 e as camisas, a porta e a palmeira
+    # ainda aparecem (escolha de 28/11/2026, entre sem, sobe 50 e sobe 95)
+    'ambiente_2.png': ('magnific_painterly-brazilian-boteco-billiards-room_fHW4JrECDY.png', -50, (650, 1370)),
     # o canto do piso e bem mais baixo (y 385): subindo 110 ele chega perto da referencia (y 275);
     # escolha de 28/11/2026
     'ambiente_3.png': ('magnific_warm-boteco-corner-at-night_gOaM7rLSXO.png', -110, (860, 1380)),
