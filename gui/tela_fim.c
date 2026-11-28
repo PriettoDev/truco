@@ -2,7 +2,6 @@
 #include "tela_fim.h"
 #include "ui.h"
 #include "tela.h"
-#include "retrato.h"
 #include "estatisticas.h"
 #include "anima.h"
 #include "bar.h"
@@ -12,14 +11,12 @@
 
 #define FIM_ENTRADA ANIMA_FIM_ENTRADA   /* a tela entra por cima da mesa */
 
-/* Um quadro no meio, com duas abas (ESTATISTICAS e MURAL), e os
-   avatares do time vencedor INTEIROS nas colunas dos lados, respirando como
-   no VERSUS. As estatisticas sao frente a frente: o time azul a esquerda, o
-   nome da estatistica no meio, o vermelho a direita, como no placar. */
+/* Um quadro no meio, com duas abas (ESTATISTICAS e MURAL), centrado na
+   largura; as laterais ficam so com o fundo do bar (os bonecos de pe sairam:
+   o vencedor ja esta no titulo). As estatisticas sao frente a frente: o
+   time azul a esquerda, o nome da estatistica no meio, o vermelho a
+   direita, como no placar. */
 #define FIM_QUADRO    ((Rectangle){ 330, 200, 1260, 690 })
-#define FIM_AVATAR_L  260.0f   /* 512 x 768 reduzido: 260 x 390 */
-#define FIM_AVATAR_A  390.0f
-#define FIM_AVATAR_PE 800.0f   /* y dos pes, na altura das ultimas linhas */
 #define FIM_LINHAS_TOPO 206.0f /* do alto do quadro ate a primeira linha (abaixo das abas) */
 #define FIM_FOLGA_MAX  60.0f   /* folga maxima entre as linhas */
 #define FIM_ABA_LARG  212.0f   /* as duas abas no meio do quadro, abaixo dos nomes dos times */
@@ -29,13 +26,16 @@
 /* Do lado de dentro da moldura ate o conteudo: a lousa da arte comeca a
    ~40 px da beirada; 56 deixa as caixas respirarem longe da madeira. */
 #define FIM_MARGEM     56.0f
-/* O bloco do topo: "FIM DE PARTIDA" (titulo, creme contornado) e o time vencedor,
-   da mesma familia e maior; juntos ocupam ~170 px dos 200 acima do quadro,
-   com folga igual em cima e embaixo. */
-#define FIM_TOPO_Y      12.0f
-#define FIM_TOPO_LETRA  58.0f
-#define FIM_TIME_Y      66.0f
+/* A FRASE DE VITORIA no topo, em duas linhas centradas: o NOME DO TIME,
+   grande, na cor dele, e "VENCEU O JOGO", menor, em creme (o tamanho que
+   era do "FIM DE PARTIDA"); as duas com o contorno escuro e a sombra macia
+   (ui_titulo_contornado). Juntas ocupam ~178 px dos 200 acima do quadro.
+   O nome encolhe ate caber na largura do quadro (14 letras largas cabem
+   com folga acima do minimo de leitura). */
+#define FIM_TIME_Y      10.0f
 #define FIM_TIME_LETRA 116.0f
+#define FIM_VENCEU_Y   130.0f
+#define FIM_VENCEU_LETRA 58.0f
 
 static UiBotao botaoRevanche, botaoMenu, botaoVar, botaoSair, botaoAba[2];
 static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL */
@@ -60,13 +60,6 @@ Rectangle fim_area_aba(int i) {
     /* numa linha so delas, abaixo dos nomes e pontos dos times (nomes de
        14 letras nao encostam nelas) */
     return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 122.0f, FIM_ABA_LARG, FIM_ABA_ALT };
-}
-
-/* No meio de cada coluna lateral (entre a borda da tela e o quadro). */
-Rectangle fim_area_avatar(int k) {
-    Rectangle q = FIM_QUADRO;
-    float ax = k == 0 ? q.x * 0.5f : q.x + q.width + (TELA_LARGURA - q.x - q.width) * 0.5f;
-    return (Rectangle){ ax - FIM_AVATAR_L * 0.5f, FIM_AVATAR_PE - FIM_AVATAR_A, FIM_AVATAR_L, FIM_AVATAR_A };
 }
 
 Rectangle fim_area_quadro(void) {
@@ -156,22 +149,32 @@ static void linha(float y, const char *nome, const char *azul, const char *verme
 
 
 /* Em cima de cada coluna: o nome do time e os pontos finais dele, grandes
-   (o placar final mora aqui, sem repetir o nome do time em outra linha). */
+   (o placar final mora aqui, sem repetir o nome do time em outra linha).
+   As abas ficam na linha de baixo, entao cada time tem a SUA METADE do
+   quadro inteira, da margem ate FIM_CABECALHO_MEIO do centro (era so a
+   largura da coluna das caixas, e 14 letras largas caiam para ~20 px). O
+   nome e os pontos lado a lado, colados (FIM_CABECALHO_VAO), o par
+   centrado na metade; o nome encolhe so o que faltar. */
+#define FIM_CABECALHO_MEIO 30.0f   /* a folga de cada lado do centro do quadro */
+#define FIM_CABECALHO_VAO  24.0f   /* entre o nome e os pontos */
 static void cabecalho(const PartidaGui *p, float a) {
     Rectangle q = FIM_QUADRO;
-    float lado = (q.width - 2.0f * FIM_MARGEM - FIM_MEIO_LARG) * 0.5f;
+    float metade = q.width * 0.5f - FIM_MARGEM - FIM_CABECALHO_MEIO;
     for (int d = 0; d < 2; d++) {
-        float cx = d == 0 ? q.x + FIM_MARGEM + lado * 0.5f : q.x + q.width - FIM_MARGEM - lado * 0.5f;
+        float cx = d == 0 ? q.x + FIM_MARGEM + metade * 0.5f : q.x + q.width - FIM_MARGEM - metade * 0.5f;
         float y = q.y + 48.0f;   /* abaixo da madeira de cima da moldura */
         Color cor = tema_cor_texto_da_dupla(d);
         const char *pts = TextFormat("%d", partida_pontos(p, d));
-        float wp = ui_medir(FONTE_TITULO, pts, 76.0f, 1.0f).x;
-        /* nome e pontos lado a lado, centrados na coluna */
-        float wn = ui_medir(FONTE_TITULO, partida_nome_do_time(d), 44.0f, 1.0f).x;
-        if (wn > lado - wp - 60.0f) wn = lado - wp - 60.0f;
-        ui_titulo_que_cabe(partida_nome_do_time(d), cx - (wp + 24.0f) * 0.5f, y + 18.0f, 44.0f, lado - wp - 60.0f,
-                           Fade(cor, a));
-        ui_titulo(pts, cx + (wn + 24.0f) * 0.5f, y, 76.0f, Fade(TEMA_COR_TEXTO, a));
+        const char *nome = partida_nome_do_time(d);
+        float wp = ui_medir(FONTE_TITULO, pts, 76.0f, 1.0f).x, livre = metade - wp - FIM_CABECALHO_VAO;
+        float wn = ui_medir(FONTE_TITULO, nome, 44.0f, 1.0f).x;
+        float letra = wn > livre ? 44.0f * livre / wn : 44.0f, x;
+        if (wn > livre) wn = livre;
+        /* o par (nome, vao, pontos) centrado na metade; o nome baixa para
+           ficar na base dos pontos quando encolhe */
+        x = cx - (wn + FIM_CABECALHO_VAO + wp) * 0.5f;
+        ui_titulo(nome, x + wn * 0.5f, y + 18.0f + (44.0f - letra) * 0.7f, letra, Fade(cor, a));
+        ui_titulo(pts, x + wn + FIM_CABECALHO_VAO + wp * 0.5f, y, 76.0f, Fade(TEMA_COR_TEXTO, a));
     }
 }
 
@@ -251,55 +254,37 @@ void fim_desenhar(const Jogo *j) {
     int d = p->duplaVencedoraPartida;
     float t = j->tempo, a = anima_suave(t / FIM_ENTRADA), cx = TELA_LARGURA * 0.5f;
     float titulo = anima_suave((t - ANIMA_FIM_TITULO) / ANIMA_FIM_TITULO_DUR);
-    float avatares = anima_suave((t - ANIMA_FIM_AVATARES) / ANIMA_FIM_AVATARES_DUR);
     float quadro = anima_suave((t - ANIMA_FIM_QUADRO) / ANIMA_FIM_QUADRO_DUR);
     Color cor = tema_cor_texto_da_dupla(d);
     Rectangle q = FIM_QUADRO;
     if (d != 0 && d != 1) return;
 
     /* o bar (o mesmo do menu, andando de lado devagar) cobre a mesa, mais
-       escuro: o quadro e os avatares e que importam */
+       escuro: o quadro e o titulo e que importam; as laterais ficam so com
+       ele */
     bar_desenhar(t, a);
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.5f * a));
-    /* os avatares do time vencedor, inteiros, sobem sob um holofote e
-       depois respiram como no VERSUS (presos pelos pes, cada um num ritmo) */
-    for (int k = 0; k < 2; k++) {
-        Rectangle base = fim_area_avatar(k);
-        Rectangle r = { base.x, base.y + (1.0f - avatares) * 80.0f, base.width, base.height };
-        int s = d + 2 * k;
-        float periodo = ANIMA_ABERTURA_RESPIRA + s * ANIMA_ABERTURA_RESPIRA_PASSO;
-        float inicio = ANIMA_FIM_AVATARES + ANIMA_FIM_AVATARES_DUR;
-        float liga = anima_suave((t - inicio) / 0.3f), fase = (t - inicio) * 2.0f * PI / periodo + s * 1.3f;
-        float sy = 1.0f + ANIMA_ABERTURA_RESPIRA_ESCALA * liga * (0.5f - 0.5f * cosf(fase));
-        float giro = ANIMA_ABERTURA_BALANCO_GRAUS * liga * sinf(fase * 0.5f);
-        Vector2 pe = { r.x + r.width * 0.5f, r.y + r.height };
-        DrawCircleGradient((Vector2){ pe.x, base.y + base.height * 0.45f }, 230.0f,
-                           Fade(ColorBrightness(cor_cheia(d), 0.4f), 0.40f * avatares), Fade(cor_cheia(d), 0.0f));
-        DrawEllipse((int)pe.x, (int)pe.y, 110, 18, Fade(BLACK, 0.45f * avatares));   /* a sombra no chao */
-        rlDrawRenderBatchActive();   /* a matriz nova vale so para este avatar */
-        rlPushMatrix();
-        rlTranslatef(pe.x, pe.y, 0);
-        rlRotatef(giro, 0, 0, 1);
-        rlScalef(1.0f, sy, 1.0f);
-        rlTranslatef(-pe.x, -pe.y, 0);
-        avatar_desenhar(s, r, avatares);
-        rlDrawRenderBatchActive();
-        rlPopMatrix();
-        ui_leitura_elemento(base, "avatar do fim");
-    }
-    /* FAIXA DO TOPO, um bloco so, centrado no espaco acima do quadro (y 0 a
-       200): "FIM DE PARTIDA" na fonte de titulo, creme com contorno escuro e
-       sombra macia (solto sobre o fundo pintado e quente, o dourado sumia),
-       e logo abaixo
-       o time vencedor, maior ainda, na cor dele, caindo no lugar. Os nomes
-       dos jogadores ficam nos avatares e no MURAL; o placar final, no
-       alto das colunas do quadro. */
-    ui_titulo_contornado("FIM DE PARTIDA", cx, FIM_TOPO_Y, FIM_TOPO_LETRA, 1100.0f, Fade(TEMA_COR_TEXTO, a));
-    ui_titulo_que_cabe(partida_nome_do_time(d), cx, FIM_TIME_Y - 40.0f * (1.0f - titulo), FIM_TIME_LETRA, 1100.0f,
-                       Fade(cor, titulo));
-
-    /* a parede escurece atras do quadro, parada (so o quadro sobe) */
+    /* a parede escurece atras do quadro, parada (so o quadro sobe). ANTES
+       do titulo: a mancha passa ~70 px para fora do quadro e cobria o
+       "VENCEU O JOGO", logo acima dele */
     ui_cenario_escurecer(q, quadro);
+    /* A FRASE DE VITORIA, centrada no espaco acima do quadro (y 0 a 200):
+       o nome do time vencedor, grande, na cor dele, caindo no lugar, e
+       "VENCEU O JOGO" em creme logo abaixo, as duas com o contorno escuro e
+       a sombra macia (soltas sobre o fundo pintado e quente). Nome largo
+       encolhe ate caber na largura do quadro e fica centrado na altura da
+       linha dele (o vao ate a linha 2 nao abre). Os nomes dos jogadores
+       ficam no MURAL; o placar final, no alto das colunas do quadro. */
+    {
+        const char *nome = partida_nome_do_time(d);
+        float livre = q.width - 2.0f * TEMA_TITULO_CONTORNO;
+        float w = ui_medir(FONTE_TITULO, nome, FIM_TIME_LETRA, 1.0f).x;
+        float letra = w > livre ? FIM_TIME_LETRA * livre / w : FIM_TIME_LETRA;
+        float y = FIM_TIME_Y + (FIM_TIME_LETRA - letra) * 0.5f - 40.0f * (1.0f - titulo);
+        ui_titulo_contornado(nome, cx, y, letra, q.width, Fade(cor, titulo));
+        ui_titulo_contornado("VENCEU O JOGO", cx, FIM_VENCEU_Y, FIM_VENCEU_LETRA, q.width, Fade(TEMA_COR_TEXTO, titulo));
+    }
+
     /* o quadro sobe; as linhas chegam uma a uma, contando */
     rlPushMatrix();
     rlTranslatef(0.0f, (1.0f - quadro) * 120.0f, 0.0f);

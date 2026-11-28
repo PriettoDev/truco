@@ -195,10 +195,8 @@
 #define ANIMA_PLACA_ENTRA         0.25f
 #define ANIMA_PLACA_SAI           0.20f
 #define ANIMA_PLACA_DE            0.85f
-#define ANIMA_FIM_TITULO          0.40f   /* o time vencedor cai no lugar ... */
+#define ANIMA_FIM_TITULO          0.40f   /* a frase de vitoria acende (o nome do time cai no lugar) ... */
 #define ANIMA_FIM_TITULO_DUR      0.30f
-#define ANIMA_FIM_AVATARES        0.50f   /* os avatares do time vencedor sobem de tras do quadro */
-#define ANIMA_FIM_AVATARES_DUR    0.45f
 #define ANIMA_FIM_QUADRO          0.70f   /* o quadro sobe */
 #define ANIMA_FIM_QUADRO_DUR      0.35f
 #define ANIMA_FIM_LINHA0          1.05f   /* a primeira linha das estatisticas ... */

@@ -460,6 +460,18 @@ int conferir_leitura(void) {
     achou += conferir_tela(rt, "fim de partida sem truco", tela_fim, &menorTam, &menorContraste, &total);
     achou += conferir_tela(rt, "fim de partida, aba do mural", tela_fim_mural, &menorTam, &menorContraste, &total);
     qtdTelas += 4;
+    /* o PIOR CASO do nome do time: 14 letras W (o maximo do menu, com a
+       letra mais larga da fonte de titulo) nos dois times. A frase de
+       vitoria e o nome ao lado dos pontos encolhem, e nenhum pode cair
+       abaixo de TEMA_TEXTO_MIN (era o que passava despercebido: os nomes
+       reais de 14 letras cabem sem encolher tanto) */
+    for (int t = 0; t < 2; t++)
+        snprintf(jogo.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s", "WWWWWWWWWWWWWW");
+    jogar_ate_o_fim(0);
+    achou += conferir_tela(rt, "fim de partida, nome mais largo (14 W)", tela_fim, &menorTam, &menorContraste, &total);
+    qtdTelas++;
+    for (int t = 0; t < 2; t++)
+        snprintf(jogo.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s", TIMES[t]);
     partida_encerrar(&partida);
 
     /* devolve os nomes padrao (a conferencia nao deixa rastro) */

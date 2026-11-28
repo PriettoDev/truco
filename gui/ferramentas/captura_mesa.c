@@ -581,6 +581,39 @@ int main(void) {
                 jogo_fechar_var(&jogo);
             }
         }
+        {   /* a frase de vitoria: uma partida que o azul vence, uma que o
+               vermelho vence (os nomes de 14 letras de sempre) e o pior caso
+               do nome, 14 letras W (a mais larga da fonte de titulo) nos dois
+               times: tem que encolher e caber na largura do quadro */
+            const char *arquivos[2] = { CAPTURA_PREFIXO "_46_fim_vitoria_azul.png",
+                                        CAPTURA_PREFIXO "_46_fim_vitoria_vermelho.png" };
+            for (int alvo = 0; alvo < 2; alvo++)
+                for (unsigned semente = 100; semente < 200; semente++) {
+                    srand(semente);
+                    partida_iniciar(&partida);
+                    jogar_sozinho(0);
+                    if (partida.duplaVencedoraPartida == alvo) {
+                        capturar_fim(arquivos[alvo]);
+                        break;
+                    }
+                }
+            {
+                const char times[2][NOME_TAMANHO] = { "WWWWWWWWWWWWWW", "WWWWWWWWWWWWWW" };
+                const char jogadores[4][NOME_TAMANHO] = { "Maximiliano Jr", "Bernadete Lima", "Cristóvão Paes",
+                                                          "Washington Sol" };
+                partida_definir_nomes(times, jogadores);
+                srand(100);
+                partida_iniciar(&partida);
+                jogar_sozinho(0);
+                capturar_fim(CAPTURA_PREFIXO "_46_fim_nome_mais_largo.png");
+                {   /* o tamanho a que o nome encolheu (a mesma conta da tela_fim.c) */
+                    float livre = fim_area_quadro().width - 2.0f * TEMA_TITULO_CONTORNO;
+                    float w = ui_medir(FONTE_TITULO, times[0], 116.0f, 1.0f).x;
+                    TraceLog(LOG_INFO, "CAPTURA: nome de 14 W: %.0f px de largura a 116; na tela com %.1f px (minimo %.0f)", w,
+                             w > livre ? 116.0f * livre / w : 116.0f, TEMA_TEXTO_MIN);
+                }
+            }
+        }
     }
     cadgui_fechar();
     fundo_mesa_encerrar();

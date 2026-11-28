@@ -556,8 +556,6 @@ static void jogar_ate_o_fim(void) {
 static void tela_fim(void) {
     fim_desenhar(&jogoTelas);
     area(TELA_INTEIRA, 7, "menu/fundo.png", "o mesmo bar do menu, atras do fim");
-    area(fim_area_avatar(0), 2, "abertura/avatar_pN.png", "os dois do time vencedor, inteiros; aparecem com 260 x 390, pes em y 800");
-    area(fim_area_avatar(1), 2, "abertura/avatar_pN.png", "(o parceiro)");
     area(fim_area_quadro(), 1, "ui/quadro.png", "o quadro das estatisticas e do mural");
 }
 

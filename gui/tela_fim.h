@@ -32,7 +32,6 @@ void fim_mostrar_aba(int i);
    as capturas usam as duas, como a roda do mouse e as setas). */
 int fim_mural_quantos(void);
 void fim_rolar_mural(int passo);   /* para a conferencia e as capturas */
-Rectangle fim_area_avatar(int k);   /* os dois avatares do time vencedor (k = 0 e 1), parados */
 Rectangle fim_area_quadro(void);
 
 #endif

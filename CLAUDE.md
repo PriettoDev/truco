@@ -411,11 +411,18 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   gui/LEIAME.md, "O que mudou de nome".
 - SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
   que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
-- FIM (tela_fim.c): o bar escurecido andando de lado, os avatares do
-  vencedor inteiros (260 x 390) nas colunas dos lados, respirando como no
-  VERSUS; no topo, um bloco só: "FIM DE PARTIDA" (título creme contornado, como o do menu) e o
-  time vencedor, maior, na cor dele (sem a frase dos nomes); no meio o
-  quadro com os nomes e pontos, as abas (o TAB troca) ESTATÍSTICAS (frente
+- FIM (tela_fim.c): o bar escurecido andando de lado; as laterais só com
+  o fundo (os bonecos de pé saíram em 28/11/2026); no topo, a FRASE DE
+  VITÓRIA em duas linhas centradas, as duas com contorno escuro e sombra
+  macia (ui_titulo_contornado): o NOME DO TIME, grande (116 px), na cor
+  dele, caindo no lugar, e "VENCEU O JOGO", creme, 58 px; nome largo
+  encolhe até a largura do quadro (14 W: 106,6 px). A mancha que escurece
+  a parede é desenhada ANTES do título (ela passa ~70 px do quadro e
+  apagava a linha 2). No meio o quadro (centrado, x 330 a 1590, como os
+  botões) com o nome e os pontos de cada time em cima, cada par na SUA
+  METADE do quadro (até 30 px do centro: as abas ficam na linha de baixo),
+  o nome encolhendo só o que faltar; a leitura confere a tela com 14 W nos
+  dois times (nenhum texto abaixo de 26 px). As abas (o TAB troca) ESTATÍSTICAS (frente
   a frente, do histórico: mãos ganhas, trucos pedidos, quantas vezes
   correram, maior mão; sem truco, só duas linhas e a nota) e MURAL (a
   tabela dos fregueses, a mesma do menu: tabela_fregueses.c, que abre já
