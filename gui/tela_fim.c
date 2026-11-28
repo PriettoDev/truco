@@ -17,9 +17,10 @@
    time azul a esquerda, o nome da estatistica no meio, o vermelho a
    direita, como no placar. */
 #define FIM_QUADRO    ((Rectangle){ 330, 200, 1260, 690 })
-#define FIM_LINHAS_TOPO 206.0f /* do alto do quadro ate a primeira linha (abaixo das abas) */
+#define FIM_LINHAS_TOPO 240.0f /* do alto do quadro ate a primeira linha: placar, folga, abas, folga */
 #define FIM_FOLGA_MAX  60.0f   /* folga maxima entre as linhas */
-#define FIM_ABA_LARG  212.0f   /* as duas abas no meio do quadro, abaixo dos nomes dos times */
+#define FIM_ABA_LARG  212.0f   /* as duas abas no meio do quadro, abaixo do placar final */
+#define FIM_ABA_Y     162.0f   /* do alto do quadro: 28 px abaixo do placar (que acaba em 134) */
 #define FIM_ABA_ALT    56.0f
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
@@ -57,9 +58,9 @@ Rectangle fim_area_sair(void) { return (Rectangle){ 1435, 920, 200, 100 }; }
 Rectangle fim_area_aba(int i) {
     Rectangle q = FIM_QUADRO;
     float meio = q.x + q.width * 0.5f;
-    /* numa linha so delas, abaixo dos nomes e pontos dos times (nomes de
-       14 letras nao encostam nelas) */
-    return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + 122.0f, FIM_ABA_LARG, FIM_ABA_ALT };
+    /* numa linha so delas, com uma folga clara abaixo do placar final: nao
+       encostam nem parecem parte dele */
+    return (Rectangle){ i == 0 ? meio - FIM_ABA_LARG - 6.0f : meio + 6.0f, q.y + FIM_ABA_Y, FIM_ABA_LARG, FIM_ABA_ALT };
 }
 
 Rectangle fim_area_quadro(void) {
@@ -148,34 +149,58 @@ static void linha(float y, const char *nome, const char *azul, const char *verme
 }
 
 
-/* Em cima de cada coluna: o nome do time e os pontos finais dele, grandes
-   (o placar final mora aqui, sem repetir o nome do time em outra linha).
-   As abas ficam na linha de baixo, entao cada time tem a SUA METADE do
-   quadro inteira, da margem ate FIM_CABECALHO_MEIO do centro (era so a
-   largura da coluna das caixas, e 14 letras largas caiam para ~20 px). O
-   nome e os pontos lado a lado, colados (FIM_CABECALHO_VAO), o par
-   centrado na metade; o nome encolhe so o que faltar. */
-#define FIM_CABECALHO_MEIO 30.0f   /* a folga de cada lado do centro do quadro */
-#define FIM_CABECALHO_VAO  24.0f   /* entre o nome e os pontos */
-static void cabecalho(const PartidaGui *p, float a) {
+/* O PLACAR FINAL, na mesma linguagem do placar da mesa (hud.c): uma faixa
+   so, na largura das linhas de estatistica, com a moldura fina e o fio
+   dourado em volta (ui_quadro) e a sombra macia; metade esquerda do time
+   azul, direita do vermelho. Em cada metade, o nome do time em creme na
+   ponta de fora e, colado ao centro, os pontos num ENCAIXE mais escuro da
+   mesma cor; no meio, entre os dois numeros, um "X" pequeno dourado. O
+   VENCEDOR fica no tom vivo do time (o mesmo do MURAL) e com os pontos
+   maiores; o perdedor, num tom proprio do placar, menos vivo mas ainda
+   claramente azul ou vermelho (TEMA_PLACAR_*_PERDEU); o encaixe e a ponta
+   de fora acompanham, mais escuros. Quem ganhou se ve de relance so pela
+   faixa. O nome encolhe
+   dentro da sua metade (14 W: ~32 px). */
+#define FIM_PLACAR_Y       50.0f   /* do alto do quadro (a lousa comeca a ~40) */
+#define FIM_PLACAR_ALT     84.0f
+#define FIM_PLACAR_BORDA   10.0f   /* a moldura fina */
+#define FIM_PLACAR_MEIO    64.0f   /* a faixa escura do "X" */
+#define FIM_PLACAR_NOME    40.0f
+#define FIM_PONTOS_VENCEU  60.0f
+#define FIM_PONTOS_PERDEU  46.0f
+static Rectangle placar_rect(void) {
     Rectangle q = FIM_QUADRO;
-    float metade = q.width * 0.5f - FIM_MARGEM - FIM_CABECALHO_MEIO;
+    return (Rectangle){ q.x + FIM_MARGEM, q.y + FIM_PLACAR_Y, q.width - 2.0f * FIM_MARGEM, FIM_PLACAR_ALT };
+}
+static void placar_final(const PartidaGui *p, float a) {
+    Rectangle f = placar_rect();
+    Rectangle in = { f.x + FIM_PLACAR_BORDA, f.y + FIM_PLACAR_BORDA, f.width - 2.0f * FIM_PLACAR_BORDA,
+                     f.height - 2.0f * FIM_PLACAR_BORDA };
+    float metade = (in.width - FIM_PLACAR_MEIO) * 0.5f, cx = in.x + in.width * 0.5f;
+    ui_quadro(f, FIM_PLACAR_BORDA, a);
     for (int d = 0; d < 2; d++) {
-        float cx = d == 0 ? q.x + FIM_MARGEM + metade * 0.5f : q.x + q.width - FIM_MARGEM - metade * 0.5f;
-        float y = q.y + 48.0f;   /* abaixo da madeira de cima da moldura */
-        Color cor = tema_cor_texto_da_dupla(d);
+        int venceu = (d == p->duplaVencedoraPartida);
+        Color base = d == 0 ? (venceu ? TEMA_MURAL_AZUL_VIVO : TEMA_PLACAR_AZUL_PERDEU)
+                            : (venceu ? TEMA_MURAL_VERMELHO_VIVO : TEMA_PLACAR_VERMELHO_PERDEU);
+        Color fora = ColorBrightness(base, -0.25f), encaixe = ColorBrightness(base, -0.45f);
+        Rectangle h = { d == 0 ? in.x : cx + FIM_PLACAR_MEIO * 0.5f, in.y, metade, in.height };
         const char *pts = TextFormat("%d", partida_pontos(p, d));
-        const char *nome = partida_nome_do_time(d);
-        float wp = ui_medir(FONTE_TITULO, pts, 76.0f, 1.0f).x, livre = metade - wp - FIM_CABECALHO_VAO;
-        float wn = ui_medir(FONTE_TITULO, nome, 44.0f, 1.0f).x;
-        float letra = wn > livre ? 44.0f * livre / wn : 44.0f, x;
-        if (wn > livre) wn = livre;
-        /* o par (nome, vao, pontos) centrado na metade; o nome baixa para
-           ficar na base dos pontos quando encolhe */
-        x = cx - (wn + FIM_CABECALHO_VAO + wp) * 0.5f;
-        ui_titulo(nome, x + wn * 0.5f, y + 18.0f + (44.0f - letra) * 0.7f, letra, Fade(cor, a));
-        ui_titulo(pts, x + wn + FIM_CABECALHO_VAO + wp * 0.5f, y, 76.0f, Fade(TEMA_COR_TEXTO, a));
+        float tam = venceu ? FIM_PONTOS_VENCEU : FIM_PONTOS_PERDEU;
+        float we = ui_medir(FONTE_TITULO, "12", FIM_PONTOS_VENCEU, 1.0f).x + 28.0f;   /* a largura de "12" grande: igual nos dois */
+        Rectangle enc = { d == 0 ? h.x + h.width - we - 8.0f : h.x + 8.0f, h.y + 6.0f, we, h.height - 12.0f };
+        float nomeX0 = d == 0 ? h.x + 16.0f : enc.x + enc.width + 14.0f;
+        float nomeX1 = d == 0 ? enc.x - 14.0f : h.x + h.width - 16.0f;
+        /* a cor mais escura na ponta de fora, a cheia junto do centro */
+        if (d == 0) DrawRectangleGradientH((int)h.x, (int)h.y, (int)h.width, (int)h.height, Fade(fora, a), Fade(base, a));
+        else DrawRectangleGradientH((int)h.x, (int)h.y, (int)h.width, (int)h.height, Fade(base, a), Fade(fora, a));
+        DrawRectangleRounded(enc, 0.25f, 8, Fade(encaixe, a));
+        ui_titulo(pts, enc.x + enc.width * 0.5f, enc.y + (enc.height - tam) * 0.5f, tam, Fade(TEMA_COR_TEXTO, a));
+        ui_titulo_que_cabe(partida_nome_do_time(d), (nomeX0 + nomeX1) * 0.5f, h.y + (h.height - FIM_PLACAR_NOME) * 0.5f,
+                           FIM_PLACAR_NOME, nomeX1 - nomeX0, Fade(TEMA_COR_TEXTO, a));
     }
+    /* o meio: a faixa escura e o "X" dourado entre os dois numeros */
+    DrawRectangleRec((Rectangle){ cx - FIM_PLACAR_MEIO * 0.5f, in.y, FIM_PLACAR_MEIO, in.height }, Fade((Color){ 26, 22, 20, 255 }, a));
+    ui_titulo("X", cx, in.y + (in.height - 32.0f) * 0.5f, 32.0f, Fade(TEMA_COR_MOLDURA, a));
 }
 
 /* O tempo de cada linha: aparece na sua vez e os numeros contam de zero. */
@@ -204,7 +229,7 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
         /* CORRERAM DO TRUCO: so quantas vezes (estatisticas_texto_corridas) */
         estatisticas_texto_corridas(conta(e.corridasTime[d], tempo, 2), c[d], (int)sizeof c[d]);
     }
-    cabecalho(p, a);
+    placar_final(p, a);
     {
         /* As linhas ocupam a altura do quadro abaixo das abas: folga igual
            entre elas (no maximo FIM_FOLGA_MAX), o bloco centrado. Sem
@@ -243,7 +268,7 @@ void fim_rolar_mural(int passo) {
 /* MURAL: a caderneta inteira, crescente de maos ganhas, cada linha na cor
    do time; os quatro desta partida em destaque (times_gui). */
 static void aba_mural(const PartidaGui *p, float a, float tempo) {
-    cabecalho(p, a);
+    placar_final(p, a);
     tabela_fregueses_desenhar(&tabela, area_tabela(), a, tempo - ANIMA_FIM_LINHA0);
 }
 

@@ -435,10 +435,16 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   encolhe até a largura do quadro (14 W: 106,6 px). A mancha que escurece
   a parede é desenhada ANTES do título (ela passa ~70 px do quadro e
   apagava a linha 2). No meio o quadro (centrado, x 330 a 1590, como os
-  botões) com o nome e os pontos de cada time em cima, cada par na SUA
-  METADE do quadro (até 30 px do centro: as abas ficam na linha de baixo),
-  o nome encolhendo só o que faltar; a leitura confere a tela com 14 W nos
-  dois times (nenhum texto abaixo de 26 px). As abas (o TAB troca) ESTATÍSTICAS (frente
+  botões) e, no alto dele, o PLACAR FINAL na linguagem do placar da mesa:
+  uma faixa só (84 px, na largura das linhas de estatística, moldura fina
+  com o fio dourado e sombra macia), metade azul e metade vermelha; em
+  cada uma o nome do time em creme na ponta de fora e os pontos em creme
+  num encaixe mais escuro colado ao centro; no meio um "X" dourado. O
+  VENCEDOR no tom vivo do time (o do MURAL), pontos de 60 px; o perdedor
+  num tom próprio, menos vivo mas ainda azul ou vermelho
+  (TEMA_PLACAR_*_PERDEU), pontos de 46 px. O nome encolhe na sua metade
+  (14 W: ~32 px; a leitura confere a tela com 14 W nos dois times). As abas
+  28 px abaixo da faixa (sem encostar), e as linhas 22 px abaixo delas. As abas (o TAB troca) ESTATÍSTICAS (frente
   a frente, do histórico: mãos ganhas, trucos pedidos, quantas vezes
   correram, maior mão; sem truco, só duas linhas e a nota) e MURAL (a
   tabela dos fregueses, a mesma do menu: tabela_fregueses.c, que abre já

@@ -117,6 +117,12 @@
 #define TEMA_MURAL_VERMELHO_CONTORNO ((Color){ 0xF0, 0x84, 0x7A, 255 })
 #define TEMA_MURAL_AZUL_APAGADO     ((Color){ 0x23, 0x36, 0x46, 255 })
 #define TEMA_MURAL_VERMELHO_APAGADO ((Color){ 0x48, 0x26, 0x24, 255 })
+/* O PERDEDOR no placar final da tela de fim: um tom proprio, a meio
+   caminho entre o apagado do MURAL e a cor normal do time (o apagado
+   puro virava quase preto e o time deixava de ser reconhecivel); ainda
+   claramente azul ou vermelho, so menos vivo que o vencedor. */
+#define TEMA_PLACAR_AZUL_PERDEU     ((Color){ 0x27, 0x50, 0x72, 255 })
+#define TEMA_PLACAR_VERMELHO_PERDEU ((Color){ 0x78, 0x29, 0x26, 255 })
 /* O FUNDO DO RETRATO (atras do busto, dentro do circulo): o MESMO
    gradiente radial discreto em todas as telas, mais claro atras da cabeca
    (o centro um pouco acima do meio) e escuro na borda, para o cabelo da
