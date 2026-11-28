@@ -25,14 +25,17 @@ para pintar (molde do tampo, mesa em perspectiva, objetos a 29°) estão em
 - OBJETOS: sem sombra (o jogo desenha a sombra no tampo), sem marca, sem
   texto, vistos do ângulo de referência de 29° acima do horizonte, com luz
   de cima e da frente.
-- O AMBIENTE fica parado: escuro, para a mesa se destacar, e simétrico em
-  volta do centro da mesa na tela (x 960, y 505).
+- O AMBIENTE fica parado e é FUNDO: o jogo o trata no carregamento
+  (desfoque 0,5 px, saturação 82%, 15% mais escuro) e escurece uma faixa
+  macia em volta da borda do tampo (a sombra da mesa). O conteúdo que
+  importa fica nos cantos de cima, fora dos painéis do topo.
 
 ## Lista completa
 | Arquivo | Tamanho | Fundo | O que é |
 |---|---|---|---|
 | `fundo/tampo_mesa.png` | 2048 x 2048 (aceita até 4096, sempre quadrada) | transparente fora do disco | O tampo VISTO DE CIMA, como um mapa: o disco ocupa o quadrado inteiro, o assento 0 fica embaixo e o 1 à direita. Pinte sobre `gabarito/tampo_molde.png`: zona central lisa (círculo de 42,5% do lado, 869 px em 2048), leques e objetos nos lugares marcados. Objetos CHATOS (bolacha de chope, tampinhas, marcas de copo, riscos) vão pintados aqui, fora da zona central: giram junto com a mesa. Com este arquivo o código NÃO desenha o anel da zona nem os 4 losangos (eles só existem na madeira provisória); a arte pode pintar um anel discreto de 869 px de diâmetro na borda da zona. A arte instalada (madeira caramelo, frestas suaves, sem marcas de copo: marcas pintadas não acompanham os objetos do jogo) sai de `gui/ferramentas/tampo.py`, que recorta o disco do original pela geometria (o original pode ter fundo preto e o disco quase encostando nas bordas; a máscara fica um pouco para dentro do disco pintado). Deixe uma margem de fundo em volta do disco no original: assim o recorte não apara o aro. |
-| `fundo/ambiente.png` | 1920 x 1080 | opaco | O que fica em volta da mesa (chão, cantos do boteco), parado. A mesa é desenhada por cima: o conteúdo vai na parte visível de `gabarito/ambiente_molde.png` (em cima e nos cantos de cima), igual nos 4 assentos. |
+| `fundo/ambiente.png` | 1920 x 1080 | opaco | O que fica em volta da mesa, parado: a sala de chão de ladrilhos com os móveis na parede do fundo. A mesa é desenhada por cima: o conteúdo vai na parte visível de `gabarito/ambiente_molde.png` (em cima e nos cantos de cima). Gerado por `gui/ferramentas/ambiente.py` do original (fora do repositório): recorte 16:9 sem distorcer, LANCZOS e `--descer 75` (a faixa de cima é a parede lisa estendida). |
+| `fundo/ambiente_1.png`, `_2.png`, `_3.png` | 1920 x 1080 | opaco | OPCIONAIS: o ambiente visto de cada assento (o 0 usa `ambiente.png`; quem não tiver a sua também). Trocam no giro da troca de jogador, escondidas pelo borrão e pelo VEZ DE. |
 | `objetos/copo.png` | 622 x 1024 | transparente | OPCIONAL. Copo americano com cerveja (6,5 x 9 cm). |
 | `objetos/petisqueira.png` | 1463 x 1024 | transparente | OPCIONAL. Tigela de amendoim (14 x 5 cm). |
 | `objetos/garrafa.png` | 278 x 1024 | transparente | OPCIONAL. Garrafa de 600 ml, rótulo liso (7,5 x 29 cm). |

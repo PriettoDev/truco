@@ -269,6 +269,25 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
   faces, esvaziar o lote (rlDrawRenderBatchActive) antes de religar.
+- AMBIENTE DA MESA (28/11/2026): fundo/ambiente.png, 1920 x 1080, a sala
+  de chão de ladrilhos com os móveis encostados na parede do fundo
+  (samambaias, engradados, violão, pandeiro na banqueta, rádio no
+  aparador, cadeira), gerado por gui/ferramentas/ambiente.py do original
+  (fora do repositório): recorte 16:9 sem distorcer, LANCZOS e DESCENDO
+  75 px (--descer; a faixa de cima é a parede lisa espelhada, a emenda
+  fica atrás dos painéis do topo), o que deixa uma faixa de ladrilho entre
+  os móveis e a borda da mesa. É FUNDO: tratado uma vez no carregamento
+  (recurso_textura_tratada, a mesma conta do menu): desfoque 0,5 px,
+  saturação 82%, 15% mais escuro (TEMA_AMBIENTE_*). SOMBRA DA MESA: o
+  ambiente escurece numa faixa macia de 70 px para fora da borda
+  projetada do tampo, de 35% de preto até 0 (TEMA_SOMBRA_MESA_*), antes
+  do tampo, nunca sobre crachás e HUD. UMA IMAGEM POR ASSENTO (opcional):
+  fundo/ambiente_1.png a _3.png; sem a sua, o assento usa ambiente.png. A
+  troca acontece no giro da troca de jogador (cena borrada, VEZ DE na
+  frente): a nova entra por cima da antiga entre 25% e 75% do caminho
+  (TEMA_AMBIENTE_TROCA_*). O horizonte do chão pintado (y ~ -50 com os 75
+  px) não é o da câmera (y -194): só aparecem duas cunhas de chão, e o
+  desfoque disfarça.
 - gui/objetos_mesa.c: copo, petisqueira, garrafa de 600 ml e pratinho de
   limão, todos redondos, presos ao tampo perto das diagonais (ângulo e raio
   de cada um em OBJETOS_SLOTS, layout_mesa.h; a petisqueira sai 16° da

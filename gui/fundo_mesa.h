@@ -23,6 +23,12 @@
 void fundo_mesa_iniciar(void);
 void fundo_mesa_encerrar(void);
 
+/* O ambiente de cada assento (fundo/ambiente_N.png, opcional; sem ele,
+   ambiente.png). de e para sao assentos e mistura (0 a 1) quanto do
+   "para" ja aparece por cima do "de". Quem nunca chama (gabarito,
+   capturas) ve o ambiente do assento mais perto do giro. */
+void fundo_mesa_definir_ambiente(int de, int para, float mistura);
+
 /* giro: angulo da camera em graus (o do assento de quem ve). */
 void fundo_mesa_desenhar(float giro);
 

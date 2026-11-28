@@ -15,7 +15,9 @@
    retratos e os 4 gritos estao em sequencia para o id ser calculado. */
 typedef enum {
     REC_FUNDO_TAMPO,      /* gira com a camera (fundo_mesa.c) */
-    REC_FUNDO_AMBIENTE,   /* parado, em volta da mesa */
+    REC_FUNDO_AMBIENTE,   /* parado, em volta da mesa (assento 0 e quem nao tem a sua) */
+    REC_FUNDO_AMBIENTE_1, /* opcionais: a do assento s e REC_FUNDO_AMBIENTE + s */
+    REC_FUNDO_AMBIENTE_3 = REC_FUNDO_AMBIENTE_1 + 2,
 
     REC_RETRATO_1,
     REC_RETRATO_4 = REC_RETRATO_1 + 3,
@@ -98,6 +100,11 @@ Rectangle recurso_forma(RecursoId id);
    vez no carregamento, como o fundo do bar); data NULL se faltar. Quem
    chama descarrega com UnloadImage. */
 Image recurso_imagem(RecursoId id);
+/* Uma textura NOVA com a imagem TRATADA para ficar atras (fundos pintados):
+   desfoque (px; aceita meio pixel), saturacao (1 = igual) e escurecimento
+   (0 = igual), feitos uma vez, no carregamento. Sem o arquivo, devolve uma
+   textura invalida (IsTextureValid falso). Quem chama descarrega. */
+Texture2D recurso_textura_tratada(RecursoId id, float desfoque, float saturacao, float escurece);
 
 /* Sempre devolve uma fonte utilizavel: a do arquivo ou a padrao da raylib. */
 Font recurso_fonte(FonteId id);

@@ -100,6 +100,38 @@
 /* Caminhos relativos a assets/. Mesma ordem do enum RecursoId (recursos.h). */
 #define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048 (ate 4096), vista de cima */
 #define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
+/* Opcionais, uma por assento (o 0 usa ambiente.png): sem o arquivo, o
+   assento usa ambiente.png. A troca acontece no giro, com a cena borrada
+   e o VEZ DE na frente (fundo_mesa_definir_ambiente). */
+#define TEMA_IMG_AMBIENTE_1   "fundo/ambiente_1.png"      /* 1920 x 1080, assento 1 */
+#define TEMA_IMG_AMBIENTE_2   "fundo/ambiente_2.png"      /* 1920 x 1080, assento 2 */
+#define TEMA_IMG_AMBIENTE_3   "fundo/ambiente_3.png"      /* 1920 x 1080, assento 3 */
+/* Na troca, a imagem nova entra por cima da antiga neste trecho do giro
+   (fracao do caminho): no meio, quando o borrao ja esta inteiro. */
+/* O AMBIENTE e fundo: tratado uma vez no carregamento, como o do menu
+   (recurso_textura_tratada): desfoque leve, menos saturado e mais escuro,
+   para o bar ficar ATRAS da mesa. */
+#ifndef TEMA_AMBIENTE_DESFOQUE
+#define TEMA_AMBIENTE_DESFOQUE   0.5f   /* meio pixel: ampliacao 2x (recursos.c); escolha de 28/11/2026 */
+#endif
+#ifndef TEMA_AMBIENTE_SATURACAO
+#define TEMA_AMBIENTE_SATURACAO  0.82f   /* engradados nao competem com a mesa */
+#endif
+#ifndef TEMA_AMBIENTE_ESCURECE
+#define TEMA_AMBIENTE_ESCURECE   0.15f
+#endif
+/* SOMBRA DA MESA no chao: o ambiente escurece numa faixa macia que
+   acompanha a borda do tampo (em pixels da tela, para fora), de FORCA de
+   preto junto a mesa ate 0. Desenhada antes do tampo e muito antes de
+   cracha e HUD, que nunca escurecem. FORCA 0 desliga. */
+#ifndef TEMA_SOMBRA_MESA_LARGURA
+#define TEMA_SOMBRA_MESA_LARGURA 70.0f
+#endif
+#ifndef TEMA_SOMBRA_MESA_FORCA
+#define TEMA_SOMBRA_MESA_FORCA   0.35f
+#endif
+#define TEMA_AMBIENTE_TROCA_DE   0.25f
+#define TEMA_AMBIENTE_TROCA_ATE  0.75f
 /* O MURAL na cor do time (times_gui.c guarda o ultimo time de cada nome),
    derivada do azul #2B6A9E e do vermelho #A82C28 dos times. NORMAL quando
    nenhuma partida foi jogada desde que o jogo abriu; depois de uma, os

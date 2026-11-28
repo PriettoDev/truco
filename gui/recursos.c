@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -14,6 +15,7 @@
 static const char *nomes[REC_TOTAL] = {
     TEMA_IMG_TAMPO,
     TEMA_IMG_AMBIENTE,
+    TEMA_IMG_AMBIENTE_1, TEMA_IMG_AMBIENTE_2, TEMA_IMG_AMBIENTE_3,
     TEMA_IMG_RETRATO_1, TEMA_IMG_RETRATO_2, TEMA_IMG_RETRATO_3, TEMA_IMG_RETRATO_4,
     TEMA_IMG_LOGO,
     TEMA_IMG_VERSO,
@@ -82,7 +84,12 @@ static void carregar_textura(RecursoId id) {
 
     montar_caminho(caminho, nomes[id]);
     if (!FileExists(caminho)) {
-        TraceLog(LOG_WARNING, "RECURSO: falta assets/%s (usando marcador provisorio)", nomes[id]);
+        /* a imagem de um assento e um extra: sem ela vale ambiente.png, e
+           nao e falta de nada */
+        if (id >= REC_FUNDO_AMBIENTE_1 && id <= REC_FUNDO_AMBIENTE_3)
+            TraceLog(LOG_INFO, "RECURSO: sem assets/%s (o assento usa %s)", nomes[id], TEMA_IMG_AMBIENTE);
+        else
+            TraceLog(LOG_WARNING, "RECURSO: falta assets/%s (usando marcador provisorio)", nomes[id]);
         return;
     }
     imagem = LoadImage(caminho);
@@ -340,4 +347,44 @@ Font recurso_fonte(FonteId id) {
 
 int recurso_fonte_existe(FonteId id) {
     return (int)id >= 0 && (int)id < FONTE_TOTAL && fonteCarregada[id];
+}
+
+/* O tratamento dos fundos pintados (menu e ambiente da mesa): uma vez so,
+   no carregamento; nada por quadro. */
+Texture2D recurso_textura_tratada(RecursoId id, float desfoque, float saturacao, float escurece) {
+    Image img = recurso_imagem(id);
+    Texture2D tex = { 0 };
+    Color *px;
+    const float brilho = 1.0f - escurece;
+    if (img.data == NULL) return tex;
+    ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    /* o desfoque da raylib (caixas em passos, aproxima a gaussiana) so
+       aceita raio inteiro: com meio pixel (1.5), a imagem e ampliada 2x,
+       desfocada com o dobro do raio (3) e reduzida de volta, o que da
+       metade do raio na tela. */
+    if (desfoque > 0.0f) {
+        if (fabsf(desfoque - roundf(desfoque)) < 0.01f) {
+            ImageBlurGaussian(&img, (int)roundf(desfoque));
+        } else {
+            int w = img.width, h = img.height;
+            ImageResize(&img, 2 * w, 2 * h);
+            ImageBlurGaussian(&img, (int)roundf(2.0f * desfoque));
+            ImageResize(&img, w, h);
+        }
+    }
+    px = (Color *)img.data;
+    for (int i = 0; i < img.width * img.height; i++) {
+        /* a saturacao puxa cada canal para o cinza de mesma luminancia */
+        float r = px[i].r, g = px[i].g, b = px[i].b, cinza = 0.299f * r + 0.587f * g + 0.114f * b;
+        r = (cinza + (r - cinza) * saturacao) * brilho;
+        g = (cinza + (g - cinza) * saturacao) * brilho;
+        b = (cinza + (b - cinza) * saturacao) * brilho;
+        px[i].r = (unsigned char)fminf(255.0f, fmaxf(0.0f, r + 0.5f));
+        px[i].g = (unsigned char)fminf(255.0f, fmaxf(0.0f, g + 0.5f));
+        px[i].b = (unsigned char)fminf(255.0f, fmaxf(0.0f, b + 0.5f));
+    }
+    tex = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+    return tex;
 }

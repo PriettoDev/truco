@@ -162,7 +162,16 @@ static void gerar_tampo(void) {
     tampoInvertido = 1;
 }
 
+/* o ambiente de cada assento ja TRATADO (TEMA_AMBIENTE_*), feito uma vez
+   em fundo_mesa_iniciar; sem o arquivo do assento, fica invalido */
+static Texture2D ambienteTratado[4];
+
 void fundo_mesa_iniciar(void) {
+    for (int s = 0; s < 4; s++) {
+        RecursoId id = (RecursoId)(REC_FUNDO_AMBIENTE + s);
+        if (recurso_existe(id))
+            ambienteTratado[s] = recurso_textura_tratada(id, TEMA_AMBIENTE_DESFOQUE, TEMA_AMBIENTE_SATURACAO, TEMA_AMBIENTE_ESCURECE);
+    }
     if (recurso_existe(REC_FUNDO_TAMPO)) {
         /* Qualquer lado ate o limite de 4096 (recursos.c recusa acima):
            a grade usa coordenadas de 0 a 1, nao pixels. So precisa ser
@@ -183,6 +192,10 @@ void fundo_mesa_iniciar(void) {
 }
 
 void fundo_mesa_encerrar(void) {
+    for (int s = 0; s < 4; s++) {
+        if (IsTextureValid(ambienteTratado[s])) UnloadTexture(ambienteTratado[s]);
+        ambienteTratado[s] = (Texture2D){ 0 };
+    }
     /* A do arquivo e de recursos.c; so a gerada e daqui. */
     if (tampoPronto && tampoInvertido) UnloadRenderTexture(tampoGerado);
     tampoPronto = 0;
@@ -193,13 +206,50 @@ void fundo_mesa_encerrar(void) {
 /* Cantos escuros e chao com luz quente: elipses na tela (nao no mundo),
    centradas no meio da mesa. Ficam paradas no giro: em volta do centro a
    cena e simetrica, so o tampo e o que esta nele giram. */
-static void desenhar_ambiente(Vector2 centro) {
+static int ambienteDe = -1, ambientePara = -1;   /* -1: pelo giro */
+static float ambienteMistura;
+
+void fundo_mesa_definir_ambiente(int de, int para, float mistura) {
+    ambienteDe = de;
+    ambientePara = para;
+    ambienteMistura = mistura < 0.0f ? 0.0f : (mistura > 1.0f ? 1.0f : mistura);
+}
+
+/* A imagem do assento: a dele, se existir; senao ambiente.png. */
+static RecursoId ambiente_do_assento(int s) {
+    RecursoId id = (RecursoId)(REC_FUNDO_AMBIENTE + ((s % 4) + 4) % 4);
+    return recurso_existe(id) ? id : REC_FUNDO_AMBIENTE;
+}
+
+static void desenhar_ambiente_tratado(RecursoId id, float alfa) {
+    Texture2D t = ambienteTratado[id - REC_FUNDO_AMBIENTE];
+    const Rectangle tela = { 0, 0, TELA_LARGURA, TELA_ALTURA };
+    if (IsTextureValid(t))
+        DrawTexturePro(t, (Rectangle){ 0, 0, (float)t.width, (float)t.height }, tela, (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, alfa));
+    else
+        recurso_desenhar(id, tela, 0, Fade(WHITE, alfa));
+}
+
+static void desenhar_ambiente(Vector2 centro, float giro) {
     Vector2 pts[3][SEGMENTOS + 1];
     const float raios[3] = { 0.0f, 620.0f, 1300.0f };
     const Color cores[3] = { TEMA_FUNDO_LUZ, misturar(TEMA_FUNDO_LUZ, TEMA_FUNDO_ESCURO, 0.55f), TEMA_FUNDO_ESCURO };
 
     if (recurso_existe(REC_FUNDO_AMBIENTE)) {
-        recurso_desenhar(REC_FUNDO_AMBIENTE, (Rectangle){ 0, 0, TELA_LARGURA, TELA_ALTURA }, 0, WHITE);
+        RecursoId de, para;
+        if (ambienteDe < 0) {
+            /* sem quem diga (gabarito, capturas): o assento mais perto */
+            de = para = ambiente_do_assento((int)lroundf(giro / 90.0f));
+        } else {
+            de = ambiente_do_assento(ambienteDe);
+            para = ambiente_do_assento(ambientePara);
+        }
+        /* A nova entra por cima da antiga (nunca as duas meio apagadas
+           sobre o preto); sem as imagens extras, de == para e o desenho e
+           um so, igual ao de sempre. */
+        desenhar_ambiente_tratado(de, 1.0f);
+        if (para != de && ambienteMistura > 0.0f)
+            desenhar_ambiente_tratado(para, ambienteMistura);
         return;
     }
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO);
@@ -251,11 +301,33 @@ void fundo_mesa_desenhar(float giro) {
     /* Os triangulos sao montados em qualquer sentido (a projecao inverte
        metade deles): sem descarte, todos aparecem. */
     rlDisableBackfaceCulling();
-    desenhar_ambiente(centro);
+    desenhar_ambiente(centro, giro);
 
     /* Sombra no chao, embaixo e um pouco maior que a mesa. */
     anel(BORDA_RAIO * 1.12f, -0.55f, giro, sombra);
     faixa(ponto, Fade(BLACK, 0.55f), sombra, Fade(BLACK, 0.0f));
+
+    /* Sombra da mesa sobre o ambiente (TEMA_SOMBRA_MESA_*): parte da borda
+       projetada do tampo e vai para fora na tela, perpendicular a ela,
+       apagando em curva (tres aneis: forte, um terco, zero) para nao ter
+       borda visivel. O tampo, desenhado depois, cobre o lado de dentro. */
+    if (TEMA_SOMBRA_MESA_FORCA > 0.0f) {
+        static Vector2 borda[SEGMENTOS + 1], meio[SEGMENTOS + 1], fim[SEGMENTOS + 1];
+        anel(BORDA_RAIO, 0.0f, giro, borda);
+        for (int i = 0; i <= SEGMENTOS; i++) {
+            /* a tangente pelos vizinhos (o anel fecha: 0 e SEGMENTOS sao o
+               mesmo ponto); a normal aponta para longe do centro da mesa */
+            Vector2 a = borda[i == 0 ? SEGMENTOS - 1 : i - 1], b = borda[i == SEGMENTOS ? 1 : i + 1];
+            Vector2 n = { -(b.y - a.y), b.x - a.x };
+            float len = sqrtf(n.x * n.x + n.y * n.y);
+            if (len > 0.0f) { n.x /= len; n.y /= len; }
+            if (n.x * (borda[i].x - centro.x) + n.y * (borda[i].y - centro.y) < 0.0f) { n.x = -n.x; n.y = -n.y; }
+            meio[i] = (Vector2){ borda[i].x + n.x * TEMA_SOMBRA_MESA_LARGURA * 0.45f, borda[i].y + n.y * TEMA_SOMBRA_MESA_LARGURA * 0.45f };
+            fim[i] = (Vector2){ borda[i].x + n.x * TEMA_SOMBRA_MESA_LARGURA, borda[i].y + n.y * TEMA_SOMBRA_MESA_LARGURA };
+        }
+        faixa(borda, Fade(BLACK, TEMA_SOMBRA_MESA_FORCA), meio, Fade(BLACK, TEMA_SOMBRA_MESA_FORCA * 0.33f));
+        faixa(meio, Fade(BLACK, TEMA_SOMBRA_MESA_FORCA * 0.33f), fim, Fade(BLACK, 0.0f));
+    }
 
     /* Lateral do tampo: faixa entre a borda de cima e a de baixo. O tampo
        vem depois e cobre a metade de tras. Lateral e sombra sao simetricas
