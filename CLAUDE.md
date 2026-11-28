@@ -250,7 +250,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   projetada pela câmera numa grade 32x32: gira junto com a câmera. Sem o
   arquivo, o tampo de madeira é desenhado em código numa textura igual, uma
   vez, no início (fundo_mesa_iniciar); o anel da zona e os 4 losangos só
-  existem nessa madeira provisória (com o arquivo, não são desenhados). O AMBIENTE em volta
+  existem nessa madeira provisória (com o arquivo, não são desenhados).
+  ARTE DO TAMPO (28/11/2026): madeira caramelo pintada, tábuas com frestas
+  suaves, sem marcas de copo, com um anel pintado de ~897 px (a zona é
+  869: as jogadas ficam dentro dele nos 4 assentos). Gerada por
+  gui/ferramentas/tampo.py do original (fora do repositório): o fundo
+  preto sai pela GEOMETRIA (círculo ajustado a 720 pontos da borda, raio
+  reduzido do pior desvio para dentro, 1 px de suavização), LANCZOS até
+  2048. Carregada com mipmaps e filtro trilinear. O AMBIENTE em volta
   (assets/fundo/ambiente.png ou o degradê) fica parado; lateral e sombra no
   chão são simétricas e ficam em código. Os
   degradês usam triângulos com cor por vértice; ao desligar o descarte de
