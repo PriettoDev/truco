@@ -230,13 +230,16 @@ static void desenhar_quadro(Rectangle r, float borda, float alfa, int cenario) {
     anotar_quadro(r, borda * 0.5f);
     sombra_do_quadro(r, alfa, cenario);
     nove_fatias(t, TEMA_QUADRO_FATIA, TEMA_QUADRO_FATIA, r, borda, alfa);
+    /* O FIO DOURADO na beirada de toda moldura em codigo (campos,
+       plaquinhas, ESC, abertura, o topo da partida e o provisorio dos
+       paineis grandes): combina com o filete da arte dos paineis grandes.
+       2 px nas molduras largas, 1,5 nas finas (a dos campos tem 9). */
+    DrawRectangleLinesEx(r, borda >= 16.0f ? 2.0f : 1.5f, Fade(TEMA_COR_MOLDURA, alfa));
     if (cenario) {
-        /* os dois fios da moldura provisoria de cenario: dourado de 2 px
-           por fora (a borda que se le contra a parede) e escuro por dentro,
-           na quina da madeira com a lousa (onde a madeira acaba na fatia:
+        /* e, so no provisorio de cenario, um fio escuro por dentro, na
+           quina da madeira com a lousa (onde a madeira acaba na fatia:
            F - 8 de F) */
         float dentro = borda * (TEMA_QUADRO_FATIA - 8) / TEMA_QUADRO_FATIA;
-        DrawRectangleLinesEx(r, 2.0f, Fade(TEMA_COR_MOLDURA, alfa));
         DrawRectangleLinesEx((Rectangle){ r.x + dentro - 1.0f, r.y + dentro - 1.0f, r.width - 2.0f * dentro + 2.0f,
                                           r.height - 2.0f * dentro + 2.0f },
                              2.0f, Fade(TEMA_COR_CONTORNO, alfa));

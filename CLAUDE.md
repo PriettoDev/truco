@@ -308,9 +308,11 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   na tela, 44 px de borda e a lousa a 40 px da beirada) só nos PAINÉIS
   GRANDES (colunas do menu, fim, MURAL, VAR e VEZ DE: ui_painel_cenario e
   ui_painel_arte; o conteúdo fica dentro da lousa e a conferência dos
-  quadros mede assim), e a moldura fina EM CÓDIGO (madeira e lousa) em
-  todo o resto: campos, plaquinhas, abas, o painel do ESC, a abertura e
-  os três painéis do topo da partida (a arte no topo espera decisão); BOTÕES de cor
+  quadros mede assim), e a moldura fina EM CÓDIGO (madeira e lousa, com
+  um fio dourado de 2 px na beirada, 1,5 nas finas, para combinar com o
+  filete da arte) em todo o resto: campos, plaquinhas, o painel do ESC, a
+  abertura e os três painéis do topo da partida (decisão de 27/11/2026:
+  a arte não cabe no topo); as abas já têm o contorno dourado; BOTÕES de cor
   sólida; a DICA DE TECLA (ui_dica: só a tecla de 54 px, clara, com a
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
