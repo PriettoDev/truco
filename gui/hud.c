@@ -92,7 +92,7 @@ static void desenhar_ordem(const HudDados *d) {
     Rectangle r = HUD_ORDEM, in = por_dentro(r);
     float alfaDest;
     Vector2 dest = destaque_animado(d, &alfaDest);
-    ui_quadro(r, TOPO_BORDA, 1.0f);
+    ui_quadro_fino(r, TOPO_BORDA, 1.0f);
     ui_giz(FONTE_TITULO, "ORDEM DA RODADA", in.x + in.width * 0.5f, in.y - 2.0f, 28.0f, TEMA_COR_MOLDURA);
     /* setinhas discretas entre um retrato e o seguinte: le como sequencia */
     for (int k = 0; k + 1 < d->qtdOrdem; k++) {
@@ -312,7 +312,7 @@ static void desenhar_placar(const HudDados *d) {
        da ponta da garrafa (assentos 0 e 1) e tem de parecer uma placa por
        cima do cenario. */
     ui_sombra_painel(r, 1.0f);
-    ui_quadro(r, TOPO_BORDA, 1.0f);
+    ui_quadro_fino(r, TOPO_BORDA, 1.0f);
     /* time azul SEMPRE a esquerda, vermelho a direita */
     metade_do_time(d, 0, (Rectangle){ in.x, in.y, metade, in.height });
     metade_do_time(d, 1, (Rectangle){ in.x + metade + PLACAR_MEIO, in.y, metade, in.height });
@@ -370,7 +370,7 @@ static void desenhar_cartas_fortes(const HudDados *d) {
     Rectangle placa = { xv - 4.0f, base - 32.0f, lv + 8.0f, 32.0f };
     Carta manilhas[4];
 
-    ui_quadro(r, TOPO_BORDA, 1.0f);
+    ui_quadro_fino(r, TOPO_BORDA, 1.0f);
     ui_giz(FONTE_TITULO, "CARTAS MAIS FORTES", in.x + in.width * 0.5f, in.y - 2.0f, 28.0f, TEMA_COR_MOLDURA);
     /* O painel acompanha a vira da mesa: vira de costas quando ela entra no
        monte (fim da mao) e de face quando ela pousa na distribuicao. */

@@ -314,7 +314,13 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   ambiente escurece numa faixa macia de 70 px para fora da borda
   projetada do tampo, de 35% de preto até 0 (TEMA_SOMBRA_MESA_*), antes
   do tampo, nunca sobre crachás e HUD. UMA IMAGEM POR ASSENTO (opcional):
-  fundo/ambiente_1.png a _3.png; sem a sua, o assento usa ambiente.png. A
+  fundo/ambiente_1.png a _3.png; sem a sua, o assento usa ambiente.png.
+  Instaladas (28/11/2026): ambiente_1 (balcão e freezer, sem
+  deslocamento) e ambiente_3 (o canto do menu, SUBINDO 110 px: o canto
+  do piso de y 385 para 275); o assento 2 usa ambiente.png até a parede
+  dele ser aprovada. Cada parede tem o seu deslocamento na tabela PAREDES
+  do ambiente.py (a referência é a linha do piso da parede 0, y ~242;
+  negativo sobe, e a faixa de baixo é o chão escuro espelhado). A
   troca acontece no giro da troca de jogador (cena borrada, VEZ DE na
   frente): a nova entra por cima da antiga entre 25% e 75% do caminho
   (TEMA_AMBIENTE_TROCA_*). O horizonte do chão pintado (y ~ -50 com os 75
@@ -405,11 +411,16 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   na tela, 44 px de borda e a lousa a 40 px da beirada) só nos PAINÉIS
   GRANDES (colunas do menu, fim, MURAL, VAR e VEZ DE: ui_painel_cenario e
   ui_painel_arte; o conteúdo fica dentro da lousa e a conferência dos
-  quadros mede assim), e a moldura fina EM CÓDIGO (madeira e lousa, com
-  um fio dourado de 2 px na beirada, 1,5 nas finas, para combinar com o
-  filete da arte) em todo o resto: campos, plaquinhas, o painel do ESC, a
-  abertura e os três painéis do topo da partida (decisão de 27/11/2026:
-  a arte não cabe no topo); as abas já têm o contorno dourado; BOTÕES de cor
+  quadros mede assim); a MOLDURA FINA PINTADA (ui/moldura_fina.png, 480
+  x 480 em 9 fatias: faixa de 26 e fatia de 34, a tachinha e a curva de
+  dentro inteiras no canto; madeira no caramelo do quadro.png, fio e
+  tachinhas dourados; gui/ferramentas/moldura.py) nos TRÊS PAINÉIS DO
+  TOPO da partida (ui_quadro_fino, 28/11/2026): a madeira com 16 px, a
+  espessura da moldura em código, sobre a lousa; a área útil não muda;
+  e a moldura fina EM CÓDIGO (madeira e lousa, com um fio dourado de 2
+  px na beirada, 1,5 nas finas, para combinar com o filete da arte) em
+  todo o resto: campos, plaquinhas, o painel do ESC, a abertura e, sem
+  o arquivo, o topo da partida; as abas já têm o contorno dourado; BOTÕES de cor
   sólida; a DICA DE TECLA (ui_dica: só a tecla de 54 px, clara, com a
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no

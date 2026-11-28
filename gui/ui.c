@@ -269,6 +269,27 @@ void ui_quadro(Rectangle r, float borda, float alfa) {
     desenhar_quadro(r, borda, alfa, 0);
 }
 
+void ui_quadro_fino(Rectangle r, float borda, float alfa) {
+    Texture2D m;
+    float k;
+    if (!recurso_existe(REC_UI_MOLDURA_FINA)) {
+        desenhar_quadro(r, borda, alfa, 0);
+        return;
+    }
+    m = recurso_textura(REC_UI_MOLDURA_FINA);
+    k = (float)m.width / TEMA_MOLDURA_FINA_LADO;   /* uma arte maior tem fatias maiores */
+    anotar_quadro(r, borda * 0.5f);
+    sombra_do_quadro(r, alfa, 0);
+    /* a lousa por baixo: so a fatia do meio do quadro em codigo, ate a
+       metade da madeira (a curva de dentro dos cantos mostra a lousa) */
+    nove_fatias(quadro_provisorio(0), TEMA_QUADRO_FATIA, TEMA_QUADRO_FATIA,
+                (Rectangle){ r.x + borda * 0.5f, r.y + borda * 0.5f, r.width - borda, r.height - borda }, 0.0f, alfa);
+    /* a moldura: a faixa da imagem vira 'borda' px na tela, e o canto, a
+       fatia na mesma escala */
+    nove_fatias(m, TEMA_MOLDURA_FINA_FATIA * k, TEMA_MOLDURA_FINA_FATIA * k, r,
+                borda * TEMA_MOLDURA_FINA_FATIA / TEMA_MOLDURA_FINA_FAIXA, alfa);
+}
+
 void ui_painel_cenario(Rectangle r, float alfa) {
     if (!desenhar_arte(r, alfa, 1)) desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 1);
 }

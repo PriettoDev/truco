@@ -200,6 +200,17 @@
    9 fatias, os cantos de TEMA_QUADRO_FATIA px nunca deformam. Moldura de
    madeira na borda, lousa no meio. */
 #define TEMA_IMG_QUADRO       "ui/quadro.png"             /*  480 x 480, fatias de 88 */
+/* MOLDURA FINA dos tres paineis do topo da partida (gui/ferramentas/
+   moldura.py): madeira caramelo, fio dourado e uma tachinha em cada canto,
+   miolo transparente. FAIXA e a espessura da madeira na imagem (do lado de
+   fora ao buraco) e FATIA o canto das 9 fatias (a tachinha e a curva de
+   dentro inteiras; os lados sao so a faixa reta). Na tela a faixa tem a
+   espessura da moldura em codigo de hoje (TOPO_BORDA): a area util dos
+   paineis nao muda. Sem o arquivo, vale a moldura em codigo. */
+#define TEMA_IMG_MOLDURA_FINA "ui/moldura_fina.png"       /*  480 x 480, 9 fatias */
+#define TEMA_MOLDURA_FINA_LADO   480
+#define TEMA_MOLDURA_FINA_FAIXA   26
+#define TEMA_MOLDURA_FINA_FATIA   34
 /* O provisorio em codigo (quadro de todas as pecas pequenas e, sem a arte,
    dos paineis grandes): 384 px com fatias de 64. */
 #define TEMA_QUADRO_LADO   384

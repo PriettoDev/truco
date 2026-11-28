@@ -33,6 +33,10 @@ void ui_fundo(float alfa);
    as mesmas fatias: madeira na borda e lousa escura no meio. 'borda' e a
    largura da moldura na tela, em px. */
 void ui_quadro(Rectangle r, float borda, float alfa);
+/* Os paineis do topo da partida: a MOLDURA FINA pintada (ui/moldura_fina.png)
+   com a madeira na espessura 'borda' e a lousa por baixo; sem o arquivo, a
+   moldura em codigo (ui_quadro). A area util e a mesma nos dois casos. */
+void ui_quadro_fino(Rectangle r, float borda, float alfa);
 /* SOMBRA MACIA: a peca unica de toda sombra da interface. A sombra de um
    retangulo arredondado deslocada 'deslocamento' px para baixo, que
    comeca na borda dele e esmaece de forma continua ate zero em

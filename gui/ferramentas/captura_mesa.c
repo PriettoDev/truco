@@ -31,6 +31,8 @@ static void desenhar_como(int visto) {
     MesaTela m;
     HudDados hud = dados_do_hud();
     float giro = layout_angulo_do_assento(visto);
+    /* a parede DESTE assento (o main_gui guarda a do assento da partida) */
+    fundo_mesa_definir_ambiente(visto, visto, 1.0f);
     fundo_mesa_desenhar(giro);           /* camadas como no main_gui.c */
     objetos_mesa_desenhar_sombras(giro);
     /* a mesma mesa do jogo (do inventario), so que de outro assento */
@@ -666,6 +668,19 @@ int main(void) {
                     outroVisto = 1;
                     capturar("49_placar_14W_assento1", LONGE);
                     outroVisto = -1;
+                    /* A TROCA DE FUNDO: cada assento tem a sua parede
+                       (fundo/ambiente_N.png). Joga a carta da vez e
+                       fotografa a troca inteira a cada 0,1 s (pouso,
+                       cobertura entrando, giro com o VEZ DE, chegada): a
+                       parede nova entra no meio do giro, com a cena borrada
+                       e o painel na frente */
+                    jogar(0);
+                    for (int k = 0; k < 26; k++) {
+                        char nome[40];
+                        snprintf(nome, sizeof nome, "50_troca_fundo_%02d", k);
+                        capturar(nome, LONGE);
+                        passar(0.1f - 1.0f / 60.0f, LONGE);
+                    }
                     TraceLog(LOG_INFO, "CAPTURA: placar de %d px; nome de 14 W a 34 px: %.0f px de largura", (int)HUD_PLACAR.width,
                              ui_medir(FONTE_TITULO, times[0], 34.0f, 1.0f).x);
                 }

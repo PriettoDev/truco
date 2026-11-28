@@ -31,6 +31,7 @@ typedef enum {
     REC_GRITO_FUNDO,       /* o estouro atras da palavra do pedido */
 
     REC_UI_QUADRO,         /* quadro de bar em 9 fatias (ui.c) */
+    REC_UI_MOLDURA_FINA,   /* a moldura dos paineis do topo da partida (ui.c) */
     REC_UI_TIME_AZUL,      /* arte dos times, na ordem das duplas internas */
     REC_UI_TIME_VERMELHO,
     REC_MENU_FUNDO,        /* o bar atras do menu, com folga para o movimento */

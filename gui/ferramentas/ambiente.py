@@ -1,64 +1,83 @@
-"""O AMBIENTE em volta da mesa (assets/fundo/ambiente.png, 1920x1080, ou
-ambiente_N.png, uma por assento) a partir do original grande, que fica
-FORA do repositorio.
+"""O AMBIENTE em volta da mesa: assets/fundo/ambiente.png (assento 0) e
+ambiente_1.png a ambiente_3.png (um por assento), 1920x1080, a partir dos
+originais grandes, que ficam FORA do repositorio.
 
 Cobre a tela inteira SEM DISTORCER: recorta no meio a maior janela 16:9
 que cabe no original (o que sobra sai igual dos dois lados) e reduz com
 LANCZOS.
 
-DESLOCAMENTO (--descer N): a imagem desce N px da tela (o que tinha
-atras da linha do topo aparece abaixo dela; o que sai embaixo ja ficava
-atras da mesa). A faixa que sobra no topo e a parede escura de cima
-ESTENDIDA: as N primeiras linhas da parede LISA (PAREDE_LISA, sem objeto)
-espelhadas para cima e repetidas na largura (no meio a emenda e continua
-por construcao, as tabuas verticais seguem), escurecendo aos poucos para
-o alto. Onde ha objeto encostando no alto, ele termina na emenda, que
-fica atras dos paineis do topo. Precisa de
-pelo menos N linhas de parede no alto da arte. O jogo desenha a imagem parada, atras de tudo; o que ela mostra
-de verdade (o resto fica atras do tampo e da linha do topo) esta em
-assets/gabarito/ambiente_molde.png.
+DESLOCAMENTO (PAREDES, em px da tela; a referencia e a parede 0: a linha
+entre a parede e o piso cai perto da mesma altura em todas, y ~240):
+  - positivo: a imagem DESCE (o que estava atras da linha do topo aparece
+    abaixo dela; o que sai embaixo ja ficava atras da mesa). A faixa que
+    sobra no topo e a parede escura ESTENDIDA: as primeiras linhas da
+    parede LISA (colunas sem objeto no alto) espelhadas para cima e
+    repetidas na largura, escurecendo para o alto. Onde ha objeto
+    encostando no alto, ele termina na emenda, atras dos paineis do topo;
+  - negativo: a imagem SOBE. A faixa que sobra embaixo e o chao escuro
+    ESTENDIDO: as ultimas linhas espelhadas para baixo (a emenda e
+    continua por construcao) e escurecendo; fica atras da mesa.
 
-Uso: python3 gui/ferramentas/ambiente.py <original.png> assets/fundo/ambiente.png [--descer N]
+O tratamento de fundo (desfoque, saturacao, brilho) e a sombra da mesa sao
+do jogo (TEMA_AMBIENTE_*, TEMA_SOMBRA_MESA_*), nao deste script. O que cada
+imagem mostra de verdade esta em assets/gabarito/ambiente_molde.png.
+
+Uso: python3 gui/ferramentas/ambiente.py <pasta dos originais> assets/fundo
+     (gera as quatro, com os deslocamentos de PAREDES)
+     python3 gui/ferramentas/ambiente.py <original.png> <saida.png> [--descer N]
+     (uma so, para testar outro deslocamento; N negativo sobe)
 """
+import os
 import sys
 from PIL import Image
 
 L_SAIDA, A_SAIDA = 1920, 1080
 
-ESCURECE_TOPO = 0.25   # o alto da faixa estendida fica 25% mais escuro
-PAREDE_LISA = (470, 1240)   # colunas (na saida) so de parede, sem objeto no alto
+# arquivo de saida: (original, deslocamento em px da tela, colunas de parede lisa)
+PAREDES = {
+    'ambiente.png':   ('magnific_music-wall-background-no-table_cp7qhQF0eP.png', 75, (470, 1240)),
+    'ambiente_1.png': ('magnific_warm-boteco-storage-wall_1loz8mSr4r.png', 0, (400, 1300)),
+    # o canto do piso e bem mais baixo (y 385): subindo 110 ele chega perto da referencia (y 275);
+    # escolha de 28/11/2026
+    'ambiente_3.png': ('magnific_warm-boteco-corner-at-night_gOaM7rLSXO.png', -110, (860, 1380)),
+}
+ESCURECE_PONTA = 0.25   # a ponta da faixa estendida fica 25% mais escura
 
 
-def descer(img, n):
-    """Desce a imagem n px e estende a parede de cima no espaco que sobra."""
-    if n <= 0:
+def escurecer_para(faixa, para_cima):
+    """Escurece a faixa aos poucos: 0 na emenda, ESCURECE_PONTA na ponta."""
+    L, n = faixa.size
+    escuro = Image.new('L', (1, n))
+    for y in range(n):
+        t = (y + 0.5) / n
+        escuro.putpixel((0, y), int(255 * ESCURECE_PONTA * ((1.0 - t) if para_cima else t)))
+    return Image.composite(Image.new('RGB', (L, n)), faixa, escuro.resize((L, n)))
+
+
+def deslocar(img, n, lisa):
+    if n == 0:
         return img
     L, A = img.size
     out = Image.new('RGB', (L, A))
-    out.paste(img.crop((0, 0, L, A - n)), (0, n))
-    # so a parede LISA (sem objeto encostando no alto): espelhada e
-    # repetida na largura; onde ha objeto ele termina na emenda, que fica
-    # atras dos paineis do topo
-    x0, x1 = PAREDE_LISA
-    lisa = img.crop((x0, 0, x1, n)).transpose(Image.FLIP_TOP_BOTTOM)
-    faixa = Image.new('RGB', (L, n))
-    for x in range(x0 - (x1 - x0) * ((x0 + x1 - x0 - 1) // (x1 - x0)), L, x1 - x0):
-        faixa.paste(lisa, (x, 0))
-    # escurece do alto (25%) ate a emenda (0%), linha a linha
-    escuro = Image.new('L', (1, n))
-    for y in range(n):
-        escuro.putpixel((0, y), int(255 * ESCURECE_TOPO * (1.0 - (y + 0.5) / n)))
-    faixa = Image.composite(Image.new('RGB', (L, n)), faixa, escuro.resize((L, n)))
-    out.paste(faixa, (0, 0))
+    if n > 0:   # desce: a parede lisa espelhada e repetida no topo
+        out.paste(img.crop((0, 0, L, A - n)), (0, n))
+        x0, x1 = lisa
+        pedaco = img.crop((x0, 0, x1, n)).transpose(Image.FLIP_TOP_BOTTOM)
+        faixa = Image.new('RGB', (L, n))
+        x = x0 - (x1 - x0) * ((x0 + (x1 - x0) - 1) // (x1 - x0))
+        while x < L:
+            faixa.paste(pedaco, (x, 0))
+            x += x1 - x0
+        out.paste(escurecer_para(faixa, True), (0, 0))
+    else:       # sobe: o chao de baixo espelhado para baixo
+        n = -n
+        out.paste(img.crop((0, n, L, A)), (0, 0))
+        faixa = img.crop((0, A - n, L, A)).transpose(Image.FLIP_TOP_BOTTOM)
+        out.paste(escurecer_para(faixa, False), (0, A - n))
     return out
 
 
-if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    n = int(sys.argv[sys.argv.index('--descer') + 1]) if '--descer' in sys.argv else 0
-    if '--descer' in sys.argv:
-        args.remove(str(n))
-    origem, saida = args[0], args[1]
+def gerar(origem, n, lisa):
     im = Image.open(origem).convert('RGB')
     W, H = im.size
     # a maior janela 16:9 dentro do original, centrada
@@ -66,7 +85,20 @@ if __name__ == '__main__':
         l = round(H * L_SAIDA / A_SAIDA); caixa = ((W - l) // 2, 0, (W - l) // 2 + l, H)
     else:
         a = round(W * A_SAIDA / L_SAIDA); caixa = (0, (H - a) // 2, W, (H - a) // 2 + a)
-    out = descer(im.crop(caixa).resize((L_SAIDA, A_SAIDA), Image.LANCZOS), n)
-    out.save(saida, optimize=True)
-    print('original %d x %d; recorte %s (%d x %d); descendo %d px; salvo %s %s' %
-          (W, H, caixa, caixa[2] - caixa[0], caixa[3] - caixa[1], n, saida, out.size))
+    return deslocar(im.crop(caixa).resize((L_SAIDA, A_SAIDA), Image.LANCZOS), n, lisa)
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--descer' in sys.argv:
+        n = int(sys.argv[sys.argv.index('--descer') + 1])
+        args = [a for a in args if a != str(n)]
+        saida = args[1]
+        lisa = PAREDES.get(os.path.basename(saida), (None, 0, (470, 1240)))[2]
+        gerar(args[0], n, lisa).save(saida, optimize=True)
+        print('%s: descendo %d px' % (saida, n))
+    else:
+        pasta, destino = args[0], args[1]
+        for arq, (nome, n, lisa) in PAREDES.items():
+            gerar(os.path.join(pasta, nome), n, lisa).save(os.path.join(destino, arq), optimize=True)
+            print('%-15s %s, %s %d px' % (arq, nome, 'descendo' if n >= 0 else 'subindo', abs(n)))
