@@ -211,22 +211,26 @@ void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade) {
     EndBlendMode();
 }
 
-static void anotar_quadro(Rectangle r, float borda);
+static void anotar_quadro(Rectangle r, float margem);
 static void anotar_cenario(Rectangle r);
 
-static void desenhar_quadro(Rectangle r, float borda, float alfa, int cenario) {
-    Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio(cenario);
-    /* sombra macia no que esta atras, para o quadro descolar da mesa (os
-       grandes mais forte; sobre o cenario, a mais forte de todas) */
-    anotar_quadro(r, borda);
+/* sombra macia no que esta atras, para o quadro descolar da mesa (os
+   grandes mais forte; sobre o cenario, a mais forte de todas) */
+static void sombra_do_quadro(Rectangle r, float alfa, int cenario) {
     if (cenario) ui_sombra(r, TEMA_SOMBRA_CENARIO_DY, TEMA_SOMBRA_CENARIO_ESPALHA, TEMA_SOMBRA_CENARIO_OPAC * alfa);
     else if (r.height >= TEMA_SOMBRA_PAINEL_ALTURA) ui_sombra_painel(r, alfa);
     else ui_sombra_peca(r, alfa);
-    /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
-       fatias de 128) */
-    nove_fatias(t, (float)t.width * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO,
-                (float)t.height * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO, r, borda, alfa);
-    if (cenario && !recurso_existe(REC_UI_QUADRO)) {
+}
+
+/* O quadro EM CODIGO (o provisorio): todas as pecas pequenas, o topo da
+   partida e, sem a arte, os paineis grandes. O conteudo pode chegar ate a
+   metade da moldura. */
+static void desenhar_quadro(Rectangle r, float borda, float alfa, int cenario) {
+    Texture2D t = quadro_provisorio(cenario);
+    anotar_quadro(r, borda * 0.5f);
+    sombra_do_quadro(r, alfa, cenario);
+    nove_fatias(t, TEMA_QUADRO_FATIA, TEMA_QUADRO_FATIA, r, borda, alfa);
+    if (cenario) {
         /* os dois fios da moldura provisoria de cenario: dourado de 2 px
            por fora (a borda que se le contra a parede) e escuro por dentro,
            na quina da madeira com a lousa (onde a madeira acaba na fatia:
@@ -240,12 +244,38 @@ static void desenhar_quadro(Rectangle r, float borda, float alfa, int cenario) {
     if (cenario) anotar_cenario(r);
 }
 
+/* A ARTE ui/quadro.png nos paineis grandes, com 44 px de borda; devolve 0
+   sem o arquivo (quem chama usa o quadro em codigo). O conteudo fica
+   dentro da lousa dela (UI_PAINEL_ARTE_MARGEM), nao so da metade da
+   moldura: a madeira e o filete sao largos. */
+static int desenhar_arte(Rectangle r, float alfa, int cenario) {
+    Texture2D t;
+    if (!recurso_existe(REC_UI_QUADRO)) return 0;
+    t = recurso_textura(REC_UI_QUADRO);
+    anotar_quadro(r, UI_PAINEL_ARTE_MARGEM);
+    sombra_do_quadro(r, alfa, cenario);
+    /* a fatia na imagem acompanha o tamanho dela (uma arte com o dobro
+       tem fatias com o dobro) */
+    nove_fatias(t, (float)t.width * TEMA_QUADRO_ARTE_FATIA / TEMA_QUADRO_ARTE_LADO,
+                (float)t.height * TEMA_QUADRO_ARTE_FATIA / TEMA_QUADRO_ARTE_LADO, r, UI_PAINEL_ARTE_BORDA, alfa);
+    if (cenario) anotar_cenario(r);
+    return 1;
+}
+
 void ui_quadro(Rectangle r, float borda, float alfa) {
     desenhar_quadro(r, borda, alfa, 0);
 }
 
 void ui_painel_cenario(Rectangle r, float alfa) {
-    desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 1);
+    if (!desenhar_arte(r, alfa, 1)) desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 1);
+}
+
+float ui_painel_margem(void) {
+    return recurso_existe(REC_UI_QUADRO) ? UI_PAINEL_ARTE_MARGEM : UI_QUADRO_BORDA;
+}
+
+void ui_painel_arte(Rectangle r, float alfa) {
+    if (!desenhar_arte(r, alfa, 0)) desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 0);
 }
 
 void ui_cenario_escurecer(Rectangle area, float alfa) {
@@ -273,7 +303,7 @@ static int vistosMax, *vistosQtd, ocultarTexto, textoIsento;
 /* Os quadros e elementos da tela que esta sendo anotada. */
 #define UI_MAX_QUADROS   48
 #define UI_MAX_ELEMENTOS 256
-static struct { Rectangle r; float borda; } quadros[UI_MAX_QUADROS];
+static struct { Rectangle r; float margem; } quadros[UI_MAX_QUADROS];
 static struct { Rectangle r; char nome[40]; } elementos[UI_MAX_ELEMENTOS];
 static int qtdQuadros, qtdElementos;
 /* Os paineis sobre cenario da tela anotada (contraste da borda, leitura.c). */
@@ -307,18 +337,19 @@ void ui_leitura_elemento(Rectangle r, const char *nome) {
     qtdElementos++;
 }
 
-static void anotar_quadro(Rectangle r, float borda) {
+static void anotar_quadro(Rectangle r, float margem) {
     if (!vistos || qtdQuadros >= UI_MAX_QUADROS) return;
     quadros[qtdQuadros].r = r;
-    quadros[qtdQuadros].borda = borda;
+    quadros[qtdQuadros].margem = margem;
     qtdQuadros++;
 }
 
-/* Cabe dentro do quadro: a moldura conta ate a metade (o texto pode chegar
-   perto da madeira, nunca passar por cima dela), 1 px de folga no
+/* Cabe dentro do quadro: a 'margem' a partir da beirada (no quadro em
+   codigo, a metade da moldura: o texto pode chegar perto da madeira, nunca
+   passar por cima dela; na arte, a lousa inteira), 1 px de folga no
    arredondamento. */
-static int cabe_no_quadro(Rectangle c, Rectangle q, float borda) {
-    float m = borda * 0.5f - 1.0f;
+static int cabe_no_quadro(Rectangle c, Rectangle q, float margem) {
+    float m = margem - 1.0f;
     return c.x >= q.x + m && c.y >= q.y + m && c.x + c.width <= q.x + q.width - m && c.y + c.height <= q.y + q.height - m;
 }
 
@@ -327,7 +358,7 @@ static int vazou(Rectangle c, const char *nome, const char *tela) {
     for (int k = 0; k < qtdQuadros; k++) {
         if (!CheckCollisionRecs(c, quadros[k].r)) continue;
         encosta = 1;
-        if (cabe_no_quadro(c, quadros[k].r, quadros[k].borda)) return 0;
+        if (cabe_no_quadro(c, quadros[k].r, quadros[k].margem)) return 0;
     }
     if (encosta)
         TraceLog(LOG_WARNING, "CONFERENCIA: quadros: \"%s\" sai do quadro em %s (%.0f,%.0f %.0fx%.0f)", nome, tela, c.x, c.y,

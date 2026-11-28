@@ -285,20 +285,25 @@ static int media_faixa(const Color *px, int w, int h, Rectangle r, int lado, int
     return 1;
 }
 
-/* PAINEIS SOBRE CENARIO: a borda de fora (os 2 px do fio dourado) contra
-   o fundo real logo ao lado (de 4 a 12 px para fora), nos quatro lados,
-   com pelo menos TEMA_CENARIO_CONTRASTE_MIN. Lado fora da tela nao conta. */
+/* PAINEIS SOBRE CENARIO: a borda de fora contra o fundo real logo ao
+   lado (de 4 a 12 px para fora), nos quatro lados, com pelo menos
+   TEMA_CENARIO_CONTRASTE_MIN. A "borda" e o anel de 1 px mais claro dos 8
+   px de dentro: no quadro em codigo, o fio dourado da beirada; na arte, o
+   filete dourado dela (a faixa de fora da arte e vinho escuro, e e o
+   filete que separa o painel da parede). Lado fora da tela nao conta. */
 static int conferir_bordas(const Color *px, int w, int h, const char *nome) {
     static const char *const LADO[4] = { "de cima", "de baixo", "da esquerda", "da direita" };
     Rectangle cen[8];
     int n = ui_leitura_cenarios(cen, 8), achou = 0;
     for (int i = 0; i < n; i++)
         for (int lado = 0; lado < 4; lado++) {
-            float borda[3], fora[3], lb, lf, c;
-            /* o fio: de -2 a -1 px (por dentro da borda) */
-            if (!media_faixa(px, w, h, cen[i], lado, -2, -1, borda) || !media_faixa(px, w, h, cen[i], lado, 4, 12, fora))
-                continue;
-            lb = luminancia(borda[0], borda[1], borda[2]);
+            float anel[3], fora[3], lb = -1.0f, lf, c;
+            int ok = 1;
+            for (int d = -8; d <= -1 && ok; d++) {
+                ok = media_faixa(px, w, h, cen[i], lado, d, d, anel);
+                if (ok) lb = fmaxf(lb, luminancia(anel[0], anel[1], anel[2]));
+            }
+            if (!ok || !media_faixa(px, w, h, cen[i], lado, 4, 12, fora)) continue;
             lf = luminancia(fora[0], fora[1], fora[2]);
             c = (fmaxf(lb, lf) + 0.05f) / (fminf(lb, lf) + 0.05f);
             ladosConferidos++;

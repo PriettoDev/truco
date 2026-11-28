@@ -105,7 +105,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `menu/fundo.png` | 2112 x 1188 | opaco | o bar atrás do menu, do fim e do VAR |
 | `ui/logo.png` | 1200 x 400 | transparente | título do menu (aparece com 780 x 260, no topo; não há frase embaixo dele; recorte limpo, a sombra é do jogo) |
 | `ui/pato.png` | 512 x 512 | transparente | mascote do menu (210 x 210) |
-| `ui/quadro.png` | 384 x 384 (9 fatias de 64) | opaco | moldura de todos os painéis e dos campos do menu (os botões são de cor sólida, em código) |
+| `ui/quadro.png` | 480 x 480 (9 fatias de 88) | cantos transparentes | moldura dos painéis grandes (colunas do menu, fim, MURAL, VAR, VEZ DE), com 44 px de borda na tela; campos, plaquinhas e o topo da partida usam a moldura em código |
 | `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (900 x 324; 1,25; 1,5 vez), voando de quem pediu até o centro da mesa |
 | `ui/grito_fundo.png` | 1400 x 900 | transparente | o estouro atrás da palavra do pedido (600 x 385; 1,25; 1,5 vez) |

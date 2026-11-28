@@ -26,8 +26,11 @@
 #define MENU_FAIXA           84.0f    /* faixa colorida com o nome da coluna */
 #define MENU_FAIXA_LETRA     58.0f
 #define MENU_CAMPO_ALTURA    76.0f
-#define MENU_CAMPO_TOPO      90.0f    /* do fim da faixa ao alto do primeiro campo (o rotulo fica nesse vao) */
-#define MENU_CAMPO_PASSO    136.0f    /* de um campo ao seguinte: rotulo e retrato sem encostar */
+/* Os campos ficam no mesmo lugar com e sem a arte da moldura: medidos a
+   partir da lousa da arte (UI_PAINEL_ARTE_MARGEM, a maior das duas), o
+   ultimo retrato termina 10 px antes da madeira de baixo. */
+#define MENU_CAMPO_TOPO      54.0f    /* do fim da faixa ao alto do primeiro campo (o rotulo fica nesse vao) */
+#define MENU_CAMPO_PASSO    130.0f    /* de um campo ao seguinte: rotulo e retrato sem encostar */
 #define MENU_RETRATO_RAIO    40.0f    /* o retrato de cada jogador, ao lado do campo dele */
 #define MENU_RETRATO_LARG   104.0f    /* o espaco que o retrato ocupa a esquerda do campo */
 #define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
@@ -55,7 +58,7 @@ Rectangle menu_area_coluna(int time) { return coluna(time); }
 Rectangle menu_area_campo(int campo) {
     Rectangle c = coluna(campo >= CAMPO_TIME_VERMELHO ? 1 : 0);
     int linha = campo % 3;   /* nome do time, jogador 1, jogador 2 */
-    Rectangle r = { c.x + 50.0f, c.y + MENU_FAIXA + MENU_CAMPO_TOPO + linha * MENU_CAMPO_PASSO, c.width - 100.0f,
+    Rectangle r = { c.x + 50.0f, c.y + UI_PAINEL_ARTE_MARGEM + MENU_FAIXA + MENU_CAMPO_TOPO + linha * MENU_CAMPO_PASSO, c.width - 100.0f,
                      MENU_CAMPO_ALTURA };
     if (linha > 0) {   /* os jogadores: o retrato fica a esquerda do campo */
         r.x += MENU_RETRATO_LARG;
@@ -170,7 +173,9 @@ static void desenhar_coluna(const Jogo *j, int time) {
     static const char *const ROTULOS[3] = { "Nome do time", "Jogador 1", "Jogador 2" };
     Rectangle c = coluna(time);
     Color cor = time == 0 ? TEMA_COR_DUPLA_A : TEMA_COR_DUPLA_B;
-    Rectangle faixa = { c.x + UI_QUADRO_BORDA, c.y + UI_QUADRO_BORDA, c.width - 2 * UI_QUADRO_BORDA, MENU_FAIXA };
+    /* a faixa do time encosta na lousa, onde quer que ela comece */
+    const float m = ui_painel_margem();
+    Rectangle faixa = { c.x + m, c.y + m, c.width - 2 * m, MENU_FAIXA };
     ui_painel_cenario(c, 1.0f);
     DrawRectangleRec(faixa, ColorBrightness(cor, -0.35f));   /* escura: o creme passa no contraste */
     ui_titulo(time == 0 ? "TIME AZUL" : "TIME VERMELHO", c.x + c.width * 0.5f, faixa.y + (MENU_FAIXA - MENU_FAIXA_LETRA) * 0.5f,

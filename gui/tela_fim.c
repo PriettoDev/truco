@@ -26,6 +26,9 @@
 #define FIM_ABA_ALT    56.0f
 #define FIM_LINHA_ALT  76.0f
 #define FIM_MEIO_LARG 440.0f   /* a coluna dos nomes das estatisticas */
+/* Do lado de dentro da moldura ate o conteudo: a lousa da arte comeca a
+   ~40 px da beirada; 56 deixa as caixas respirarem longe da madeira. */
+#define FIM_MARGEM     56.0f
 /* O bloco do topo: "FIM DE PARTIDA" (titulo, creme contornado) e o time vencedor,
    da mesma familia e maior; juntos ocupam ~170 px dos 200 acima do quadro,
    com folga igual em cima e embaixo. */
@@ -42,7 +45,8 @@ static int aba;              /* 0 = ESTATISTICAS, 1 = MURAL */
 static TabelaFregueses tabela;
 static Rectangle area_tabela(void) {
     Rectangle q = FIM_QUADRO;
-    return (Rectangle){ q.x + 40.0f, q.y + FIM_LINHAS_TOPO - 6.0f, q.width - 80.0f, q.height - FIM_LINHAS_TOPO - 14.0f };
+    return (Rectangle){ q.x + FIM_MARGEM, q.y + FIM_LINHAS_TOPO - 6.0f, q.width - 2.0f * FIM_MARGEM,
+                        q.height - FIM_LINHAS_TOPO + 6.0f - FIM_MARGEM };
 }
 static int abaDaPartida = -1;   /* cada partida nova abre nas estatisticas */
 
@@ -137,8 +141,8 @@ static void linha(float y, const char *nome, const char *azul, const char *verme
     Rectangle q = FIM_QUADRO;
     if (a <= 0.0f) return;
     float meio = q.x + q.width * 0.5f;
-    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
-    Rectangle esq = { q.x + 40.0f, y, lado, FIM_LINHA_ALT };
+    float lado = (q.width - 2.0f * FIM_MARGEM - FIM_MEIO_LARG) * 0.5f;
+    Rectangle esq = { q.x + FIM_MARGEM, y, lado, FIM_LINHA_ALT };
     Rectangle dir = { meio + FIM_MEIO_LARG * 0.5f, y, lado, FIM_LINHA_ALT };
     const char *v[2] = { azul ? azul : "—", vermelho ? vermelho : "—" };
     Rectangle lados[2] = { esq, dir };
@@ -155,10 +159,10 @@ static void linha(float y, const char *nome, const char *azul, const char *verme
    (o placar final mora aqui, sem repetir o nome do time em outra linha). */
 static void cabecalho(const PartidaGui *p, float a) {
     Rectangle q = FIM_QUADRO;
-    float lado = (q.width - 80.0f - FIM_MEIO_LARG) * 0.5f;
+    float lado = (q.width - 2.0f * FIM_MARGEM - FIM_MEIO_LARG) * 0.5f;
     for (int d = 0; d < 2; d++) {
-        float cx = d == 0 ? q.x + 40.0f + lado * 0.5f : q.x + q.width - 40.0f - lado * 0.5f;
-        float y = q.y + 34.0f;
+        float cx = d == 0 ? q.x + FIM_MARGEM + lado * 0.5f : q.x + q.width - FIM_MARGEM - lado * 0.5f;
+        float y = q.y + 48.0f;   /* abaixo da madeira de cima da moldura */
         Color cor = tema_cor_texto_da_dupla(d);
         const char *pts = TextFormat("%d", partida_pontos(p, d));
         float wp = ui_medir(FONTE_TITULO, pts, 76.0f, 1.0f).x;
@@ -184,7 +188,7 @@ static void aba_estatisticas(const PartidaGui *p, float a, float tempo) {
     Rectangle q = FIM_QUADRO;
     EstatisticasPartida e;
     char m[2][8], t[2][8], c[2][16], x[2][8];
-    float topo = q.y + FIM_LINHAS_TOPO, fundo = q.y + q.height - 34.0f;
+    float topo = q.y + FIM_LINHAS_TOPO, fundo = q.y + q.height - 56.0f;   /* acima da madeira de baixo */
     int semTruco;
     estatisticas_calcular(p->historico, &e);
     semTruco = (e.pedidos == 0);

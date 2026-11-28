@@ -430,7 +430,7 @@ static void tela_menu(void) {
     area(TELA_INTEIRA, 7, "menu/fundo.png", "2112 x 1188, opaco; a tela inteira mais 10% de folga (anda devagar)");
     area(menu_area_logo(), 3, "ui/logo.png", "1200 x 400, transparente; aparece com 780 x 260");
     area(menu_area_pato(), 6, "ui/pato.png", "512 x 512, transparente; aparece com 210 x 210");
-    area(menu_area_coluna(0), 1, "ui/quadro.png", "384 x 384 em 9 fatias de 64; colunas, campos e botoes");
+    area(menu_area_coluna(0), 1, "ui/quadro.png", "480 x 480 em 9 fatias de 88, borda de 44 na tela; so os paineis grandes");
     area(menu_area_coluna(1), 1, "ui/quadro.png", "(o mesmo quadro)");
     area(menu_area_retrato(CAMPO_ASSENTO_0), 0, "retratos/p1.png ... p4.png", "256 x 256, transparente; aparece com 88 x 88 no menu");
     area(menu_area_retrato(CAMPO_ASSENTO_2), 0, "retratos/p3.png", "(o retrato fixo do assento)");
@@ -448,7 +448,7 @@ static void tela_abertura(void) {
     for (int s = 0; s < 4; s++)
         area(abertura_area_avatar(s), s == 0 ? 2 : (s == 1 ? 0 : (s == 2 ? 5 : 6)),
              TextFormat("abertura/avatar_p%d.png", s + 1), "512 x 768, transparente; aparece com 300 x 450, pes em y 790");
-    area((Rectangle){ 140, 920, 660, 104 }, 1, "ui/quadro.png", "a placa com o nome de cada time");
+    area((Rectangle){ 140, 920, 660, 104 }, 1, "(quadro em codigo)", "a placa com o nome de cada time");
 }
 
 static void dados_do_hud(HudDados *d) {
@@ -505,11 +505,11 @@ static void tela_partida(void) {
     dados_do_hud(&d);
     mesa_de_exemplo();
     hud_desenhar(&d);
-    area(HUD_ORDEM, 1, "ui/quadro.png + retratos/pN.png", "ordem da rodada: retratos de 76 x 76");
-    area(HUD_PLACAR, 1, "ui/quadro.png", "o placar em faixa (as metades na cor do time sao do jogo)");
+    area(HUD_ORDEM, 1, "retratos/pN.png", "ordem da rodada: retratos de 76 x 76 (quadro em codigo)");
+    area(HUD_PLACAR, 1, "(quadro em codigo)", "o placar em faixa (as metades na cor do time sao do jogo)");
     area(hud_area_arte_do_time(0), 2, "ui/time_azul.png", "256 x 256, transparente; aparece com 84 x 84");
     area(hud_area_arte_do_time(1), 0, "ui/time_vermelho.png", "256 x 256, transparente; aparece com 84 x 84");
-    area(HUD_CARTAS_FORTES, 1, "ui/quadro.png", "guia das cartas mais fortes (faces das cartas: do jogo)");
+    area(HUD_CARTAS_FORTES, 1, "(quadro em codigo)", "guia das cartas mais fortes (faces das cartas: do jogo)");
     area((Rectangle){ 0, 230, 1920, 850 }, 7, "fundo/tampo_mesa.png, fundo/ambiente.png", "ver tampo_molde.png e mesa_assentoN.png");
     area(HUD_BOTAO_TRUCO, 6, "(do jogo)", "botoes de cor solida e teclas desenhadas: sem imagem");
 }

@@ -113,9 +113,19 @@
 /* Quadro de bar (placar, guia das cartas e paineis das telas): esticado em
    9 fatias, os cantos de TEMA_QUADRO_FATIA px nunca deformam. Moldura de
    madeira na borda, lousa no meio. */
-#define TEMA_IMG_QUADRO       "ui/quadro.png"             /*  384 x 384, fatias de 64 */
+#define TEMA_IMG_QUADRO       "ui/quadro.png"             /*  480 x 480, fatias de 88 */
+/* O provisorio em codigo (quadro de todas as pecas pequenas e, sem a arte,
+   dos paineis grandes): 384 px com fatias de 64. */
 #define TEMA_QUADRO_LADO   384
 #define TEMA_QUADRO_FATIA   64
+/* A ARTE (ui/quadro.png), so nos paineis grandes: a fatia saiu da medida
+   da imagem, nao de um numero fixo. Da beirada ate a lousa sao 742 a 811
+   px dos 4910 do recorte, mais ~50 px da sombra da moldura na lousa; os
+   cantos arredondados e os pregos ficam dentro disso. 88 de 480 (18,3%)
+   pega tudo com folga. Na tela a borda tem 44 px (a fatia pela metade) e
+   a lousa comeca a ~40 px da beirada. */
+#define TEMA_QUADRO_ARTE_LADO   480
+#define TEMA_QUADRO_ARTE_FATIA   88
 /* Arte de cada time nas pontas do placar (escudo, mascote): quadrada, fundo
    transparente. */
 #define TEMA_IMG_TIME_AZUL     "ui/time_azul.png"         /*  256 x 256  */

@@ -49,18 +49,29 @@ void ui_sombra_circulo(Vector2 centro, float raio, float deslocamento, float esp
    luz ao que esta atras), em volta de r, sem deslocamento. */
 void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade);
 #define UI_QUADRO_BORDA 22.0f   /* a dos paineis */
+#define UI_PAINEL_ARTE_BORDA  44.0f   /* a moldura de ui/quadro.png na tela (paineis grandes) */
+#define UI_PAINEL_ARTE_MARGEM 40.0f   /* da beirada ate a lousa dela: o conteudo fica para dentro */
 
 /* Os paineis das telas: o quadro com a borda padrao. */
 void ui_painel(Rectangle r);
 /* O mesmo painel entrando ou saindo (alfa de 0 a 1). */
 void ui_painel_ex(Rectangle r, float alfa);
 /* PAINEL SOBRE CENARIO (colunas do menu, quadro do fim, janela do MURAL,
-   VAR: o bar pintado atras): o mesmo quadro, com a sombra de cenario
-   (TEMA_SOMBRA_CENARIO_*) e, na moldura provisoria, madeira caramelo com
-   um fio dourado de 2 px por fora e um fio escuro por dentro. A
+   VAR: o bar pintado atras): a arte ui/quadro.png com 44 px de borda (ela
+   ja tem o filete dourado e a madeira clara), com a sombra de cenario
+   (TEMA_SOMBRA_CENARIO_*); sem a arte, o quadro em codigo de madeira
+   caramelo com um fio dourado de 2 px por fora e um fio escuro por dentro. A
    conferencia de leitura mede o contraste da borda dele com o fundo ao
    lado, nos quatro lados (TEMA_CENARIO_CONTRASTE_MIN). */
 void ui_painel_cenario(Rectangle r, float alfa);
+/* PAINEL GRANDE sobre a mesa (VEZ DE): a arte ui/quadro.png com 44 px de
+   borda e a sombra de painel; sem a arte, o quadro em codigo. Os outros
+   paineis (ESC, plaquinhas, abertura), os campos e o topo da partida
+   ficam sempre com o quadro em codigo (ui_painel, ui_quadro). */
+void ui_painel_arte(Rectangle r, float alfa);
+/* Onde comeca a lousa de um painel grande: 40 px com a arte, a moldura
+   em codigo (22) sem ela. Para o que encosta na lousa (a faixa do time). */
+float ui_painel_margem(void);
 /* Escurece o cenario numa mancha macia (sem borda visivel) atras da area
    dos paineis, para a parede nao competir com eles. Desenhar antes deles. */
 void ui_cenario_escurecer(Rectangle area, float alfa);

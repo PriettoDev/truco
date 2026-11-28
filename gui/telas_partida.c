@@ -65,7 +65,7 @@ static float entrada(float tempo) {
    volta, mas o texto fica sempre legivel. */
 #define PAINEL_TROCA ((Rectangle){ 560, 70, 800, 900 })
 static void painel_da_troca(float a) {
-    ui_painel_ex(PAINEL_TROCA, a);
+    ui_painel_arte(PAINEL_TROCA, a);   /* painel grande: a moldura de arte */
 }
 
 /* A dica ESPACO e o icone de clique no pe do painel: acendem com o convite
@@ -85,7 +85,7 @@ static void tecla_para_continuar(float tempo, float trava, float a) {
 static void vez_de(int assento, const char *nome, float a) {
     personagem_de_frente_ex(assento, nome, COBERTURA_PERSONAGEM, a);
     ui_titulo("VEZ DE", TELA_LARGURA * 0.5f, VEZ_DE_Y, VEZ_DE_LETRA, com_alfa(COR_MOLDURA, a));
-    ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, VEZ_NOME_Y, VEZ_NOME_LETRA, PAINEL_TROCA.width - 70.0f,
+    ui_titulo_que_cabe(nome, TELA_LARGURA * 0.5f, VEZ_NOME_Y, VEZ_NOME_LETRA, PAINEL_TROCA.width - 2.0f * UI_PAINEL_ARTE_MARGEM - 16.0f,
                        com_alfa(COR_TEXTO, a));
 }
 

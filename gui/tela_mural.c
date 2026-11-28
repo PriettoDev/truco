@@ -18,11 +18,12 @@ static int abertaAntes;
 Rectangle mural_area_janela(void) { return MURAL_JANELA; }
 Rectangle mural_area_fechar(void) {
     Rectangle q = MURAL_JANELA;
-    return (Rectangle){ q.x + q.width * 0.5f - 160.0f, q.y + q.height - 116.0f, 320.0f, 84.0f };
+    /* acima da madeira de baixo da moldura (a lousa acaba 40 px antes da beirada) */
+    return (Rectangle){ q.x + q.width * 0.5f - 160.0f, q.y + q.height - 132.0f, 320.0f, 84.0f };
 }
 Rectangle mural_area_tabela(void) {
     Rectangle q = MURAL_JANELA;
-    return (Rectangle){ q.x + 60.0f, q.y + 184.0f, q.width - 120.0f, q.height - 184.0f - 136.0f };
+    return (Rectangle){ q.x + 60.0f, q.y + 184.0f, q.width - 120.0f, q.height - 184.0f - 152.0f };
 }
 
 float mural_entrada(const Jogo *j) {

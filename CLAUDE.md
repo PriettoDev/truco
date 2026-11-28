@@ -303,8 +303,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   (jogo_soltar_entrada, no teste). E todo quadro termina o desenho: um
   quadro sem EndDrawing não lê o mouse de novo (era o defeito do JOGAR DE
   NOVO caindo no JOGAR do menu).
-- Peças únicas (ui.c): o QUADRO DE BAR (ui/quadro.png em 9 fatias, ou
-  madeira e lousa em código) só nos painéis e campos; BOTÕES de cor
+- Peças únicas (ui.c): o QUADRO DE BAR em duas versões: a ARTE
+  (ui/quadro.png, 480 x 480 em 9 fatias de 88, fatia medida na imagem;
+  na tela, 44 px de borda e a lousa a 40 px da beirada) só nos PAINÉIS
+  GRANDES (colunas do menu, fim, MURAL, VAR e VEZ DE: ui_painel_cenario e
+  ui_painel_arte; o conteúdo fica dentro da lousa e a conferência dos
+  quadros mede assim), e a moldura fina EM CÓDIGO (madeira e lousa) em
+  todo o resto: campos, plaquinhas, abas, o painel do ESC, a abertura e
+  os três painéis do topo da partida (a arte no topo espera decisão); BOTÕES de cor
   sólida; a DICA DE TECLA (ui_dica: só a tecla de 54 px, clara, com a
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
   botão quando há botão, com ui_botao_com_dica, sozinha quando não há) no
@@ -325,12 +331,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   retrato, carta, ficha) que encosta num quadro sem caber dentro dele.
 - PAINÉIS SOBRE CENÁRIO (o bar pintado atrás: colunas do menu, quadro do
   fim, janela do MURAL e o VAR): ui_painel_cenario, com a sombra mais
-  forte (10 px, 28 px, 55%, TEMA_SOMBRA_CENARIO_*) e, na moldura
-  provisória, madeira caramelo (perto de #B8743E) com fio dourado de 2 px
-  por fora e fio escuro por dentro; antes deles, ui_cenario_escurecer
+  forte (10 px, 28 px, 55%, TEMA_SOMBRA_CENARIO_*) e a arte da moldura
+  (sem ela, madeira caramelo perto de #B8743E com fio dourado de 2 px por
+  fora e fio escuro por dentro); antes deles, ui_cenario_escurecer
   escurece o cenário 30% numa mancha macia, sem borda visível (uma só
-  para as duas colunas do menu). A leitura mede a borda de fora contra o
-  fundo real logo ao lado, nos quatro lados: pelo menos 3:1. Os painéis
+  para as duas colunas do menu). A leitura mede a borda de fora (o anel
+  de 1 px mais claro dos 8 px de dentro: o fio do código ou o filete
+  dourado da arte, cuja faixa de fora é vinho escuro) contra o fundo real
+  logo ao lado, nos quatro lados: pelo menos 3:1. Os painéis
   sobre a mesa continuam com o quadro escuro de sempre.
 - BOTÕES DA PARTIDA (botoes_partida.c, sem raylib): o que acende e o que
   cada botão faz, num lugar só (o HUD só desenha). REGRA: todo botão que
