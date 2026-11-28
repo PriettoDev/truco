@@ -4,6 +4,7 @@
 #include "objetos_mesa.h"
 #include "layout_mesa.h"
 #include "recursos.h"
+#include "tema.h"       /* cor e forca das sombras dos objetos */
 #include "raymath.h"
 #include "rlgl.h"     /* triangulos com cor por vertice (sombra e formas) */
 
@@ -472,26 +473,38 @@ static void forma_limao(int i, const Vista *v) {
     coroa_ex(i, H, 5.6f * K, 6.0f * K, louca, 2, v);
 }
 
-/* Sombra de contato: elipse no tampo, encostada na base (do tamanho dela)
-   e empurrada um pouco para fora, longe da lampada do centro. Escura ate a
-   base e some logo depois. rl e rf: meios-eixos em cm (lado e fora). */
-static void sombra(int i, float rl, float rf, const Vista *v) {
-    const int N = 40;
+/* Mancha redonda no tampo em volta de (0, e) do objeto, de alfa a0 no
+   raio r0 ate a1 no raio r1 (cm); r0 = 0 e o miolo cheio. Desenhada no
+   plano do tampo: na tela vira a elipse da perspectiva e gira com a mesa. */
+static void mancha(int i, float e, float r0, float a0, float r1, float a1, const Vista *v) {
+    const int N = 48;
+    Color c0 = TEMA_SOMBRA_OBJ_COR, c1 = TEMA_SOMBRA_OBJ_COR;
+    c0.a = (unsigned char)(255.0f * a0);
+    c1.a = (unsigned char)(255.0f * a1);
     rlBegin(RL_TRIANGLES);
     for (int k = 0; k < N; k++) {
-        float a0 = 2.0f * PI * k / N, a1 = 2.0f * PI * (k + 1) / N;
-        float e = 0.12f * rf;   /* deslocamento para fora */
-        Vector3 c = ponto_cm(i, 0, 0, e);
-        Vector3 d0 = ponto_cm(i, 0.95f * rl * cosf(a0), 0, e + 0.95f * rf * sinf(a0));
-        Vector3 d1 = ponto_cm(i, 0.95f * rl * cosf(a1), 0, e + 0.95f * rf * sinf(a1));
-        Vector3 f0 = ponto_cm(i, 1.35f * rl * cosf(a0), 0, e + 1.35f * rf * sinf(a0));
-        Vector3 f1 = ponto_cm(i, 1.35f * rl * cosf(a1), 0, e + 1.35f * rf * sinf(a1));
-        Color escuro = { 0, 0, 0, 125 }, nada = { 0, 0, 0, 0 };
-        vertice(c, escuro, v); vertice(d0, escuro, v); vertice(d1, escuro, v);
-        vertice(d0, escuro, v); vertice(f0, nada, v); vertice(f1, nada, v);
-        vertice(d0, escuro, v); vertice(f1, nada, v); vertice(d1, escuro, v);
+        float s0 = sinf(2.0f * PI * k / N), k0 = cosf(2.0f * PI * k / N);
+        float s1 = sinf(2.0f * PI * (k + 1) / N), k1 = cosf(2.0f * PI * (k + 1) / N);
+        Vector3 d0 = ponto_cm(i, r0 * k0, 0, e + r0 * s0), d1 = ponto_cm(i, r0 * k1, 0, e + r0 * s1);
+        Vector3 f0 = ponto_cm(i, r1 * k0, 0, e + r1 * s0), f1 = ponto_cm(i, r1 * k1, 0, e + r1 * s1);
+        vertice(d0, c0, v); vertice(f0, c1, v); vertice(f1, c1, v);
+        vertice(d0, c0, v); vertice(f1, c1, v); vertice(d1, c0, v);
     }
     rlEnd();
+}
+
+/* As duas sombras de um objeto de base com raio rb (cm). A MACIA vem
+   primeiro, empurrada para fora (a lampada fica sobre o centro da mesa),
+   apagando em curva (tres aneis); a de CONTATO por cima, escura, fina e
+   bem junto a base: e ela que apoia o objeto no tampo. */
+static void sombra(int i, float rb, const Vista *v) {
+    const float e = TEMA_SOMBRA_OBJ_MACIA_DESLOCA * rb, R = TEMA_SOMBRA_OBJ_MACIA_RAIO * rb;
+    const float am = TEMA_SOMBRA_OBJ_MACIA_ALFA, ac = TEMA_SOMBRA_OBJ_CONTATO_ALFA;
+    mancha(i, e, 0.0f, am, 0.55f * R, am, v);
+    mancha(i, e, 0.55f * R, am, 0.80f * R, am * 0.35f, v);
+    mancha(i, e, 0.80f * R, am * 0.35f, R, 0.0f, v);
+    mancha(i, 0.0f, 0.0f, ac, 0.92f * rb, ac, v);
+    mancha(i, 0.0f, 0.92f * rb, ac, TEMA_SOMBRA_OBJ_CONTATO_FIM * rb, 0.0f, v);
 }
 
 /* Uma forma inteira (sem sombra). */
@@ -505,27 +518,37 @@ static void desenhar_forma(int i, const Vista *v) {
 }
 
 /* Imagem OPCIONAL de um objeto, num quadrilatero que segue o eixo
-   projetado dele (da frente da base ao fundo do topo): a imagem inclina com
-   a perspectiva como o solido. A largura em cima e embaixo e a do objeto
-   em cada altura. A imagem e pintada como na vista de referencia (gabarito):
-   base na borda de baixo, topo na de cima. */
+   projetado dele: a imagem inclina com a perspectiva como o solido. Ela e
+   pintada como na vista de referencia (gabarito): da parte mais BAIXA da
+   silhueta (a frente da base) a mais ALTA (o fundo do topo), na largura
+   do objeto. Aqui e igual: a extensao vem do CONTORNO projetado medido ao
+   longo do eixo (cada anel com o seu raio: o pe do copo e mais estreito
+   que a boca, o topo da garrafa e a tampinha). Com o raio maximo nos dois
+   lados, o copo descia a frente da propria sombra e a garrafa crescia. */
 static void imagem_no_eixo(int i, RecursoId id, const Vista *v) {
     Texture2D t = recurso_textura(id);
     float R = 0.5f * slots[i].largura;
     Vector3 b = ponto_cm(i, 0, 0, 0), topo = ponto_cm(i, 0, slots[i].altura, 0);
-    Vector3 paraCa = Vector3Subtract(v->olho, b);
-    Vector2 pb, pt, eixo, n;
-    float wb, wt, tam;
-    paraCa.y = 0.0f;
-    paraCa = Vector3Scale(Vector3Normalize(paraCa), R * CM);
-    pb = projetar(Vector3Add(b, paraCa), v, NULL);
-    pt = projetar(Vector3Subtract(topo, paraCa), v, NULL);
+    Vector2 c[OBJETOS_CONTORNO_MAX];
+    Vector2 pb0 = projetar(b, v, NULL), pt0 = projetar(topo, v, NULL), pb, pt, u, n;
+    float wb, wt, tam, s0 = 1e9f, s1 = -1e9f;
+    int m;
+    u = Vector2Subtract(pt0, pb0);
+    tam = Vector2Length(u);
+    if (tam < 1.0f) return;
+    u = Vector2Scale(u, 1.0f / tam);
+    m = contorno_na_vista(i, v, c);
+    for (int k = 0; k < m; k++) {
+        float d = Vector2DotProduct(Vector2Subtract(c[k], pb0), u);
+        s0 = fminf(s0, d);
+        s1 = fmaxf(s1, d);
+    }
+    if (m < 3 || s1 - s0 < 1.0f) return;
+    pb = Vector2Add(pb0, Vector2Scale(u, s0));
+    pt = Vector2Add(pb0, Vector2Scale(u, s1));
     wb = R * CM * escala_em(b, v);
     wt = R * CM * escala_em(topo, v);
-    eixo = Vector2Subtract(pt, pb);
-    tam = Vector2Length(eixo);
-    if (tam < 1.0f) return;
-    n = (Vector2){ -eixo.y / tam, eixo.x / tam };   /* perpendicular ao eixo */
+    n = (Vector2){ -u.y, u.x };                     /* perpendicular ao eixo */
     if (n.x < 0.0f) n = Vector2Negate(n);           /* +n = direita da imagem */
     rlSetTexture(t.id);
     rlBegin(RL_QUADS);
@@ -589,6 +612,37 @@ void objetos_mesa_desenhar_referencia(int i, Rectangle destino, float elevacao) 
     VOLTAS = 40;
 }
 
+/* Raio do PE (cm) quando ha imagem: medido na propria arte, uma vez (a
+   maior largura opaca nos ultimos 10% da altura, sobre a maior largura),
+   vezes o raio do objeto. O pe pintado nao e o do solido (o copo e a
+   tigela pintados afinam mais): com o raio do solido, a sombra de contato
+   aparecia dos lados do pe e o objeto parecia afundar. */
+static float pe_da_arte(int i, float semArte) {
+    static float razao[OBJETOS_QTD] = { -1.0f, -1.0f, -1.0f, -1.0f };
+    RecursoId id = (RecursoId)(REC_OBJ_COPO + i);
+    if (!recurso_existe(id)) return semArte;
+    if (razao[i] < 0.0f) {
+        Image img = recurso_imagem(id);
+        int maior = 0, pe = 0;
+        razao[i] = 0.0f;
+        if (img.data != NULL) {
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            for (int y = 0; y < img.height; y += 2) {
+                const Color *linha = (const Color *)img.data + (size_t)y * img.width;
+                int x0 = -1, x1 = -1;
+                for (int x = 0; x < img.width; x++)
+                    if (linha[x].a > 128) { if (x0 < 0) x0 = x; x1 = x; }
+                if (x0 < 0) continue;
+                if (x1 - x0 + 1 > maior) maior = x1 - x0 + 1;
+                if (y >= img.height * 9 / 10 && x1 - x0 + 1 > pe) pe = x1 - x0 + 1;
+            }
+            if (maior > 0) razao[i] = (float)pe / (float)maior;
+            UnloadImage(img);
+        }
+    }
+    return razao[i] > 0.0f ? razao[i] * 0.5f * slots[i].largura : semArte;
+}
+
 void objetos_mesa_desenhar_sombras(float giro) {
     /* Raio da base de cada um (cm, antes da escala): o copo afina (5,2 cm),
        a petisqueira tem pe (8,4 cm), a garrafa e reta e o prato tem pe de
@@ -596,7 +650,7 @@ void objetos_mesa_desenhar_sombras(float giro) {
     static const float base[OBJETOS_QTD] = { 2.6f, 4.4f, 3.75f, 4.6f };
     Vista v = vista_de(giro);
     rlDisableBackfaceCulling();
-    for (int i = 0; i < OBJETOS_QTD; i++) sombra(i, base[i], base[i], &v);
+    for (int i = 0; i < OBJETOS_QTD; i++) sombra(i, pe_da_arte(i, base[i]), &v);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
 }

@@ -35,6 +35,30 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
 - Commits pequenos na branch feature/interface-grafica. Nunca push na main
   nem na develop.
 
+### Auto mode (28/11/2026): valem em TODO comando
+NUNCA, mesmo em auto mode:
+- alterar src/, test/ ou o main.c do terminal (código dos colegas);
+- git push, em qualquer branch; nada em main ou develop;
+- git reset --hard, rebase, force, apagar branch ou stash de outra
+  pessoa;
+- rm -rf, ou apagar arquivos fora de output/ e do scratchpad;
+- osascript, screencapture, System Events ou qualquer captura do
+  sistema (só TakeScreenshot do jogo);
+- matar processos pelo nome;
+- instalar pacotes ou baixar coisas da internet sem perguntar;
+- commitar originais grandes de arte, caderneta.txt, times_gui.txt ou
+  arquivos de teste.
+
+SEMPRE:
+- fazer só o que o comando pede; ideia nova ou melhoria fora do pedido
+  vira sugestão no relatório, não código;
+- quando o comando disser PARE, parar de verdade, sem commit;
+- terminar todo relatório com um bloco "RESUMO DE MUDANÇAS": a saída de
+  git status --short, a lista de arquivos alterados com uma linha
+  dizendo por quê, o hash do commit (se houve) e "src/ intocado: sim".
+
+Se um comando contrariar uma dessas regras, não executar: avisar.
+
 ## Arquitetura da tela
 - Resolução lógica 1920x1080, desenhada em RenderTexture e ajustada à janela.
 - Layout de MESA com câmera fixa (referência: UNO), decisão definitiva: sem
@@ -293,12 +317,22 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   de cada um em OBJETOS_SLOTS, layout_mesa.h; a petisqueira sai 16° da
   diagonal), FEITOS EM CÓDIGO: sólidos projetados ponto a ponto pela câmera
   (cada um visto do ângulo do próprio slot, inclusive no giro), luz de uma
-  lâmpada sobre o centro, degradê de cilindro, brilho e sombra de contato
-  na base. Tamanho real em cm (pela carta de 6,3 cm) vezes OBJETOS_ESCALA
+  lâmpada sobre o centro, degradê de cilindro e brilho. Tamanho real em cm (pela carta de 6,3 cm) vezes OBJETOS_ESCALA
   0,60, igual para os quatro (escolha de 21/11/2026; o máximo que passa é
-  0,69, gargalo a garrafa). Imagem em assets/objetos/ é opcional: vai num
-  quadrilátero que segue o eixo projetado do objeto (inclina com a
-  perspectiva). Objetos CHATOS (bolacha de chope, tampinhas, marcas de
+  0,69, gargalo a garrafa). ARTE PINTADA (28/11/2026): assets/objetos/
+  (copo, petisqueira, garrafa, prato_limao), gerada por
+  gui/ferramentas/objetos.py dos originais (fora do repositório): fundo
+  tirado a partir das BORDAS (só o preto ligado à borda; o escuro de
+  dentro fica), ilha principal, sem franja, encaixe pela ALTURA como a
+  silhueta do gabarito; brilho e saturação 1,0 (parâmetros no script);
+  mipmaps e trilinear. Com a imagem, o sólido não é desenhado: ela vai
+  num quadrilátero no eixo projetado do objeto, do ponto mais baixo ao
+  mais alto do CONTORNO projetado (imagem_no_eixo; cada anel com o seu
+  raio, como o gabarito), na largura do objeto. SOMBRAS em marrom-escuro
+  quente (TEMA_SOMBRA_OBJ_*): a de CONTATO, escura e fina, na forma do pé
+  deitado no tampo, e a MACIA, maior e clara, empurrada para longe da
+  lâmpada; com arte, o raio do pé é MEDIDO na própria arte (pe_da_arte).
+  Objetos CHATOS (bolacha de chope, tampinhas, marcas de
   copo) não são objetos: fazem parte da textura do tampo. NADA DE CIGARRO
   em nenhuma arte (nem cinzeiro, nem bituca).
 - Regras da etapa da mesa: nada de shader próprio; toda animação pelo tempo

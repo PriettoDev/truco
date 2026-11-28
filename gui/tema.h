@@ -130,6 +130,18 @@
 #ifndef TEMA_SOMBRA_MESA_FORCA
 #define TEMA_SOMBRA_MESA_FORCA   0.35f
 #endif
+/* SOMBRAS DOS OBJETOS no tampo (objetos_mesa.c), em marrom-escuro quente
+   (sombra sobre madeira caramelo nao e preta): a de CONTATO, escura e
+   fina, na forma da base deitada no tampo, de ALFA ate 0 entre o raio da
+   base e FIM vezes ele; a MACIA, maior e clara, empurrada DESLOCA raios
+   para fora (longe da lampada do centro), de ALFA no meio ate 0 em RAIO
+   raios. */
+#define TEMA_SOMBRA_OBJ_COR           ((Color){ 46, 26, 12, 255 })
+#define TEMA_SOMBRA_OBJ_CONTATO_ALFA  0.80f
+#define TEMA_SOMBRA_OBJ_CONTATO_FIM   1.12f
+#define TEMA_SOMBRA_OBJ_MACIA_ALFA    0.40f
+#define TEMA_SOMBRA_OBJ_MACIA_RAIO    1.85f
+#define TEMA_SOMBRA_OBJ_MACIA_DESLOCA 0.35f
 #define TEMA_AMBIENTE_TROCA_DE   0.25f
 #define TEMA_AMBIENTE_TROCA_ATE  0.75f
 /* O MURAL na cor do time (times_gui.c guarda o ultimo time de cada nome),
