@@ -241,8 +241,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   nem sair da tela (a plaquinha da rodada pode cobrir um objeto). As
   cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
-- VERSO DAS CARTAS (28/11/2026): ui/verso_carta.png, 400 x 600, campo
-  verde com a pegada de pato dourada e borda creme, gerado por
+- VERSO DAS CARTAS (28/11/2026): ui/verso_carta.png, 400 x 600, VINHO
+  (campo vinho com losangos, a pegada de pato dourada e borda creme; o
+  verde anterior foi trocado), gerado por
   gui/ferramentas/verso.py (recorte pela geometria, o contorno EXATO das
   faces: cantos de raio 6% da largura, a borda creme igual nos quatro
   lados); o jogo desenha por cima o mesmo filete escuro fino das faces

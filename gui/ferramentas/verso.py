@@ -1,6 +1,7 @@
 """O VERSO DAS CARTAS (assets/ui/verso_carta.png, 400x600) a partir do
 original (a carta pintada sobre fundo preto, 4096x6144, que fica FORA do
-repositorio).
+repositorio). Hoje o verso e o VINHO (campo vinho com losangos e a pegada
+de pato dourada); o verde anterior sai do mesmo processo.
 
 O fundo preto sai pela GEOMETRIA, nao pela cor:
   1. as bordas da carta e as do campo do meio (onde a borda creme acaba)
@@ -32,8 +33,14 @@ def lum(p):
 
 
 def campo(p):
-    """O campo do meio da arte (verde escuro): o creme acaba onde ele comeca."""
-    return p[1] > p[0] + 15 and p[1] > p[2] - 10 and lum(p) < 120
+    """O campo do meio da arte, escuro: o creme (e o friso dourado) acaba
+    onde ele comeca. Vale para o campo VERDE e para o VINHO; a sombra
+    marrom do friso (pouco azul) nao conta."""
+    if lum(p) >= 120:
+        return False
+    verde = p[1] > p[0] + 15 and p[1] > p[2] - 10
+    vinho = p[0] > p[1] + 50 and p[2] > p[1] * 0.8
+    return verde or vinho
 
 
 def mediana(v):
