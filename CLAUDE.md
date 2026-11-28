@@ -31,9 +31,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   avisa a partida e desenha o estado dela.
 - Tudo compila sem avisos com gcc -Wall, em macOS e em Windows (MinGW).
 - Comentários em português, explicando o PORQUÊ.
-- Antes de cada etapa, explique o plano em poucas linhas e espere meu OK.
-- Commits pequenos na branch feature/interface-grafica. Nunca push na main
-  nem na develop.
+- Executar o comando direto; parar e esperar só quando o comando disser
+  PARE, quando faltar um arquivo ou quando o pedido contrariar uma regra
+  inviolável.
+- Commits pequenos na branch integracao/caderneta (a
+  feature/interface-grafica ficou para trás). Push proibido até liberação
+  explícita.
 
 ### Auto mode (28/11/2026): valem em TODO comando
 NUNCA, mesmo em auto mode:
