@@ -19,6 +19,9 @@
  */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>   /* srand: a partida das telas de fim e do VAR, sempre a mesma */
+
+#define GABARITO_SEMENTE 20261128u
 
 #include "raylib.h"
 #include "rlgl.h"
@@ -506,8 +509,8 @@ static void tela_partida(void) {
     hud_desenhar(&d);
     area(HUD_ORDEM, 1, "retratos/pN.png", "ordem da rodada: retratos de 76 x 76 (quadro em codigo)");
     area(HUD_PLACAR, 1, "(quadro em codigo)", "o placar em faixa (as metades na cor do time sao do jogo)");
-    area(hud_area_arte_do_time(0), 2, "ui/time_azul.png", "256 x 256, transparente; aparece com 84 x 84");
-    area(hud_area_arte_do_time(1), 0, "ui/time_vermelho.png", "256 x 256, transparente; aparece com 84 x 84");
+    area(hud_area_arte_do_time(0), 2, "ui/time_azul.png", "1672 x 941, opaca; fundo da metade do placar e metade do VS");
+    area(hud_area_arte_do_time(1), 0, "ui/time_vermelho.png", "1672 x 941, opaca; fundo da metade do placar e metade do VS");
     area(HUD_CARTAS_FORTES, 1, "(quadro em codigo)", "guia das cartas mais fortes (faces das cartas: do jogo)");
     area((Rectangle){ 0, 230, 1920, 850 }, 7, "fundo/tampo_mesa.png, fundo/ambiente.png", "ver tampo_molde.png e mesa_assentoN.png");
     area(HUD_BOTAO_TRUCO, 6, "(do jogo)", "botoes de cor solida e teclas desenhadas: sem imagem");
@@ -525,6 +528,11 @@ static void tela_anuncio(void) {
 }
 
 static void jogar_ate_o_fim(void) {
+    /* A raylib sorteia a semente pelo relogio no InitWindow, e as telas
+       desenhadas antes consomem o sorteio um numero de vezes que varia:
+       sem semente fixa AQUI, no comeco desta partida, as telas de fim e do
+       VAR saiam diferentes a cada execucao e o gabarito mudava sem motivo. */
+    srand(GABARITO_SEMENTE);
     jogo_iniciar(&jogoTelas, &partidaTelas);
     for (int t = 0; t < 2; t++)
         snprintf(jogoTelas.campo[t == 0 ? CAMPO_TIME_AZUL : CAMPO_TIME_VERMELHO], NOME_TAMANHO, "%s",
