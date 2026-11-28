@@ -70,9 +70,10 @@ void mural_desenhar(const Jogo *j) {
     rlTranslatef(cx, cy + (1.0f - e) * 30.0f, 0.0f);
     rlScalef(escala, escala, 1.0f);
     rlTranslatef(-cx, -cy, 0.0f);
-    /* o quadro de bar com a sombra de painel grande (ui_quadro): o plano da
-       frente salta do menu borrado */
-    ui_painel_ex(q, e);
+    /* o quadro de bar sobre cenario (sombra forte e a moldura caramelo): o
+       plano da frente salta do menu borrado, ainda mais com a mancha */
+    ui_cenario_escurecer(q, e);
+    ui_painel_cenario(q, e);
     ui_titulo("MURAL DO BAR", cx, q.y + 52.0f, 84.0f, Fade(TEMA_COR_MOLDURA, e));
     tabela_fregueses_desenhar(&tabela, mural_area_tabela(), &d, e, j->tempoMural);
     ui_botao_com_dica(&botaoFechar, mural_area_fechar(), "FECHAR", "ESC", UI_COR_BOTAO_SAIR, 46.0f,

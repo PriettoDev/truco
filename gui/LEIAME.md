@@ -121,7 +121,7 @@ resultado sai no log com o prefixo `CONFERENCIA:`):
 | 40 cartas na tela | duas partidas jogadas a 60 quadros por segundo, com 40 cartas desenhadas em todo quadro |
 | continuidade | nenhuma carta anda mais de 180 px nem gira mais de 30° de um quadro para o outro |
 | voo, mão e recolher | a carta jogada começa e termina exatamente onde deve (0 px); a mão nunca passa do tamanho dela |
-| leitura | todo texto de 18 telas tem pelo menos 26 px e contraste de 4,5:1 contra o fundo real |
+| leitura | todo texto de 18 telas tem pelo menos 26 px e contraste de 4,5:1 contra o fundo real; a borda de fora de cada painel sobre o bar (menu, fim, MURAL, VAR) tem pelo menos 3:1 contra o fundo logo ao lado, nos quatro lados |
 | quadros | nenhum texto ou elemento (botão, tecla, dica, retrato, carta, ficha) sai do quadro em que está |
 
 **Roteiro de capturas:** `sh gui/ferramentas/captura_mesa.sh <pasta>` joga

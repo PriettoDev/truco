@@ -273,7 +273,8 @@ void var_desenhar(const Jogo *j) {
     /* opaca: nada da mesa (nem a mao de ninguem) aparece por tras */
     bar_desenhar(j->tempo, 1.0f);
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.55f));
-    ui_painel(q);
+    ui_cenario_escurecer(q, 1.0f);
+    ui_painel_cenario(q, 1.0f);
 
     cabecalho(r, cx);
     cartas(r, cx);

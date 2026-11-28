@@ -253,6 +253,65 @@ static float luminancia(float r, float g, float b) {
 }
 
 static int conferidosQuadros, problemasQuadros;   /* a conferencia dos quadros, somada em todas as telas */
+static int ladosConferidos, problemasBordas;       /* a borda dos paineis sobre cenario, idem */
+static float menorBorda = 1e9f;
+
+/* A cor media de uma faixa paralela a um lado do painel, de 'de' a 'ate'
+   px a partir da borda (negativo: por dentro), sem os 30 px de cada ponta
+   (os cantos e os pregos). lado: 0 cima, 1 baixo, 2 esquerda, 3 direita.
+   Devolve 0 se a faixa cai fora da tela. */
+static int media_faixa(const Color *px, int w, int h, Rectangle r, int lado, int de, int ate, float rgb[3]) {
+    float n = 0;
+    rgb[0] = rgb[1] = rgb[2] = 0;
+    for (int d = de; d <= ate; d++) {
+        int horizontal = lado < 2;
+        float comp = horizontal ? r.width : r.height;
+        for (float t = 30.0f; t < comp - 30.0f; t += 2.0f) {
+            int x, y;
+            if (horizontal) {
+                x = (int)(r.x + t);
+                y = lado == 0 ? (int)r.y - 1 - d : (int)(r.y + r.height) + d;
+            } else {
+                y = (int)(r.y + t);
+                x = lado == 2 ? (int)r.x - 1 - d : (int)(r.x + r.width) + d;
+            }
+            if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+            rgb[0] += px[y * w + x].r; rgb[1] += px[y * w + x].g; rgb[2] += px[y * w + x].b;
+            n++;
+        }
+    }
+    if (n == 0) return 0;
+    rgb[0] /= n; rgb[1] /= n; rgb[2] /= n;
+    return 1;
+}
+
+/* PAINEIS SOBRE CENARIO: a borda de fora (os 2 px do fio dourado) contra
+   o fundo real logo ao lado (de 4 a 12 px para fora), nos quatro lados,
+   com pelo menos TEMA_CENARIO_CONTRASTE_MIN. Lado fora da tela nao conta. */
+static int conferir_bordas(const Color *px, int w, int h, const char *nome) {
+    static const char *const LADO[4] = { "de cima", "de baixo", "da esquerda", "da direita" };
+    Rectangle cen[8];
+    int n = ui_leitura_cenarios(cen, 8), achou = 0;
+    for (int i = 0; i < n; i++)
+        for (int lado = 0; lado < 4; lado++) {
+            float borda[3], fora[3], lb, lf, c;
+            /* o fio: de -2 a -1 px (por dentro da borda) */
+            if (!media_faixa(px, w, h, cen[i], lado, -2, -1, borda) || !media_faixa(px, w, h, cen[i], lado, 4, 12, fora))
+                continue;
+            lb = luminancia(borda[0], borda[1], borda[2]);
+            lf = luminancia(fora[0], fora[1], fora[2]);
+            c = (fmaxf(lb, lf) + 0.05f) / (fminf(lb, lf) + 0.05f);
+            ladosConferidos++;
+            if (c < menorBorda) menorBorda = c;
+            if (c < TEMA_CENARIO_CONTRASTE_MIN) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: bordas: lado %s do painel %d com contraste %.1f:1 (minimo %.1f) em %s",
+                         LADO[lado], i + 1, c, TEMA_CENARIO_CONTRASTE_MIN, nome);
+                achou++;
+            }
+        }
+    problemasBordas += achou;
+    return achou;
+}
 
 static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(void), float *menorTam,
                          float *menorContraste, int *total) {
@@ -311,6 +370,8 @@ static int conferir_tela(RenderTexture2D rt, const char *nome, void (*desenhar)(
             achou++;
         }
     }
+    /* antes de soltar os pixels: a borda dos paineis sobre cenario */
+    achou += conferir_bordas(px, img.width, img.height, nome);
     UnloadImageColors(px);
     UnloadImage(img);
     /* nada sai do quadro em que esta (texto e elementos) */
@@ -406,6 +467,10 @@ int conferir_leitura(void) {
     TraceLog(problemasQuadros ? LOG_WARNING : LOG_INFO,
              "CONFERENCIA: quadros: %d textos e elementos em %d telas; %d saem do quadro em que estao", conferidosQuadros,
              qtdTelas, problemasQuadros);
+    TraceLog(problemasBordas || ladosConferidos == 0 ? LOG_WARNING : LOG_INFO,
+             "CONFERENCIA: bordas: %d lados de paineis sobre cenario; menor contraste %.1f:1 com o fundo ao lado (minimo "
+             "%.1f); %d abaixo",
+             ladosConferidos, menorBorda, TEMA_CENARIO_CONTRASTE_MIN, problemasBordas);
     TraceLog(achou ? LOG_WARNING : LOG_INFO,
              "CONFERENCIA: leitura: %d textos em %d telas; menor letra %.1f px (minimo %.0f), menor contraste %.1f:1 "
              "(minimo %.1f); %d problemas",

@@ -323,6 +323,15 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   desenha 18 telas com nomes de 14 letras ao abrir o jogo e acusa. A
   mesma conferência acusa todo texto ou elemento (botão, tecla, dica,
   retrato, carta, ficha) que encosta num quadro sem caber dentro dele.
+- PAINÉIS SOBRE CENÁRIO (o bar pintado atrás: colunas do menu, quadro do
+  fim, janela do MURAL e o VAR): ui_painel_cenario, com a sombra mais
+  forte (10 px, 28 px, 55%, TEMA_SOMBRA_CENARIO_*) e, na moldura
+  provisória, madeira caramelo (perto de #B8743E) com fio dourado de 2 px
+  por fora e fio escuro por dentro; antes deles, ui_cenario_escurecer
+  escurece o cenário 30% numa mancha macia, sem borda visível (uma só
+  para as duas colunas do menu). A leitura mede a borda de fora contra o
+  fundo real logo ao lado, nos quatro lados: pelo menos 3:1. Os painéis
+  sobre a mesa continuam com o quadro escuro de sempre.
 - BOTÕES DA PARTIDA (botoes_partida.c, sem raylib): o que acende e o que
   cada botão faz, num lugar só (o HUD só desenha). REGRA: todo botão que
   aparece aceso faz algo e o apagado não faz nada (o teste aperta todos);
@@ -333,12 +342,13 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
   cada assento ao lado do campo, logo e pato. ALTURA em três faixas com o
-  mesmo vão de 16 px: o logo (ui/logo.png com 1020 x 340, centrado no topo,
-  y 12, com uma sombra macia na forma dele, tirada do alfa no carregamento
+  mesmo vão de 20 px: o logo (ui/logo.png com 780 x 260, centrado no topo,
+  y 20, com uma sombra macia na forma dele, tirada do alfa no carregamento
   (recurso_desenhar_sombra); a conferência confere a parte opaca inteira
   na tela e sem encostar nos times; sem ele, "TRUCO NO BAR DO PATO" em creme com contorno escuro de 6
-  px e sombra macia, ui_titulo_contornado), as colunas dos times (y 368,
-  490 px) e o JOGAR (y 874). BASE em equilíbrio: o JOGAR
+  px e sombra macia, ui_titulo_contornado), as colunas dos times (y 300,
+  570 px; faixa de 84 px com letra 58, campos de 76, retratos de 88) e o
+  JOGAR (y 890); o "x" entre os times em creme com o mesmo contorno. BASE em equilíbrio: o JOGAR
   (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
   lado no canto de baixo à direita, alinhados pela base com o pato (24 px
   da borda), o contrapeso dele; a conferência mede (JOGAR e logo a até 2

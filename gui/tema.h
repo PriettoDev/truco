@@ -62,6 +62,16 @@
 #define TEMA_SOMBRA_PECA_OPAC      0.30f
 #define TEMA_SOMBRA_PAINEL_DY      6.0f
 #define TEMA_SOMBRA_PAINEL_ESPALHA 14.0f
+/* Os PAINEIS SOBRE CENARIO (o bar pintado atras: colunas do menu, quadro
+   do fim, janela do MURAL e o VAR) precisam descolar de uma parede cheia
+   de detalhe: sombra maior e mais forte, so neles, e uma mancha macia que
+   escurece o cenario atras (sem borda visivel). */
+#define TEMA_SOMBRA_CENARIO_DY      10.0f
+#define TEMA_SOMBRA_CENARIO_ESPALHA 28.0f
+#define TEMA_SOMBRA_CENARIO_OPAC     0.55f
+#define TEMA_CENARIO_MANCHA_OPAC     0.30f   /* o quanto o cenario escurece atras dos quadros */
+#define TEMA_CENARIO_MANCHA_ESPALHA 140.0f   /* a largura do degrade da mancha */
+#define TEMA_CENARIO_CONTRASTE_MIN   3.0f    /* borda do painel x fundo ao lado (leitura.c) */
 #define TEMA_SOMBRA_PAINEL_OPAC    0.35f
 #define TEMA_SOMBRA_PAINEL_ALTURA 300.0f   /* quadro a partir desta altura = painel grande */
 

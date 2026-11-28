@@ -294,10 +294,12 @@ void fim_desenhar(const Jogo *j) {
     ui_titulo_que_cabe(partida_nome_do_time(d), cx, FIM_TIME_Y - 40.0f * (1.0f - titulo), FIM_TIME_LETRA, 1100.0f,
                        Fade(cor, titulo));
 
+    /* a parede escurece atras do quadro, parada (so o quadro sobe) */
+    ui_cenario_escurecer(q, quadro);
     /* o quadro sobe; as linhas chegam uma a uma, contando */
     rlPushMatrix();
     rlTranslatef(0.0f, (1.0f - quadro) * 120.0f, 0.0f);
-    ui_painel_ex(q, quadro);
+    ui_painel_cenario(q, quadro);
     desenhar_aba(0, "ESTATÍSTICAS", quadro);
     desenhar_aba(1, "MURAL", quadro);
     if (aba == 0) aba_estatisticas(p, quadro, t);

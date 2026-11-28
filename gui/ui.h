@@ -54,6 +54,16 @@ void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade);
 void ui_painel(Rectangle r);
 /* O mesmo painel entrando ou saindo (alfa de 0 a 1). */
 void ui_painel_ex(Rectangle r, float alfa);
+/* PAINEL SOBRE CENARIO (colunas do menu, quadro do fim, janela do MURAL,
+   VAR: o bar pintado atras): o mesmo quadro, com a sombra de cenario
+   (TEMA_SOMBRA_CENARIO_*) e, na moldura provisoria, madeira caramelo com
+   um fio dourado de 2 px por fora e um fio escuro por dentro. A
+   conferencia de leitura mede o contraste da borda dele com o fundo ao
+   lado, nos quatro lados (TEMA_CENARIO_CONTRASTE_MIN). */
+void ui_painel_cenario(Rectangle r, float alfa);
+/* Escurece o cenario numa mancha macia (sem borda visivel) atras da area
+   dos paineis, para a parede nao competir com eles. Desenhar antes deles. */
+void ui_cenario_escurecer(Rectangle area, float alfa);
 
 /* TEXTO: todo texto do jogo passa por aqui (e pelas funcoes abaixo, que
    chamam esta), para a conferencia de leitura (leitura.c) ver o tamanho e
@@ -84,6 +94,8 @@ void ui_leitura_ocultar(int ocultar);
    sem caber inteiro dentro de nenhum dos quadros em que encosta (vazou pela
    moldura). Devolve os problemas e soma em *conferidos o que olhou. */
 void ui_leitura_elemento(Rectangle r, const char *nome);
+/* Os paineis sobre cenario desenhados na tela anotada (ate max). */
+int ui_leitura_cenarios(Rectangle *saida, int max);
 int ui_conferir_quadros(const UiTextoVisto *vistos, int qtd, const char *tela, int *conferidos);
 /* Texto centralizado em cx, com o topo em y. */
 void ui_titulo(const char *texto, float cx, float y, float tamanho, Color cor);

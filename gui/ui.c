@@ -32,16 +32,21 @@ static Color misturar(Color a, Color b, float t) {
 }
 
 /* O provisorio do ui/quadro.png, gerado uma vez com o mesmo tamanho e as
-   mesmas fatias da arte: trocar pelo arquivo nao muda nada no resto. */
-static Texture2D quadro_provisorio(void) {
-    static Texture2D t;
-    static int pronto;
+   mesmas fatias da arte: trocar pelo arquivo nao muda nada no resto. Duas
+   madeiras: a escura de sempre (na mesa, perto das cartas) e a CARAMELO
+   (perto de #B8743E) dos paineis sobre cenario, que precisam se separar
+   de uma parede pintada, quente e escura. */
+static Texture2D quadro_provisorio(int cenario) {
+    static Texture2D t[2];
+    static int pronto[2];
     const int L = TEMA_QUADRO_LADO, F = TEMA_QUADRO_FATIA;
     const int moldura = F - 8;   /* madeira; os 8 px de dentro sao a sombra da moldura na lousa */
-    const Color madeiraEscura = { 74, 42, 22, 255 }, madeiraClara = { 150, 96, 52, 255 };
+    const Color madeiraEscura = cenario ? (Color){ 140, 84, 44, 255 } : (Color){ 74, 42, 22, 255 };
+    const Color madeiraClara = cenario ? (Color){ 214, 146, 84, 255 } : (Color){ 150, 96, 52, 255 };
     const Color lousa = { 34, 42, 38, 255 }, giz = { 120, 130, 124, 255 };
     Image img;
-    if (pronto) return t;
+    cenario = cenario ? 1 : 0;
+    if (pronto[cenario]) return t[cenario];
     img = GenImageColor(L, L, BLANK);
     for (int y = 0; y < L; y++) {
         for (int x = 0; x < L; x++) {
@@ -77,11 +82,11 @@ static Texture2D quadro_provisorio(void) {
         ImageDrawCircle(&img, px, py, 6, (Color){ 120, 116, 108, 255 });
         ImageDrawCircle(&img, px - 2, py - 2, 2, (Color){ 210, 206, 196, 255 });
     }
-    t = LoadTextureFromImage(img);
+    t[cenario] = LoadTextureFromImage(img);
     UnloadImage(img);
-    SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
-    pronto = 1;
-    return t;
+    SetTextureFilter(t[cenario], TEXTURE_FILTER_BILINEAR);
+    pronto[cenario] = 1;
+    return t[cenario];
 }
 
 /* Desenha a textura em 9 fatias: fw e fh sao a fatia NA IMAGEM, borda e a
@@ -207,18 +212,49 @@ void ui_brilho(Rectangle r, float espalhamento, Color cor, float intensidade) {
 }
 
 static void anotar_quadro(Rectangle r, float borda);
+static void anotar_cenario(Rectangle r);
 
-void ui_quadro(Rectangle r, float borda, float alfa) {
-    Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio();
+static void desenhar_quadro(Rectangle r, float borda, float alfa, int cenario) {
+    Texture2D t = recurso_existe(REC_UI_QUADRO) ? recurso_textura(REC_UI_QUADRO) : quadro_provisorio(cenario);
     /* sombra macia no que esta atras, para o quadro descolar da mesa (os
-       grandes mais forte) */
+       grandes mais forte; sobre o cenario, a mais forte de todas) */
     anotar_quadro(r, borda);
-    if (r.height >= TEMA_SOMBRA_PAINEL_ALTURA) ui_sombra_painel(r, alfa);
+    if (cenario) ui_sombra(r, TEMA_SOMBRA_CENARIO_DY, TEMA_SOMBRA_CENARIO_ESPALHA, TEMA_SOMBRA_CENARIO_OPAC * alfa);
+    else if (r.height >= TEMA_SOMBRA_PAINEL_ALTURA) ui_sombra_painel(r, alfa);
     else ui_sombra_peca(r, alfa);
     /* a fatia na imagem acompanha o tamanho dela (uma arte em 768 px tem
        fatias de 128) */
     nove_fatias(t, (float)t.width * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO,
                 (float)t.height * TEMA_QUADRO_FATIA / TEMA_QUADRO_LADO, r, borda, alfa);
+    if (cenario && !recurso_existe(REC_UI_QUADRO)) {
+        /* os dois fios da moldura provisoria de cenario: dourado de 2 px
+           por fora (a borda que se le contra a parede) e escuro por dentro,
+           na quina da madeira com a lousa (onde a madeira acaba na fatia:
+           F - 8 de F) */
+        float dentro = borda * (TEMA_QUADRO_FATIA - 8) / TEMA_QUADRO_FATIA;
+        DrawRectangleLinesEx(r, 2.0f, Fade(TEMA_COR_MOLDURA, alfa));
+        DrawRectangleLinesEx((Rectangle){ r.x + dentro - 1.0f, r.y + dentro - 1.0f, r.width - 2.0f * dentro + 2.0f,
+                                          r.height - 2.0f * dentro + 2.0f },
+                             2.0f, Fade(TEMA_COR_CONTORNO, alfa));
+    }
+    if (cenario) anotar_cenario(r);
+}
+
+void ui_quadro(Rectangle r, float borda, float alfa) {
+    desenhar_quadro(r, borda, alfa, 0);
+}
+
+void ui_painel_cenario(Rectangle r, float alfa) {
+    desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 1);
+}
+
+void ui_cenario_escurecer(Rectangle area, float alfa) {
+    /* A mesma textura macia da sombra, bem maior que a area: cheia no
+       miolo (atras dos quadros), esmaecendo sem degrau ate zero longe
+       deles. Metade do degrade fica fora da area, metade dentro. */
+    const float e = TEMA_CENARIO_MANCHA_ESPALHA, folga = e * 0.5f;
+    sombra_tingida((Rectangle){ area.x - folga, area.y - folga, area.width + 2.0f * folga, area.height + 2.0f * folga }, e,
+                   Fade(BLACK, TEMA_CENARIO_MANCHA_OPAC * alfa));
 }
 
 void ui_painel_ex(Rectangle r, float alfa) {
@@ -240,13 +276,28 @@ static int vistosMax, *vistosQtd, ocultarTexto, textoIsento;
 static struct { Rectangle r; float borda; } quadros[UI_MAX_QUADROS];
 static struct { Rectangle r; char nome[40]; } elementos[UI_MAX_ELEMENTOS];
 static int qtdQuadros, qtdElementos;
+/* Os paineis sobre cenario da tela anotada (contraste da borda, leitura.c). */
+#define UI_MAX_CENARIO 8
+static Rectangle cenarios[UI_MAX_CENARIO];
+static int qtdCenarios;
+
+static void anotar_cenario(Rectangle r) {
+    if (!vistos || qtdCenarios >= UI_MAX_CENARIO) return;
+    cenarios[qtdCenarios++] = r;
+}
+
+int ui_leitura_cenarios(Rectangle *saida, int max) {
+    int n = qtdCenarios < max ? qtdCenarios : max;
+    for (int i = 0; i < n; i++) saida[i] = cenarios[i];
+    return n;
+}
 
 void ui_leitura_anotar(UiTextoVisto *v, int max, int *qtd) {
     vistos = v;
     vistosMax = max;
     vistosQtd = qtd;
     if (qtd) *qtd = 0;
-    if (v) qtdQuadros = qtdElementos = 0;   /* tela nova */
+    if (v) qtdQuadros = qtdElementos = qtdCenarios = 0;   /* tela nova */
 }
 
 void ui_leitura_elemento(Rectangle r, const char *nome) {
