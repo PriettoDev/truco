@@ -43,6 +43,10 @@ static Font fontes[FONTE_TOTAL];
 static Texture2D sombras[REC_TOTAL];
 static int temSombra[REC_TOTAL];
 static Rectangle formas[REC_TOTAL];
+/* O alfa de quem a conferencia mede pela forma (o pato), uma copia de 1
+   byte por pixel. */
+static unsigned char *alfas[REC_TOTAL];
+static int alfaL[REC_TOTAL], alfaA[REC_TOTAL];
 static int fonteCarregada[FONTE_TOTAL];
 
 /* O executavel fica em output/ e os recursos em assets/, irmaos na raiz do
@@ -100,6 +104,14 @@ static void carregar_textura(RecursoId id) {
     if (id == REC_UI_LOGO) {
         formas[id] = GetImageAlphaBorder(imagem, 0.5f);
         gerar_sombra(id, imagem);
+    }
+    if (id == REC_UI_PATO) {
+        Color *px = LoadImageColors(imagem);
+        alfas[id] = (unsigned char *)MemAlloc((unsigned)(imagem.width * imagem.height));
+        for (int i = 0; i < imagem.width * imagem.height; i++) alfas[id][i] = px[i].a;
+        alfaL[id] = imagem.width;
+        alfaA[id] = imagem.height;
+        UnloadImageColors(px);
     }
     UnloadImage(imagem);
     if (!IsTextureValid(texturas[id])) {
@@ -181,6 +193,8 @@ void recursos_descarregar(void) {
     for (int i = 0; i < REC_TOTAL; i++) {
         if (carregada[i]) UnloadTexture(texturas[i]);
         if (temSombra[i]) UnloadTexture(sombras[i]);
+        if (alfas[i]) MemFree(alfas[i]);
+        alfas[i] = NULL;
         carregada[i] = 0;
         temSombra[i] = 0;
     }
@@ -304,6 +318,14 @@ void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento
     DrawTexturePro(sombras[id], (Rectangle){ 0, 0, (float)sombras[id].width, (float)sombras[id].height },
                    (Rectangle){ destino.x - ex, destino.y - ey + deslocamento, destino.width + 2 * ex, destino.height + 2 * ey },
                    (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, opacidade));
+}
+
+int recurso_alfa(RecursoId id, float u, float v) {
+    int x, y;
+    if (!alfas[id] || u < 0.0f || v < 0.0f || u >= 1.0f || v >= 1.0f) return alfas[id] ? 0 : -1;
+    x = (int)(u * alfaL[id]);
+    y = (int)(v * alfaA[id]);
+    return alfas[id][y * alfaL[id] + x];
 }
 
 Rectangle recurso_forma(RecursoId id) {

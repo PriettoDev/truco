@@ -360,10 +360,14 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   570 px; faixa de 84 px com letra 58, campos de 76, retratos de 88) e o
   JOGAR (y 890); o "x" entre os times em creme com o mesmo contorno. BASE em equilíbrio: o JOGAR
   (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
-  lado no canto de baixo à direita, alinhados pela base com o pato (24 px
-  da borda), o contrapeso dele; a conferência mede (JOGAR e logo a até 2
-  px do centro, os dois vãos iguais, mesma altura e base, nada encosta no
-  pato nem nos times).
+  lado no canto de baixo à direita, com a base a 24 px da borda, o
+  contrapeso do PATO (ui/pato.png com 300 x 300 no canto de baixo à
+  esquerda, a base esfumada saindo pela borda de baixo, balançando de
+  leve; só a arte, sem tinta, degradê nem sombra de contato: não há chão
+  à vista); a conferência mede (JOGAR e logo a até 2 px do centro, os
+  dois vãos iguais, mesma altura e base, nada encosta no pato nem nos
+  times; o pato pela FORMA, o alfa dele, nas duas pontas do balanço: o
+  retângulo entra na coluna azul, o chapéu fica a 16 px).
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
   fundo parado, frente com paralaxe limitada; depois de entrar cada avatar

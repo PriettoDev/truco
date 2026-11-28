@@ -33,7 +33,14 @@
 #define MENU_CAMPO_PASSO    130.0f    /* de um campo ao seguinte: rotulo e retrato sem encostar */
 #define MENU_RETRATO_RAIO    40.0f    /* o retrato de cada jogador, ao lado do campo dele */
 #define MENU_RETRATO_LARG   104.0f    /* o espaco que o retrato ocupa a esquerda do campo */
-#define MENU_PATO            ((Rectangle){ 24, 846, 210, 210 })
+/* O PATO (ui/pato.png) no canto de baixo a esquerda, 300 x 300, com a base
+   na borda de baixo da tela: o esfumado da base da arte termina em 503 dos
+   512 px, que caem 3 px abaixo da tela (o esfumado some na borda, mesmo
+   no alto do balanco de 4 px). A conferencia mede pela forma (o alfa), nao
+   pelo retangulo: o retangulo entra na coluna azul, o chapeu nao. */
+#define MENU_PATO            ((Rectangle){ 24, 788, 300, 300 })
+/* O pato desenhado em codigo (sem o arquivo) fica inteiro na tela. */
+#define MENU_PATO_CODIGO     ((Rectangle){ 24, 846, 210, 210 })
 /* O titulo provisorio (sem ui/logo.png): o nome em letras, o maior que
    cabe na largura do logo, centrado na altura dele. */
 #define MENU_TITULO_LETRA    150.0f
@@ -69,8 +76,8 @@ Rectangle menu_area_campo(int campo) {
 
 /* A BASE DO MENU em equilibrio: o JOGAR sozinho no centro exato da tela;
    MURAL e SAIR do mesmo tamanho, lado a lado no canto de baixo a direita,
-   alinhados pela base com o pato (24 px da borda), fazendo o contrapeso
-   dele no canto esquerdo. A conferencia mede as tres coisas. */
+   com a base a 24 px da borda de baixo, fazendo o contrapeso do pato no
+   canto esquerdo. A conferencia mede as tres coisas. */
 #define MENU_BASE_MARGEM 24.0f
 #define MENU_CANTO_LARG 230.0f
 #define MENU_CANTO_ALT   76.0f
@@ -80,7 +87,7 @@ Rectangle menu_area_jogar(void) {
 }
 Rectangle menu_area_sair(void) {
     return (Rectangle){ TELA_LARGURA - MENU_BASE_MARGEM - MENU_CANTO_LARG,
-                        MENU_PATO.y + MENU_PATO.height - MENU_CANTO_ALT, MENU_CANTO_LARG, MENU_CANTO_ALT };
+                        TELA_ALTURA - MENU_BASE_MARGEM - MENU_CANTO_ALT, MENU_CANTO_LARG, MENU_CANTO_ALT };
 }
 Rectangle menu_area_mural(void) {
     Rectangle sair = menu_area_sair();
@@ -132,9 +139,13 @@ static void desenhar_pato(float t) {
     Rectangle r = MENU_PATO;
     float balanca = 4.0f * sinf(t * 2.2f);
     if (recurso_existe(REC_UI_PATO)) {
+        /* so a arte: a luz ja esta nela (sem tinta nem degrade por cima) e
+           sem sombra de contato, porque a base sai pela borda da tela e nao
+           ha chao a vista para ela pousar */
         recurso_desenhar(REC_UI_PATO, (Rectangle){ r.x, r.y + balanca, r.width, r.height }, 0, WHITE);
         return;
     }
+    r = MENU_PATO_CODIGO;
     {
         Vector2 corpo = { r.x + r.width * 0.45f, r.y + r.height * 0.70f + balanca };
         Vector2 cabeca = { r.x + r.width * 0.66f, r.y + r.height * 0.36f + balanca };

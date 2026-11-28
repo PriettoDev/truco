@@ -1022,6 +1022,39 @@ static int conferir_menu(void) {
                  mural.height, sair.height, base);
         achou++;
     }
+    /* Com o ui/pato.png: a FORMA dele (alfa acima de 1/4), varrida a cada 2
+       px e nas duas pontas do balanco (4 px), nao encosta na coluna azul
+       nem no JOGAR (folga MENU_FOLGA_MIN). O retangulo entra na coluna; o
+       desenho nao pode. */
+    if (recurso_existe(REC_UI_PATO)) {
+        Rectangle p = menu_area_pato();
+        const Area alvos[] = { { menu_area_coluna(0), "o quadro do time azul" }, { jogar, "o JOGAR" } };
+        float folgaMin[2] = { 1e9f, 1e9f };
+        for (int k = 0; k < 2; k++) {
+            Rectangle g = { alvos[k].area.x - MENU_FOLGA_MIN, alvos[k].area.y - MENU_FOLGA_MIN,
+                            alvos[k].area.width + 2 * MENU_FOLGA_MIN, alvos[k].area.height + 2 * MENU_FOLGA_MIN };
+            int bateu = 0;
+            for (float dy = -4.0f; dy <= 4.0f; dy += 8.0f)
+                for (float y = p.y; y < p.y + p.height; y += 2.0f)
+                    for (float x = p.x; x < p.x + p.width; x += 2.0f) {
+                        if (recurso_alfa(REC_UI_PATO, (x - p.x) / p.width, (y - p.y) / p.height) < 64) continue;
+                        if (CheckCollisionPointRec((Vector2){ x, y + dy }, g)) bateu = 1;
+                        {   /* a menor distancia ate o alvo, para o relatorio */
+                            Rectangle a = alvos[k].area;
+                            float ddx = fmaxf(fmaxf(a.x - x, 0.0f), x - (a.x + a.width));
+                            float ddy = fmaxf(fmaxf(a.y - (y + dy), 0.0f), (y + dy) - (a.y + a.height));
+                            float d = sqrtf(ddx * ddx + ddy * ddy);
+                            if (d < folgaMin[k]) folgaMin[k] = d;
+                        }
+                    }
+            if (bateu) {
+                TraceLog(LOG_WARNING, "CONFERENCIA: menu: o desenho do pato encosta em %s", alvos[k].nome);
+                achou++;
+            }
+        }
+        TraceLog(LOG_INFO, "CONFERENCIA: menu: pato a %.0f px da coluna azul e a %.0f px do JOGAR (pela forma; minimo %.0f)",
+                 folgaMin[0], folgaMin[1], MENU_FOLGA_MIN);
+    }
     for (int b = 0; b < QTD(botoes); b++) {
         for (int f = 0; f < QTD(fixos); f++)
             if (encosta(botoes[b].area, fixos[f].area)) {

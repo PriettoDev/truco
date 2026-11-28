@@ -429,7 +429,7 @@ static void tela_menu(void) {
     menu_desenhar(&jogoTelas);
     area(TELA_INTEIRA, 7, "menu/fundo.png", "2112 x 1188, opaco; a tela inteira mais 10% de folga (anda devagar)");
     area(menu_area_logo(), 3, "ui/logo.png", "1200 x 400, transparente; aparece com 780 x 260");
-    area(menu_area_pato(), 6, "ui/pato.png", "512 x 512, transparente; aparece com 210 x 210");
+    area(menu_area_pato(), 6, "ui/pato.png", "512 x 512, transparente; aparece com 300 x 300, a base na borda");
     area(menu_area_coluna(0), 1, "ui/quadro.png", "480 x 480 em 9 fatias de 88, borda de 44 na tela; so os paineis grandes");
     area(menu_area_coluna(1), 1, "ui/quadro.png", "(o mesmo quadro)");
     area(menu_area_retrato(CAMPO_ASSENTO_0), 0, "retratos/p1.png ... p4.png", "256 x 256, transparente; aparece com 88 x 88 no menu");
