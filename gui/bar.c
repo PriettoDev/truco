@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stddef.h>   /* NULL */
 #include "bar.h"
 #include "tema.h"
 #include "tela.h"
@@ -49,6 +50,50 @@ static Texture2D fundo_provisorio(void) {
     return rt.texture;
 }
 
+/* O fundo pintado TRATADO para ficar atras (TEMA_FUNDO_*): desfocado,
+   menos saturado e mais escuro, gerado uma vez em bar_iniciar a partir do
+   arquivo (que nao muda). Sem tratamento nenhum, usa a textura do arquivo. */
+static Texture2D fundoTratado;
+static int temTratado;
+
+static void tratar_fundo(void) {
+    Image img = recurso_imagem(REC_MENU_FUNDO);
+    Color *px;
+    const float sat = TEMA_FUNDO_SATURACAO, brilho = 1.0f - TEMA_FUNDO_ESCURECE;
+    if (img.data == NULL) return;
+    ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    /* o desfoque da raylib (caixas em passos, aproxima a gaussiana): uma
+       vez so, no carregamento; nada por quadro. Ela so aceita raio inteiro:
+       com meio pixel (1.5), a imagem e ampliada 2x, desfocada com o dobro
+       do raio (3) e reduzida de volta, o que da metade do raio na tela. */
+    if (TEMA_FUNDO_DESFOQUE > 0.0f) {
+        float d = TEMA_FUNDO_DESFOQUE;
+        if (fabsf(d - roundf(d)) < 0.01f) {
+            ImageBlurGaussian(&img, (int)roundf(d));
+        } else {
+            int w = img.width, h = img.height;
+            ImageResize(&img, 2 * w, 2 * h);
+            ImageBlurGaussian(&img, (int)roundf(2.0f * d));
+            ImageResize(&img, w, h);
+        }
+    }
+    px = (Color *)img.data;
+    for (int i = 0; i < img.width * img.height; i++) {
+        /* a saturacao puxa cada canal para o cinza de mesma luminancia */
+        float r = px[i].r, g = px[i].g, b = px[i].b, cinza = 0.299f * r + 0.587f * g + 0.114f * b;
+        r = (cinza + (r - cinza) * sat) * brilho;
+        g = (cinza + (g - cinza) * sat) * brilho;
+        b = (cinza + (b - cinza) * sat) * brilho;
+        px[i].r = (unsigned char)fminf(255.0f, fmaxf(0.0f, r + 0.5f));
+        px[i].g = (unsigned char)fminf(255.0f, fmaxf(0.0f, g + 0.5f));
+        px[i].b = (unsigned char)fminf(255.0f, fmaxf(0.0f, b + 0.5f));
+    }
+    fundoTratado = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(fundoTratado, TEXTURE_FILTER_BILINEAR);
+    temTratado = IsTextureValid(fundoTratado);
+}
+
 /* O fundo anda devagar dentro da folga (no maximo 80% dela: a borda nunca
    aparece). */
 static void desenhar_fundo(float t, float alfa) {
@@ -56,7 +101,10 @@ static void desenhar_fundo(float t, float alfa) {
     float ox = 0.8f * folgaX * sinf(t * 2.0f * PI / MENU_FUNDO_PERIODO_X);
     float oy = 0.8f * folgaY * sinf(t * 2.0f * PI / MENU_FUNDO_PERIODO_Y + 1.0f);
     Rectangle destino = { -folgaX + ox, -folgaY + oy, (float)TEMA_MENU_FUNDO_L, (float)TEMA_MENU_FUNDO_A };
-    if (recurso_existe(REC_MENU_FUNDO)) {
+    if (temTratado) {
+        DrawTexturePro(fundoTratado, (Rectangle){ 0, 0, (float)fundoTratado.width, (float)fundoTratado.height }, destino,
+                       (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, alfa));
+    } else if (recurso_existe(REC_MENU_FUNDO)) {
         recurso_desenhar(REC_MENU_FUNDO, destino, 0, Fade(WHITE, alfa));
     } else {
         Texture2D tx = fundo_provisorio();
@@ -89,6 +137,7 @@ static void desenhar_poeira(float t) {
 
 void bar_iniciar(void) {
     if (!recurso_existe(REC_MENU_FUNDO)) fundo_provisorio();
+    else if (TEMA_FUNDO_DESFOQUE > 0.0f || TEMA_FUNDO_SATURACAO != 1.0f || TEMA_FUNDO_ESCURECE > 0.0f) tratar_fundo();
 }
 
 void bar_desenhar(float t, float alfa) {

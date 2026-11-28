@@ -94,6 +94,10 @@ void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento
 /* A caixa da parte opaca da imagem (alfa acima da metade), em pixels dela;
    so do logo (a conferencia do menu confere que ele aparece inteiro). */
 Rectangle recurso_forma(RecursoId id);
+/* A imagem do arquivo, lida de novo do disco (para quem trata a imagem uma
+   vez no carregamento, como o fundo do bar); data NULL se faltar. Quem
+   chama descarrega com UnloadImage. */
+Image recurso_imagem(RecursoId id);
 
 /* Sempre devolve uma fonte utilizavel: a do arquivo ou a padrao da raylib. */
 Font recurso_fonte(FonteId id);

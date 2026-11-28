@@ -347,7 +347,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   aparece aceso faz algo e o apagado não faz nada (o teste aperta todos);
   era o defeito do VAR, que acendia na vez e só era tratado na resposta.
 - MENU (tela_menu.c): o bar (bar.c, menu/fundo.png com folga, andando
-  devagar; a luz oscilando e a poeira em código, discretas, sem letreiro
+  devagar; PROFUNDIDADE: o fundo é tratado UMA vez no carregamento,
+  desfoque de 1,5 px (ImageBlurGaussian da raylib, que só aceita raio
+  inteiro: a imagem é ampliada 2x, desfocada com 3 e reduzida), saturação
+  85% e 12% mais escuro, TEMA_FUNDO_* em tema.h (escolha de 28/11/2026;
+  vale para menu, fim, MURAL e VAR; o arquivo não muda; logo, quadros e
+  textos seguem nítidos); a luz oscilando e a poeira em código, discretas, sem letreiro
   nenhum: o fundo pintado já tem lâmpadas, feixes e poeira), campos com cursor de verdade
   (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de

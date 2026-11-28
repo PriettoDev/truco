@@ -307,6 +307,13 @@ void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento
                    (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, opacidade));
 }
 
+Image recurso_imagem(RecursoId id) {
+    char caminho[TAMANHO_CAMINHO];
+    montar_caminho(caminho, nomes[id]);
+    if (!FileExists(caminho)) return (Image){ 0 };
+    return LoadImage(caminho);
+}
+
 Rectangle recurso_forma(RecursoId id) {
     return formas[id];
 }

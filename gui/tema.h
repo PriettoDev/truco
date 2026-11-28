@@ -134,6 +134,21 @@
 #define TEMA_IMG_MENU_FUNDO    "menu/fundo.png"           /* 2112 x 1188 */
 #define TEMA_MENU_FUNDO_L      2112
 #define TEMA_MENU_FUNDO_A      1188
+/* PROFUNDIDADE: o fundo pintado e tratado UMA vez no carregamento (bar.c)
+   para ficar atras dos quadros, do logo e dos textos, que seguem nitidos:
+   desfoque (o raio do ImageBlurGaussian da raylib, em px da imagem, que
+   aparece 1:1 na tela; 0 desliga),
+   saturacao (1 = a do arquivo) e escurecimento (0 = nada). O arquivo nao
+   muda. Valem para todas as telas com o bar (menu, fim, MURAL, VAR). */
+#ifndef TEMA_FUNDO_DESFOQUE
+#define TEMA_FUNDO_DESFOQUE    1.5f   /* aceita meio pixel: ver bar.c (escolha de 28/11/2026) */
+#endif
+#ifndef TEMA_FUNDO_SATURACAO
+#define TEMA_FUNDO_SATURACAO   0.85f
+#endif
+#ifndef TEMA_FUNDO_ESCURECE
+#define TEMA_FUNDO_ESCURECE    0.12f
+#endif
 #define TEMA_IMG_PATO          "ui/pato.png"              /*  512 x 512  */
 /* Abertura (tela de VERSUS): fundo e frente com a mesma folga de 10% do
    menu, o VS e um avatar de corpo por assento (fixo, como o retrato). */
