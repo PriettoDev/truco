@@ -337,9 +337,15 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   num quadrilátero no eixo projetado do objeto, do ponto mais baixo ao
   mais alto do CONTORNO projetado (imagem_no_eixo; cada anel com o seu
   raio, como o gabarito), na largura do objeto. SOMBRAS em marrom-escuro
-  quente (TEMA_SOMBRA_OBJ_*): a de CONTATO, escura e fina, na forma do pé
-  deitado no tampo, e a MACIA, maior e clara, empurrada para longe da
-  lâmpada; com arte, o raio do pé é MEDIDO na própria arte (pe_da_arte).
+  quente (TEMA_SOMBRA_OBJ_*), as duas com QUEDA SUAVE (1 - smoothstep, 12
+  anéis, sem degrau nem anel; escolha de 28/11/2026: a de contato com
+  borda quase seca parecia um buraco na madeira nos pés estreitos): a de
+  CONTATO, 40%, cheia no centro do pé até zero a 1,45 vez o raio dele, e a
+  MACIA, 26%, até 2,3 vezes o pé, empurrada para longe da lâmpada. Fator
+  por objeto nas duas forças: copo e garrafa 0,8 (altos, a sombra aparece
+  inteira), tigela 1,0, prato 1,70 (medido: o mesmo escurecimento de antes
+  em volta dele). Com arte, o raio do pé é MEDIDO na própria arte
+  (pe_da_arte).
   Objetos CHATOS (bolacha de chope, tampinhas, marcas de
   copo) não são objetos: fazem parte da textura do tampo. NADA DE CIGARRO
   em nenhuma arte (nem cinzeiro, nem bituca).

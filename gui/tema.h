@@ -131,17 +131,27 @@
 #define TEMA_SOMBRA_MESA_FORCA   0.35f
 #endif
 /* SOMBRAS DOS OBJETOS no tampo (objetos_mesa.c), em marrom-escuro quente
-   (sombra sobre madeira caramelo nao e preta): a de CONTATO, escura e
-   fina, na forma da base deitada no tampo, de ALFA ate 0 entre o raio da
-   base e FIM vezes ele; a MACIA, maior e clara, empurrada DESLOCA raios
-   para fora (longe da lampada do centro), de ALFA no meio ate 0 em RAIO
-   raios. */
+   (sombra sobre madeira caramelo nao e preta), as duas com QUEDA SUAVE
+   (sem degrau nem anel: 1 - smoothstep do centro ate o raio final). A de
+   CONTATO, cheia no centro do pe ate zero a CONTATO_FIM vezes o raio do
+   pe; a MACIA, maior e clara, ate MACIA_RAIO vezes o pe, empurrada
+   DESLOCA raios para fora (longe da lampada do centro). Escolha de
+   28/11/2026: a de contato com borda quase seca, nos objetos de pe
+   estreito, parecia um buraco na madeira. FATOR por objeto multiplica as
+   duas forcas: copo e garrafa (altos, a sombra aparece inteira) 0,8; o
+   prato compensa a mudanca para ficar igual na tela. */
 #define TEMA_SOMBRA_OBJ_COR           ((Color){ 46, 26, 12, 255 })
-#define TEMA_SOMBRA_OBJ_CONTATO_ALFA  0.80f
-#define TEMA_SOMBRA_OBJ_CONTATO_FIM   1.12f
-#define TEMA_SOMBRA_OBJ_MACIA_ALFA    0.40f
-#define TEMA_SOMBRA_OBJ_MACIA_RAIO    1.85f
+#define TEMA_SOMBRA_OBJ_CONTATO_ALFA  0.40f
+#define TEMA_SOMBRA_OBJ_CONTATO_FIM   1.45f
+#define TEMA_SOMBRA_OBJ_MACIA_ALFA    0.26f
+#define TEMA_SOMBRA_OBJ_MACIA_RAIO    2.30f
 #define TEMA_SOMBRA_OBJ_MACIA_DESLOCA 0.35f
+#define TEMA_SOMBRA_OBJ_FATOR_COPO        0.80f
+#define TEMA_SOMBRA_OBJ_FATOR_PETISQUEIRA 1.00f
+#define TEMA_SOMBRA_OBJ_FATOR_GARRAFA     0.80f
+#ifndef TEMA_SOMBRA_OBJ_FATOR_PRATO
+#define TEMA_SOMBRA_OBJ_FATOR_PRATO       1.70f   /* medido: o mesmo escurecimento de antes em volta do prato */
+#endif
 #define TEMA_AMBIENTE_TROCA_DE   0.25f
 #define TEMA_AMBIENTE_TROCA_ATE  0.75f
 /* O MURAL na cor do time (times_gui.c guarda o ultimo time de cada nome),

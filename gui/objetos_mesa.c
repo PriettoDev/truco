@@ -493,18 +493,27 @@ static void mancha(int i, float e, float r0, float a0, float r1, float a1, const
     rlEnd();
 }
 
-/* As duas sombras de um objeto de base com raio rb (cm). A MACIA vem
-   primeiro, empurrada para fora (a lampada fica sobre o centro da mesa),
-   apagando em curva (tres aneis); a de CONTATO por cima, escura, fina e
-   bem junto a base: e ela que apoia o objeto no tampo. */
+/* Mancha de queda SUAVE em volta de (0, e): alfa a no centro caindo como
+   1 - smoothstep ate zero no raio R (cm), em aneis (sem degrau visivel). */
+static void mancha_suave(int i, float e, float R, float a, const Vista *v) {
+    const int ANEIS = 12;
+    for (int k = 0; k < ANEIS; k++) {
+        float t0 = (float)k / ANEIS, t1 = (float)(k + 1) / ANEIS;
+        float a0 = a * (1.0f - t0 * t0 * (3.0f - 2.0f * t0)), a1 = a * (1.0f - t1 * t1 * (3.0f - 2.0f * t1));
+        mancha(i, e, t0 * R, a0, t1 * R, a1, v);
+    }
+}
+
+/* As duas sombras de um objeto de base com raio rb (cm): a MACIA primeiro,
+   empurrada para fora (a lampada fica sobre o centro da mesa), e a de
+   CONTATO por cima, centrada no pe: e ela que apoia o objeto no tampo.
+   Cada objeto tem um fator nas duas forcas (TEMA_SOMBRA_OBJ_FATOR_*). */
 static void sombra(int i, float rb, const Vista *v) {
-    const float e = TEMA_SOMBRA_OBJ_MACIA_DESLOCA * rb, R = TEMA_SOMBRA_OBJ_MACIA_RAIO * rb;
-    const float am = TEMA_SOMBRA_OBJ_MACIA_ALFA, ac = TEMA_SOMBRA_OBJ_CONTATO_ALFA;
-    mancha(i, e, 0.0f, am, 0.55f * R, am, v);
-    mancha(i, e, 0.55f * R, am, 0.80f * R, am * 0.35f, v);
-    mancha(i, e, 0.80f * R, am * 0.35f, R, 0.0f, v);
-    mancha(i, 0.0f, 0.0f, ac, 0.92f * rb, ac, v);
-    mancha(i, 0.0f, 0.92f * rb, ac, TEMA_SOMBRA_OBJ_CONTATO_FIM * rb, 0.0f, v);
+    static const float fator[OBJETOS_QTD] = { TEMA_SOMBRA_OBJ_FATOR_COPO, TEMA_SOMBRA_OBJ_FATOR_PETISQUEIRA,
+                                              TEMA_SOMBRA_OBJ_FATOR_GARRAFA, TEMA_SOMBRA_OBJ_FATOR_PRATO };
+    mancha_suave(i, TEMA_SOMBRA_OBJ_MACIA_DESLOCA * rb, TEMA_SOMBRA_OBJ_MACIA_RAIO * rb,
+                 TEMA_SOMBRA_OBJ_MACIA_ALFA * fator[i], v);
+    mancha_suave(i, 0.0f, TEMA_SOMBRA_OBJ_CONTATO_FIM * rb, TEMA_SOMBRA_OBJ_CONTATO_ALFA * fator[i], v);
 }
 
 /* Uma forma inteira (sem sombra). */
