@@ -116,12 +116,13 @@ static void carregar_textura(RecursoId id) {
         return;
     }
     if ((id >= REC_RETRATO_1 && id <= REC_RETRATO_4) || id == REC_UI_VERSO_CARTA ||
-        (id >= REC_OBJ_COPO && id <= REC_OBJ_LIMAO)) {
+        (id >= REC_OBJ_COPO && id <= REC_OBJ_LIMAO) || id == REC_UI_TIME_AZUL || id == REC_UI_TIME_VERMELHO) {
         /* os retratos (512 px) aparecem bem pequenos (crachas, fichas de
            ~40 px), e o verso (400 x 600) grande na mao e pequeno nos leques
-           de longe, e os objetos da mesa (1024 px de altura, ~150 na tela): com
-           mipmaps e filtro trilinear (bilinear entre os
-           niveis) ficam nitidos em vez de granulados */
+           de longe, os objetos da mesa (1024 px de altura, ~150 na tela) e as
+           artes dos times (941 px de altura, 134 no placar): com mipmaps e
+           filtro trilinear (bilinear entre os niveis) ficam nitidos em vez
+           de granulados */
         GenTextureMipmaps(&texturas[id]);
         SetTextureFilter(texturas[id], TEXTURE_FILTER_TRILINEAR);
         /* a base do circulo encosta na borda de baixo do arquivo: sem

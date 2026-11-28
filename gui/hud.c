@@ -182,8 +182,6 @@ static void arte_do_time(int dupla, Rectangle r, float tempo) {
     }
 }
 
-/* Uma metade: o nome atravessando em cima; embaixo a arte na ponta de
-   fora e os pontos grandes (sem trilha: o numero sozinho le de longe). */
 /* A metade de cada time dentro do placar. */
 static Rectangle metade_rect(int dupla) {
     Rectangle in = por_dentro(HUD_PLACAR);
@@ -197,12 +195,61 @@ static Rectangle arte_rect(int dupla, Rectangle h) {
 }
 
 Rectangle hud_area_arte_do_time(int dupla) {
-    return arte_rect(dupla, metade_rect(dupla));
+    return metade_rect(dupla);
 }
 
+/* COM A ARTE DO TIME: ela e o FUNDO da metade. A faixa das duas cabecas
+   com os ombros (TEMA_TIME_FAIXA_*) ocupa a altura toda, presa na ponta de
+   fora (a dupla fica la; o resto da arte e so a cor do time, que chega ao
+   centro). Por cima, dois degrades do tom escuro do time garantem a
+   leitura: um da ponta de DENTRO (sob os pontos) e um de BAIXO, a FAIXA DO
+   NOME (METADE_FAIXA px na base, mais forte embaixo e sumindo para cima).
+   Os rostos ficam acima dela (TEMA_TIME_FAIXA_*, TEMA_TIME_ROSTO_Y; a
+   conferencia mede): o nome nunca passa por cima de um rosto. Sem
+   estrela: quem identifica o time e a dupla. */
+#define METADE_DEGRADE_DENTRO 0.46f   /* fracao da largura coberta pelo degrade dos pontos */
+#define METADE_FAIXA          HUD_FAIXA_NOME   /* a faixa do nome, na base da metade */
+#define METADE_FAIXA_SOBE     1.45f   /* o degrade passa a faixa e some para cima */
+#define METADE_NOME           34.0f   /* tamanho maximo do nome (encolhe para caber) */
+#define METADE_PONTOS         74.0f
+
+static void metade_com_arte(const HudDados *d, int dupla, Rectangle h) {
+    int direita = (dupla == 1);   /* o vermelho e espelhado: dupla na ponta direita */
+    Texture2D t = recurso_textura(direita ? REC_UI_TIME_VERMELHO : REC_UI_TIME_AZUL);
+    float faixa = TEMA_TIME_FAIXA_Y1 - TEMA_TIME_FAIXA_Y0, k = h.height / faixa, sw = h.width / k;
+    Color escura = ColorBrightness(cor_cheia(dupla), -0.62f), nada = Fade(escura, 0.0f);
+    Rectangle fonte;
+    float wd = h.width * METADE_DEGRADE_DENTRO, hb = METADE_FAIXA * METADE_FAIXA_SOBE;
+    float px = direita ? h.x + wd * 0.5f : h.x + h.width - wd * 0.5f;
+    if (sw > TEMA_TIME_ARTE_L) sw = TEMA_TIME_ARTE_L;
+    fonte = (Rectangle){ direita ? TEMA_TIME_ARTE_L - sw : 0.0f, TEMA_TIME_FAIXA_Y0, sw, faixa };
+    DrawTexturePro(t, fonte, h, (Vector2){ 0, 0 }, 0.0f, WHITE);
+    /* degrade sob os pontos: da ponta de dentro para fora */
+    if (direita) DrawRectangleGradientH((int)h.x, (int)h.y, (int)wd, (int)h.height, Fade(escura, 0.88f), nada);
+    else DrawRectangleGradientH((int)(h.x + h.width - wd), (int)h.y, (int)wd, (int)h.height, nada, Fade(escura, 0.88f));
+    /* a faixa do nome: forte na base, sumindo para cima (dois trechos: a
+       faixa quase cheia e o resto apagando, sem degrau visivel) */
+    {   /* os dois trechos partem dos MESMOS inteiros: sem linha repetida na emenda */
+        int base = (int)(h.y + h.height), emenda = base - (int)METADE_FAIXA, topo = base - (int)hb;
+        DrawRectangleGradientV((int)h.x, topo, (int)h.width, emenda - topo, nada, Fade(escura, 0.70f));
+        DrawRectangleGradientV((int)h.x, emenda, (int)h.width, base - emenda, Fade(escura, 0.70f), Fade(escura, 0.95f));
+    }
+    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), px, h.y - 6.0f, METADE_PONTOS, TEMA_COR_TEXTO);
+    ui_giz_que_cabe(FONTE_TITULO, d->times[dupla] ? d->times[dupla] : "", h.x + h.width * 0.5f,
+                    h.y + h.height - METADE_FAIXA + (METADE_FAIXA - METADE_NOME) * 0.5f - 2.0f, METADE_NOME,
+                    h.width - 16.0f, TEMA_COR_TEXTO);
+}
+
+/* Uma metade sem a arte: o nome atravessando em cima; embaixo o escudo na
+   ponta de fora e os pontos grandes (sem trilha: o numero sozinho le de
+   longe). */
 static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
     int direita = (dupla == 1);   /* o vermelho e espelhado: arte na ponta direita */
     Color cor = cor_cheia(dupla);
+    if (recurso_existe(direita ? REC_UI_TIME_VERMELHO : REC_UI_TIME_AZUL)) {
+        metade_com_arte(d, dupla, h);
+        return;
+    }
     Color escura = ColorBrightness(cor, -0.55f), media = ColorBrightness(cor, -0.3f);
     float s = h.height - 50.0f;
     Rectangle arte = arte_rect(dupla, h);

@@ -15,11 +15,27 @@
 #define CORTE_CIMA    1010.0f   /* a diagonal: x no alto da tela ... */
 #define CORTE_BAIXO    910.0f   /* ... e x embaixo */
 
+/* Com as ARTES DOS TIMES (ui/time_*.png), cada uma cobre a tela (escala
+   ARTE_ESCALA, um pouco alem das bordas para o tremor da batida) e aparece
+   recortada pela diagonal na metade do seu time. */
+#define ARTE_ESCALA   1.16f
+#define ARTE_X0     (-10.0f)
+#define ARTE_Y0      (-6.0f)
+
+static int com_artes(void) {
+    return recurso_existe(REC_UI_TIME_AZUL) && recurso_existe(REC_UI_TIME_VERMELHO);
+}
+
 /* Os centros dos avatares: azul (assentos 0 e 2) a esquerda, vermelho (1 e
-   3) a direita, o primeiro de cada time mais perto do meio. */
+   3) a direita, o primeiro de cada time mais perto do meio. Com as artes,
+   o nome fica embaixo do rosto de cada um: na azul o Seu Bigode (0) esta a
+   esquerda do Tonhao (2); na vermelha o Kiko (3) a esquerda da Dona
+   Marlene (1). O retrato e da cadeira, e a arte tambem. */
 Rectangle abertura_area_avatar(int assento) {
     static const float cx[4] = { 640.0f, 1280.0f, 300.0f, 1620.0f };
-    return (Rectangle){ cx[assento] - AVATAR_L * 0.5f, AVATAR_PE - AVATAR_A, AVATAR_L, AVATAR_A };
+    static const float cxArte[4] = { 262.0f, 1658.0f, 602.0f, 1262.0f };
+    float x = com_artes() ? cxArte[assento] : cx[assento];
+    return (Rectangle){ x - AVATAR_L * 0.5f, AVATAR_PE - AVATAR_A, AVATAR_L, AVATAR_A };
 }
 
 Vector2 abertura_centro_vs(void) {
@@ -73,6 +89,40 @@ static void metade(int dupla, float entra) {
     rlEnd();
 }
 
+/* A arte do time na metade dele: o mesmo poligono da metade em degrade
+   (ate o corte), com a textura mapeada pela posicao na tela. Entra pelo
+   lado do time e, depois de entrar, RESPIRA (escala leve presa no canto de
+   baixo de fora, cada lado num ritmo). */
+static void arte_na_metade(int dupla, float t) {
+    float entra = trecho(t, 0.0f, ANIMA_ABERTURA_LADOS);
+    float dx = (1.0f - entra) * (dupla == 0 ? -1300.0f : 1300.0f);
+    float periodo = ANIMA_ABERTURA_RESPIRA + dupla * ANIMA_ABERTURA_RESPIRA_PASSO;
+    float liga = trecho(t, ANIMA_ABERTURA_LADOS, 0.3f), fase = t * 2.0f * PI / periodo + dupla * 1.3f;
+    float s = 1.0f + ANIMA_ABERTURA_ARTE_RESPIRA * liga * (0.5f - 0.5f * cosf(fase));
+    Vector2 canto = { dupla == 0 ? 0.0f : (float)TELA_LARGURA, (float)TELA_ALTURA };
+    Rectangle r = { ARTE_X0, ARTE_Y0, TEMA_TIME_ARTE_L * ARTE_ESCALA, TEMA_TIME_ARTE_A * ARTE_ESCALA };
+    Vector2 v[4];
+    Texture2D tex = recurso_textura(dupla == 0 ? REC_UI_TIME_AZUL : REC_UI_TIME_VERMELHO);
+    r = (Rectangle){ canto.x + (r.x - canto.x) * s + dx, canto.y + (r.y - canto.y) * s, r.width * s, r.height * s };
+    if (dupla == 0) {   /* em cima a esquerda, embaixo a esquerda, embaixo no corte, em cima no corte */
+        v[0] = (Vector2){ -200 + dx, -100 }; v[1] = (Vector2){ -200 + dx, 1180 };
+        v[2] = (Vector2){ CORTE_BAIXO - 12 + dx, 1180 }; v[3] = (Vector2){ CORTE_CIMA + 12 + dx, -100 };
+    } else {
+        v[0] = (Vector2){ CORTE_CIMA + 12 + dx, -100 }; v[1] = (Vector2){ CORTE_BAIXO - 12 + dx, 1180 };
+        v[2] = (Vector2){ 2120 + dx, 1180 }; v[3] = (Vector2){ 2120 + dx, -100 };
+    }
+    rlSetTexture(tex.id);
+    rlBegin(RL_QUADS);
+    rlColor4ub(255, 255, 255, 255);
+    for (int k = 0; k < 4; k++) {
+        /* fora da arte a textura repete a beirada (CLAMP): so fora da tela */
+        rlTexCoord2f((v[k].x - r.x) / r.width, (v[k].y - r.y) / r.height);
+        rlVertex2f(v[k].x, v[k].y);
+    }
+    rlEnd();
+    rlSetTexture(0);
+}
+
 /* Listras diagonais finas, paralelas ao corte: textura de "versus". */
 static void listras(float entra, Vector2 p) {
     for (int k = -14; k < 16; k++) {
@@ -87,6 +137,11 @@ static void desenhar_fundo(float t) {
     Vector2 p = { 0.0f, 0.0f };
     float entra = trecho(t, 0.0f, ANIMA_ABERTURA_LADOS);
     ClearBackground((Color){ 8, 6, 6, 255 });
+    if (com_artes()) {   /* as artes dos times no lugar do fundo e dos avatares */
+        arte_na_metade(0, t);
+        arte_na_metade(1, t);
+        return;
+    }
     if (recurso_existe(REC_ABERTURA_FUNDO)) {
         const float fx = (TEMA_ABERTURA_L - TELA_LARGURA) * 0.5f, fy = (TEMA_ABERTURA_A - TELA_ALTURA) * 0.5f;
         recurso_desenhar(REC_ABERTURA_FUNDO, (Rectangle){ -fx + p.x, -fy + p.y, TEMA_ABERTURA_L, TEMA_ABERTURA_A }, 0,
@@ -135,6 +190,7 @@ static float entrada_do_avatar(float t, int assento) {
 }
 
 static void desenhar_avatares(float t) {
+    if (com_artes()) return;   /* as duplas ja estao nas artes dos times */
     for (int s = 0; s < 4; s++) {
         Rectangle a = abertura_area_avatar(s);
         float e = entrada_do_avatar(t, s);

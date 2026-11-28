@@ -123,8 +123,13 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   ORDEM DA RODADA à esquerda (os 4 retratos na ordem da fila da mesa,
   partida_ordem_da_rodada; quem jogou apagado com visto; destaque que
   desliza, anel dourado pulsando em quem responde um pedido), o PLACAR em
-  faixa no meio (780 px: arte dos times, nomes, pontos grandes, VALE e
-  as 3 bolinhas; sem trilha) e o guia das CARTAS MAIS FORTES à direita
+  faixa no meio (944 px, HUD_PLACAR_LARGURA, usando a folga até os
+  vizinhos; com 780 o time de 14 W caía para 24 px. A ARTE DO TIME é o
+  fundo de cada metade: a faixa das duas cabeças inteiras, presa na ponta
+  de fora, com os rostos ACIMA da faixa do nome na base, 48 px,
+  HUD_FAIXA_NOME, que a conferência mede; pontos sobre um degradê da
+  ponta de dentro; sem estrela; VALE e as 3 bolinhas no meio; sem
+  trilha) e o guia das CARTAS MAIS FORTES à direita
   (a vira e as 4 manilhas quase do tamanho dela, da mais forte para a
   mais fraca, sem selos). A ponta
   da garrafa fica atrás do placar nos assentos 0 e 1 (não há lugar no
@@ -460,11 +465,14 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   px do centro; o logo girado nas duas pontas do balanço dentro da tela e
   a pelo menos 8 px das colunas; MURAL e SAIR com a mesma altura e base;
   nada encosta nos times).
-- ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
-  holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
-  fundo parado, frente com paralaxe limitada; depois de entrar cada avatar
-  respira (2% na vertical e um balanço leve, cada um num ritmo;
-  ANIMA_ABERTURA_*).
+- ABERTURA (tela_abertura.c): VERSUS em diagonal com as ARTES DOS TIMES
+  (ui/time_azul.png à esquerda, time_vermelho.png à direita, cada uma
+  cobrindo a tela e recortada pela diagonal; 28/11/2026), cada arte
+  entrando pelo seu lado e depois respirando (1%, ANIMA_ABERTURA_ARTE_
+  RESPIRA), VS batendo com tremor e clarão, o nome de cada jogador
+  embaixo do próprio rosto e os times embaixo; 3,6 s, pulável. Sem as
+  artes, a reserva antiga: fundo em degradê e os avatares de corpo
+  (abertura/avatar_pN.png) entrando sob holofotes.
 - TRUCO: anúncio só com o estouro (ui/grito_fundo.png, gira devagar e
   pulsa) e a palavra (grito_*.png), que nasce pequena no crachá de quem
   pediu (ou na mão, se ele está na câmera) e voa até o CENTRO DA MESA (y

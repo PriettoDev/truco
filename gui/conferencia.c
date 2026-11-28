@@ -8,6 +8,7 @@
 #include "cartas_mesa.h"
 #include "layout_mesa.h"
 #include "hud.h"
+#include "tema.h"   /* a faixa da arte dos times */
 #include "telas_partida.h"
 #include "objetos_mesa.h"
 #include "distribuicao.h"
@@ -410,6 +411,29 @@ static int conferir_voo(void) {
    leque (16 sorteios do desalinho), nenhum objeto, a zona central, o HUD,
    a mao, a plaquinha da rodada nem outro cracha. */
 #define CRACHA_FOLGA_PLACAR 16.0f
+/* PLACAR com a arte do time: o ponto mais baixo dos rostos (o bigode do
+   Seu Bigode) fica ACIMA da faixa do nome na base de cada metade, com a
+   escala que o placar usa (a faixa TEMA_TIME_FAIXA_* na altura da metade):
+   nenhuma letra do nome cai em cima de um rosto. */
+static int conferir_placar_rostos(void) {
+    int achou = 0;
+    for (int dupla = 0; dupla < 2; dupla++) {
+        Rectangle h = hud_area_arte_do_time(dupla);
+        float k = h.height / (TEMA_TIME_FAIXA_Y1 - TEMA_TIME_FAIXA_Y0);
+        float rosto = h.y + (TEMA_TIME_ROSTO_Y - TEMA_TIME_FAIXA_Y0) * k;
+        float faixa = h.y + h.height - HUD_FAIXA_NOME;
+        if (rosto > faixa) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: placar: os rostos descem ate y %.0f, abaixo do topo da faixa do nome (%.0f)",
+                     rosto, faixa);
+            achou++;
+        } else if (dupla == 0) {
+            TraceLog(LOG_INFO, "CONFERENCIA: placar: os rostos terminam %.0f px acima da faixa do nome; cabecas com %.3f da arte",
+                     faixa - rosto, k);
+        }
+    }
+    return achou;
+}
+
 static int conferir_crachas(void) {
     float menorFolga = 1e9f;
     static const char *const NOME_LADO[4] = { "de quem ve", "da direita", "da frente", "da esquerda" };
@@ -1081,6 +1105,7 @@ int conferir_posicoes(void) {
     achou += conferir_quarenta();
     achou += conferir_fim_mao();
     achou += conferir_menu();
+    achou += conferir_placar_rostos();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

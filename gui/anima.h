@@ -42,6 +42,7 @@
 #define ANIMA_ABERTURA_RESPIRA       1.9f
 #define ANIMA_ABERTURA_RESPIRA_PASSO 0.23f
 #define ANIMA_ABERTURA_RESPIRA_ESCALA 0.02f
+#define ANIMA_ABERTURA_ARTE_RESPIRA   0.010f   /* com as artes dos times: a arte inteira, 1% */
 #define ANIMA_ABERTURA_BALANCO_GRAUS 1.2f
 
 /* Anuncio do pedido de truco (telas_partida.c), dentro dos 1,2 s do

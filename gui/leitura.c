@@ -66,6 +66,15 @@ static void tela_hud(void) {
     cartas_mesa_desenhar_rotulo_vira(0.0f, 0, 0u, 9);
 }
 
+/* O PIOR CASO do nome no placar: 14 letras W nos dois times, sobre a arte
+   do time (o nome encolhe na metade e nao pode cair abaixo do minimo). */
+static void tela_hud_14w(void) {
+    HudDados d = hud_base();
+    d.times[0] = d.times[1] = "WWWWWWWWWWWWWW";
+    mesa_de_fundo();
+    hud_desenhar(&d);
+}
+
 static void tela_hud_pedido(void) {
     HudDados d = hud_base();
     d.valorPedido = 6;
@@ -438,6 +447,7 @@ static void jogar_ate_o_fim(int truco) {
 int conferir_leitura(void) {
     struct { const char *nome; void (*desenhar)(void); } telas[] = {
         { "placar, guia, crachas e VIRA", tela_hud },
+        { "placar com os dois times em 14 W", tela_hud_14w },
         { "pedido pendente", tela_hud_pedido },
         { "resposta ao truco", tela_hud_resposta },
         { "cobertura da troca", tela_cobertura },

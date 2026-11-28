@@ -26,7 +26,15 @@
 #define HUD_TOPO_Y         8
 #define HUD_TOPO_ALTURA  166
 #define HUD_ORDEM          ((Rectangle){   12, HUD_TOPO_Y, 420, HUD_TOPO_ALTURA })
-#define HUD_PLACAR         ((Rectangle){  570, HUD_TOPO_Y, 780, HUD_TOPO_ALTURA })
+/* Largura do placar, centrado em x 960 (a coluna do VALE no meio da
+   tela): 944 usa a folga ate os paineis vizinhos (ordem da rodada termina
+   em 432, cartas mais fortes comeca em 1448) sem encostar, 16 px do mais
+   perto. Com a arte do time de fundo, 780 nao bastava: o nome de 14 letras
+   W caia para 24 px (minimo 26). */
+#ifndef HUD_PLACAR_LARGURA
+#define HUD_PLACAR_LARGURA 944
+#endif
+#define HUD_PLACAR         ((Rectangle){ 960 - HUD_PLACAR_LARGURA / 2, HUD_TOPO_Y, HUD_PLACAR_LARGURA, HUD_TOPO_ALTURA })
 #define HUD_CARTAS_FORTES  ((Rectangle){ 1448, HUD_TOPO_Y, 460, HUD_TOPO_ALTURA })
 #define HUD_BOTAO_TRUCO    ((Rectangle){ 1580, 886, 316,  86 })
 #define HUD_BOTAO_VAR      ((Rectangle){ 1580, 986, 316,  70 })
@@ -95,7 +103,11 @@ int hud_mouse_sobre_botao(void);
 void hud_desenhar(const HudDados *dados);
 
 /* Para o gabarito: onde fica a arte de cada time (ui/time_azul.png e
-   ui/time_vermelho.png) no placar. */
+   ui/time_vermelho.png) no placar: a metade inteira do time. */
 Rectangle hud_area_arte_do_time(int dupla);
+
+/* A faixa do nome na base de cada metade do placar (com a arte do time):
+   os rostos ficam acima dela (conferir_placar_rostos). */
+#define HUD_FAIXA_NOME 48.0f
 
 #endif

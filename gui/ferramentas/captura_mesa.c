@@ -655,6 +655,20 @@ int main(void) {
                 partida_iniciar(&partida);
                 jogar_sozinho(0);
                 capturar_fim(CAPTURA_PREFIXO "_46_fim_nome_mais_largo.png");
+                {   /* o PLACAR com os dois times em 14 W, no assento da vez e
+                       visto do assento 1 */
+                    srand(100);
+                    partida_iniciar(&partida);
+                    quadro(1.0f / 60.0f, LONGE);
+                    abrir();
+                    passar(1.2f, LONGE);
+                    capturar("49_placar_14W_vez", LONGE);
+                    outroVisto = 1;
+                    capturar("49_placar_14W_assento1", LONGE);
+                    outroVisto = -1;
+                    TraceLog(LOG_INFO, "CAPTURA: placar de %d px; nome de 14 W a 34 px: %.0f px de largura", (int)HUD_PLACAR.width,
+                             ui_medir(FONTE_TITULO, times[0], 34.0f, 1.0f).x);
+                }
                 {   /* o tamanho a que o nome encolheu (a mesma conta da tela_fim.c) */
                     float livre = fim_area_quadro().width - 2.0f * TEMA_TITULO_CONTORNO;
                     float w = ui_medir(FONTE_TITULO, times[0], 116.0f, 1.0f).x;

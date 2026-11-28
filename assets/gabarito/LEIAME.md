@@ -100,7 +100,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `fundo/ambiente_1.png` … `_3.png` | 1920 x 1080 | opaco | opcionais: o ambiente de cada assento (sem eles, vale `ambiente.png`) |
 | `objetos/copo.png`, `petisqueira.png`, `garrafa.png`, `prato_limao.png` | 622, 1463, 278 e 1782 x 1024 | transparente | os objetos da mesa: arte pintada instalada (gui/ferramentas/objetos.py), encaixada pela altura na silhueta de `objeto_*.png`; sem ela, o sólido em código |
 | `retratos/p1.png` … `p4.png` | 512 x 512 | transparente | busto de cada cadeira, recortado em círculo sobre o fundo vinho (régua da cabeça com fator por personagem: gui/ferramentas/retratos.py): menu, ordem da rodada, crachás, troca, abertura, VAR (fichas da negociação) |
-| `abertura/avatar_p1.png` … `avatar_p4.png` | 512 x 768 | transparente | corpo de cada assento: só na abertura (300 x 450) |
+| `abertura/avatar_p1.png` … `avatar_p4.png` | 512 x 768 | transparente | reserva: corpo de cada assento na abertura (300 x 450), só sem as artes dos times |
 | `abertura/fundo.png` | 2112 x 1188 | opaco | fundo da tela de VERSUS, com paralaxe |
 | `abertura/frente.png` | 2112 x 1188 | transparente | frente da tela de VERSUS, com paralaxe |
 | `abertura/vs.png` | 640 x 480 | transparente | o VS que cai no centro da abertura |
@@ -108,7 +108,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `ui/logo.png` | 1500 x 600 (5:2) | transparente | logo do menu com o pato integrado (aparece com 710 x 284 no topo, centrado pela parte opaca, balançando 1 grau; recorte limpo, a sombra é do jogo) |
 | `ui/pato.png` | 512 x 512 | transparente | mascote avulso para outras telas (não aparece no menu) |
 | `ui/quadro.png` | 480 x 480 (9 fatias de 88) | cantos transparentes | moldura dos painéis grandes (colunas do menu, fim, MURAL, VAR, VEZ DE), com 44 px de borda na tela; campos, plaquinhas e o topo da partida usam a moldura em código |
-| `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
+| `ui/time_azul.png`, `ui/time_vermelho.png` | 1672 x 941 | opaca | arte de cada time: fundo de cada metade do placar (a faixa das cabeças) e cada metade da tela de VERSUS (gui/ferramentas/times.py) |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (900 x 324; 1,25; 1,5 vez), voando de quem pediu até o centro da mesa |
 | `ui/grito_fundo.png` | 1400 x 900 | transparente | o estouro atrás da palavra do pedido (600 x 385; 1,25; 1,5 vez) |
 | `ui/verso_carta.png` | 400 x 600 | transparente nos cantos | o verso das cartas (vinho), no contorno das faces (gui/ferramentas/verso.py) |

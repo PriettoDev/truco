@@ -202,9 +202,23 @@
    a lousa comeca a ~40 px da beirada. */
 #define TEMA_QUADRO_ARTE_LADO   480
 #define TEMA_QUADRO_ARTE_FATIA   88
-/* Arte de cada time nas pontas do placar (escudo, mascote): quadrada, fundo
-   transparente. */
-#define TEMA_IMG_TIME_AZUL     "ui/time_azul.png"         /*  256 x 256  */
+/* ARTE DE CADA TIME (gui/ferramentas/times.py): opaca, 1672 x 941, a dupla
+   num lado (azul a esquerda, vermelho a direita) e o resto so a cor do
+   time. No PLACAR, cada metade mostra a FAIXA das duas cabecas inteiras
+   (y de FAIXA_Y0 a FAIXA_Y1 na arte), presa na ponta de fora, ate onde os
+   rostos (olhos, nariz, boca e bigode; o mais baixo e o bigode do Seu
+   Bigode, y ~450) ficam ACIMA da faixa do nome na base da metade: ombros
+   e peito ficam atras do nome. A mesma faixa nas duas artes: as cabecas
+   saem do mesmo tamanho dos dois lados. Na ABERTURA, a arte inteira em
+   cada metade do VERSUS. Em x, a dupla ocupa DUPLA_L px a partir da ponta
+   de fora. */
+#define TEMA_IMG_TIME_AZUL     "ui/time_azul.png"         /* 1672 x 941, opaca */
+#define TEMA_TIME_ARTE_L   1672.0f
+#define TEMA_TIME_ARTE_A    941.0f
+#define TEMA_TIME_FAIXA_Y0   15.0f
+#define TEMA_TIME_FAIXA_Y1  700.0f
+#define TEMA_TIME_ROSTO_Y   450.0f   /* o ponto mais baixo dos rostos na arte */
+#define TEMA_TIME_DUPLA_L   985.0f
 /* Menu: o fundo do bar com 10% de folga (2112 x 1188, centralizado) para
    andar devagar sem a borda aparecer, e o mascote. */
 #define TEMA_IMG_MENU_FUNDO    "menu/fundo.png"           /* 2112 x 1188 */
@@ -237,7 +251,7 @@
 #define TEMA_IMG_AVATAR_4        "abertura/avatar_p4.png"
 #define TEMA_ABERTURA_L 2112
 #define TEMA_ABERTURA_A 1188
-#define TEMA_IMG_TIME_VERMELHO "ui/time_vermelho.png"     /*  256 x 256  */
+#define TEMA_IMG_TIME_VERMELHO "ui/time_vermelho.png"     /* 1672 x 941, opaca */
 /* Objetos da mesa: OPCIONAIS (a versao final e o solido em codigo de
    objetos_mesa.c, que acompanha o giro). Se existirem: vistos a 29 graus
    de elevacao, base na borda de baixo, fundo transparente, 1024 px de
