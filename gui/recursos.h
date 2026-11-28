@@ -84,6 +84,17 @@ void recurso_desenhar(RecursoId id, Rectangle destino, int espelhado, Color tint
 void recurso_desenhar_girado(RecursoId id, Vector2 centro, Vector2 tamanho,
                              float graus, Color tinta);
 
+/* Sombra macia na forma da imagem (do alfa dela), para quem fica solto
+   sobre a arte: hoje so o logo. destino e o mesmo retangulo da imagem; a
+   sombra desce deslocamento px. Sem o arquivo, nada. */
+#define RECURSO_SOMBRA_REDUCAO 4    /* o alfa reduzido a 1/4 antes de borrar */
+#define RECURSO_SOMBRA_MARGEM  12   /* px (ja reduzidos) para a sombra espalhar */
+#define RECURSO_SOMBRA_BORRAO  5    /* raio do borrao, em px reduzidos (~20 px na imagem) */
+void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento, float opacidade);
+/* A caixa da parte opaca da imagem (alfa acima da metade), em pixels dela;
+   so do logo (a conferencia do menu confere que ele aparece inteiro). */
+Rectangle recurso_forma(RecursoId id);
+
 /* Sempre devolve uma fonte utilizavel: a do arquivo ou a padrao da raylib. */
 Font recurso_fonte(FonteId id);
 int recurso_fonte_existe(FonteId id);

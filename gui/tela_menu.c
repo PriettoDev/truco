@@ -34,6 +34,8 @@
 /* O titulo provisorio (sem ui/logo.png): o nome em letras, o maior que
    cabe na largura do logo, centrado na altura dele. */
 #define MENU_TITULO_LETRA    150.0f
+#define MENU_LOGO_SOMBRA_DY   10.0f
+#define MENU_LOGO_SOMBRA_OPAC  0.55f
 
 static UiBotao botaoJogar, botaoSair, botaoMural;
 
@@ -196,6 +198,9 @@ void menu_desenhar(const Jogo *j) {
     desenhar_pato(t);
     /* o logo, se a arte existir; senao, o nome do jogo em letras */
     if (recurso_existe(REC_UI_LOGO)) {
+        /* sombra macia e discreta na forma do logo (do alfa), so para baixo:
+           solta o logo do fundo pintado sem parecer um carimbo */
+        recurso_desenhar_sombra(REC_UI_LOGO, MENU_LOGO, MENU_LOGO_SOMBRA_DY, MENU_LOGO_SOMBRA_OPAC);
         recurso_desenhar(REC_UI_LOGO, MENU_LOGO, 0, WHITE);
     } else {
         /* creme com contorno escuro: o dourado sumia no fundo quente */

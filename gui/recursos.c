@@ -38,6 +38,11 @@ static const int tamanhosFontes[FONTE_TOTAL] = { 128, 96, 128 };
 static Texture2D texturas[REC_TOTAL];
 static int carregada[REC_TOTAL];
 static Font fontes[FONTE_TOTAL];
+/* So para as imagens com sombra (o logo): a sombra macia tirada do alfa e
+   a caixa da parte opaca (em pixels da imagem), feitas no carregamento. */
+static Texture2D sombras[REC_TOTAL];
+static int temSombra[REC_TOTAL];
+static Rectangle formas[REC_TOTAL];
 static int fonteCarregada[FONTE_TOTAL];
 
 /* O executavel fica em output/ e os recursos em assets/, irmaos na raiz do
@@ -45,6 +50,28 @@ static int fonteCarregada[FONTE_TOTAL];
    atual) faz o jogo achar os recursos mesmo aberto com duplo clique. */
 static void montar_caminho(char *destino, const char *relativo) {
     snprintf(destino, TAMANHO_CAMINHO, "%s../assets/%s", GetApplicationDirectory(), relativo);
+}
+
+/* A sombra macia de uma imagem recortada, na FORMA dela e sem shader: o
+   alfa reduzido a 1/RECURSO_SOMBRA_REDUCAO, com margem para espalhar,
+   pintado de preto e borrado uma vez (ImageBlurGaussian). Ampliada no
+   desenho, a reducao vira mais maciez de graca. Feita aqui, com a imagem
+   ainda na memoria: nada de ler a textura de volta da placa no meio de um
+   desenho. */
+static void gerar_sombra(RecursoId id, Image imagem) {
+    const int r = RECURSO_SOMBRA_REDUCAO, m = RECURSO_SOMBRA_MARGEM;
+    Image s = ImageCopy(imagem);
+    Color *px;
+    ImageFormat(&s, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    ImageResize(&s, imagem.width / r, imagem.height / r);
+    ImageResizeCanvas(&s, s.width + 2 * m, s.height + 2 * m, m, m, BLANK);
+    px = (Color *)s.data;
+    for (int i = 0; i < s.width * s.height; i++) px[i] = (Color){ 0, 0, 0, px[i].a };
+    ImageBlurGaussian(&s, RECURSO_SOMBRA_BORRAO);
+    sombras[id] = LoadTextureFromImage(s);
+    SetTextureFilter(sombras[id], TEXTURE_FILTER_BILINEAR);
+    temSombra[id] = IsTextureValid(sombras[id]);
+    UnloadImage(s);
 }
 
 static void carregar_textura(RecursoId id) {
@@ -70,6 +97,10 @@ static void carregar_textura(RecursoId id) {
         return;
     }
     texturas[id] = LoadTextureFromImage(imagem);
+    if (id == REC_UI_LOGO) {
+        formas[id] = GetImageAlphaBorder(imagem, 0.5f);
+        gerar_sombra(id, imagem);
+    }
     UnloadImage(imagem);
     if (!IsTextureValid(texturas[id])) {
         TraceLog(LOG_WARNING, "RECURSO: assets/%s nao foi para a placa de video", nomes[id]);
@@ -149,7 +180,9 @@ void recursos_carregar(void) {
 void recursos_descarregar(void) {
     for (int i = 0; i < REC_TOTAL; i++) {
         if (carregada[i]) UnloadTexture(texturas[i]);
+        if (temSombra[i]) UnloadTexture(sombras[i]);
         carregada[i] = 0;
+        temSombra[i] = 0;
     }
     for (int i = 0; i < FONTE_TOTAL; i++) {
         /* A fonte padrao pertence a raylib: descarregar ela quebraria o texto. */
@@ -258,6 +291,23 @@ void recurso_desenhar_girado(RecursoId id, Vector2 centro, Vector2 tamanho,
     DrawTexturePro(texturas[id],
                    (Rectangle){ 0.0f, 0.0f, (float)texturas[id].width, (float)texturas[id].height },
                    destino, meio, graus, tinta);
+}
+
+void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento, float opacidade) {
+    const float r = RECURSO_SOMBRA_REDUCAO, m = RECURSO_SOMBRA_MARGEM;
+    Vector2 tam = recurso_tamanho(id);
+    float ex, ey;
+    if (!temSombra[id] || opacidade <= 0.0f || tam.x <= 0.0f) return;
+    /* a margem da sombra, convertida para a escala em que a imagem aparece */
+    ex = m * r * destino.width / tam.x;
+    ey = m * r * destino.height / tam.y;
+    DrawTexturePro(sombras[id], (Rectangle){ 0, 0, (float)sombras[id].width, (float)sombras[id].height },
+                   (Rectangle){ destino.x - ex, destino.y - ey + deslocamento, destino.width + 2 * ex, destino.height + 2 * ey },
+                   (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, opacidade));
+}
+
+Rectangle recurso_forma(RecursoId id) {
+    return formas[id];
 }
 
 Font recurso_fonte(FonteId id) {

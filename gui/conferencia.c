@@ -16,6 +16,7 @@
 #include "jogo.h"
 #include "crachas.h"
 #include "tela_menu.h"
+#include "recursos.h"   /* a parte opaca do ui/logo.png */
 #include "telas_partida.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -991,6 +992,26 @@ static int conferir_menu(void) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: vao de %.0f px do logo as colunas e de %.0f px das colunas ao JOGAR (max 2 de diferenca)",
                  vaoCima, vaoBaixo);
         achou++;
+    }
+    /* Com o ui/logo.png: a parte opaca dele, na escala em que aparece,
+       dentro da tela (nenhum naipe das pontas cortado) e sem encostar nos
+       quadros dos times. */
+    if (recurso_existe(REC_UI_LOGO)) {
+        Vector2 tam = recurso_tamanho(REC_UI_LOGO);
+        Rectangle f = recurso_forma(REC_UI_LOGO);
+        Rectangle opaco = { logo.x + f.x * logo.width / tam.x, logo.y + f.y * logo.height / tam.y, f.width * logo.width / tam.x,
+                            f.height * logo.height / tam.y };
+        if (opaco.x < 0 || opaco.y < 0 || opaco.x + opaco.width > TELA_LARGURA || opaco.y + opaco.height > TELA_ALTURA) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo sai da tela (%.0f,%.0f %.0fx%.0f)", opaco.x, opaco.y, opaco.width,
+                     opaco.height);
+            achou++;
+        }
+        if (encosta(opaco, menu_area_coluna(0)) || encosta(opaco, menu_area_coluna(1))) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: menu: o desenho do logo encosta nos quadros dos times");
+            achou++;
+        }
+        TraceLog(LOG_INFO, "CONFERENCIA: menu: logo inteiro na tela, de x %.0f a %.0f e de y %.0f a %.0f", opaco.x,
+                 opaco.x + opaco.width, opaco.y, opaco.y + opaco.height);
     }
     if (encosta(logo, menu_area_coluna(0)) || encosta(logo, menu_area_coluna(1))) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: o titulo encosta nos quadros dos times");

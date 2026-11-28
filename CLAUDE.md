@@ -334,7 +334,9 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
   cada assento ao lado do campo, logo e pato. ALTURA em três faixas com o
   mesmo vão de 16 px: o logo (ui/logo.png com 1020 x 340, centrado no topo,
-  y 12; sem ele, "TRUCO NO BAR DO PATO" em creme com contorno escuro de 6
+  y 12, com uma sombra macia na forma dele, tirada do alfa no carregamento
+  (recurso_desenhar_sombra); a conferência confere a parte opaca inteira
+  na tela e sem encostar nos times; sem ele, "TRUCO NO BAR DO PATO" em creme com contorno escuro de 6
   px e sombra macia, ui_titulo_contornado), as colunas dos times (y 368,
   490 px) e o JOGAR (y 874). BASE em equilíbrio: o JOGAR
   (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
