@@ -241,6 +241,12 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   nem sair da tela (a plaquinha da rodada pode cobrir um objeto). As
   cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
+- VERSO DAS CARTAS (28/11/2026): ui/verso_carta.png, 400 x 600, campo
+  verde com a pegada de pato dourada e borda creme, gerado por
+  gui/ferramentas/verso.py (recorte pela geometria, o contorno EXATO das
+  faces: cantos de raio 6% da largura, a borda creme igual nos quatro
+  lados); o jogo desenha por cima o mesmo filete escuro fino das faces
+  (desenho_carta_verso) e carrega com mipmaps e trilinear.
 - gui/cartas_mesa.c: atlas (40 faces + verso, células 208x308 com 4 px de
   margem transparente) e cartas da mesa como quadriláteros do mundo
   desenhados em grade 3x4 (sem shader, a grade evita a dobra da textura na

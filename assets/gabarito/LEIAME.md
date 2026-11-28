@@ -109,7 +109,7 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (900 x 324; 1,25; 1,5 vez), voando de quem pediu até o centro da mesa |
 | `ui/grito_fundo.png` | 1400 x 900 | transparente | o estouro atrás da palavra do pedido (600 x 385; 1,25; 1,5 vez) |
-| `ui/verso_carta.png` | 200 x 300 | transparente nos cantos | o verso das cartas |
+| `ui/verso_carta.png` | 400 x 600 | transparente nos cantos | o verso das cartas, no contorno das faces (gui/ferramentas/verso.py) |
 | `ui/fonte_titulo.ttf`, `fonte_texto.ttf`, `fonte_naipes.ttf` | — | — | as três fontes |
 
 Feitos só em código, sem imagem (não entram na lista): os botões (cor

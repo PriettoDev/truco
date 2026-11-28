@@ -137,7 +137,7 @@
 #define TEMA_IMG_RETRATO_3    "retratos/p3.png"
 #define TEMA_IMG_RETRATO_4    "retratos/p4.png"
 #define TEMA_IMG_LOGO         "ui/logo.png"               /* 1500 x 600 (5:2, com o pato) */
-#define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  200 x 300  */
+#define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  400 x 600, cantos do raio das faces  */
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
 #define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
 #define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"

@@ -108,10 +108,11 @@ static void carregar_textura(RecursoId id) {
         TraceLog(LOG_WARNING, "RECURSO: assets/%s nao foi para a placa de video", nomes[id]);
         return;
     }
-    if (id >= REC_RETRATO_1 && id <= REC_RETRATO_4) {
+    if ((id >= REC_RETRATO_1 && id <= REC_RETRATO_4) || id == REC_UI_VERSO_CARTA) {
         /* os retratos (512 px) aparecem bem pequenos (crachas, fichas de
-           ~40 px): com mipmaps e filtro trilinear (bilinear entre os niveis)
-           ficam nitidos em vez de granulados */
+           ~40 px), e o verso (400 x 600) grande na mao e pequeno nos leques
+           de longe: com mipmaps e filtro trilinear (bilinear entre os
+           niveis) ficam nitidos em vez de granulados */
         GenTextureMipmaps(&texturas[id]);
         SetTextureFilter(texturas[id], TEXTURE_FILTER_TRILINEAR);
         /* a base do circulo encosta na borda de baixo do arquivo: sem

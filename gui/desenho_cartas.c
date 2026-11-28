@@ -97,6 +97,10 @@ void desenho_carta_verso(Rectangle area) {
 
     if (recurso_existe(REC_UI_VERSO_CARTA)) {
         recurso_desenhar(REC_UI_VERSO_CARTA, area, 0, WHITE);
+        /* o mesmo filete escuro fino das faces (cor e espessura iguais):
+           a borda creme da arte nao se funde com o tampo claro, e verso e
+           frente tem o mesmo contorno */
+        DrawRectangleRoundedLinesEx(area, 0.12f, 12, l * 0.012f, COR_BORDA);
         return;
     }
     /* Substituto: verso classico de baralho, simetrico (se le igual de
