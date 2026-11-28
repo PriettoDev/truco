@@ -17,6 +17,7 @@
 #include "crachas.h"
 #include "tela_menu.h"
 #include "recursos.h"   /* a parte opaca do ui/logo.png */
+#include "anima.h"      /* o balanco do logo */
 #include "telas_partida.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -958,12 +959,11 @@ static int conferir_fim_mao(void) {
 }
 
 /* MENU, a base em equilibrio: o JOGAR no centro exato da tela (ate 2 px);
-   MURAL e SAIR com a mesma altura e a mesma linha de base; e nenhum dos
-   tres encosta no pato, nos quadros dos times nem um no outro (folga
-   minima de MENU_FOLGA_MIN). Na altura, o logo centrado em x e o mesmo vao
-   (ate 2 px de diferenca) do logo as colunas e das colunas ao JOGAR: com o
-   logo de 1020 x 340 o conjunto nao cabe mais centrado na altura da tela,
-   entao o que se mede e o ritmo das tres faixas. */
+   MURAL e SAIR com a mesma altura e a mesma linha de base; nenhum dos tres
+   encosta nos quadros dos times nem um no outro (folga minima de
+   MENU_FOLGA_MIN). O LOGO pela parte opaca: centrada em x (ate 2 px) e,
+   GIRADA nas duas pontas do balanco (ANIMA_LOGO_GRAUS), dentro da tela e
+   sem encostar nas colunas. */
 #define MENU_FOLGA_MIN 8.0f
 static int encosta(Rectangle a, Rectangle b) {
     Rectangle g = { a.x - MENU_FOLGA_MIN, a.y - MENU_FOLGA_MIN, a.width + 2 * MENU_FOLGA_MIN, a.height + 2 * MENU_FOLGA_MIN };
@@ -972,88 +972,45 @@ static int encosta(Rectangle a, Rectangle b) {
 static int conferir_menu(void) {
     Rectangle jogar = menu_area_jogar(), mural = menu_area_mural(), sair = menu_area_sair();
     const Area botoes[] = { { jogar, "JOGAR" }, { mural, "MURAL" }, { sair, "SAIR" } };
-    const Area fixos[] = { { menu_area_pato(), "o pato" }, { menu_area_coluna(0), "o quadro do time azul" },
-                           { menu_area_coluna(1), "o quadro do time vermelho" } };
+    const Area fixos[] = { { menu_area_coluna(0), "o quadro do time azul" }, { menu_area_coluna(1), "o quadro do time vermelho" } };
     float centro = jogar.x + jogar.width * 0.5f - TELA_LARGURA * 0.5f;
-    Rectangle logo = menu_area_logo(), col = menu_area_coluna(0);
-    float logoCentro = logo.x + logo.width * 0.5f - TELA_LARGURA * 0.5f;
-    float vaoCima = col.y - (logo.y + logo.height), vaoBaixo = jogar.y - (col.y + col.height);
+    Rectangle opaco = menu_area_logo_opaca(), girado;
+    float logoCentro = opaco.x + opaco.width * 0.5f - TELA_LARGURA * 0.5f;
     float base = (mural.y + mural.height) - (sair.y + sair.height);
     int achou = 0;
+    {   /* a caixa da parte opaca girada no maximo do balanco (o pior caso dos
+           dois lados e o mesmo): meia largura e meia altura crescem */
+        float g = ANIMA_LOGO_GRAUS * DEG2RAD, c = cosf(g), sn = sinf(g);
+        float mw = opaco.width * 0.5f * c + opaco.height * 0.5f * sn, mh = opaco.height * 0.5f * c + opaco.width * 0.5f * sn;
+        Vector2 pivo = { opaco.x + opaco.width * 0.5f, opaco.y + opaco.height * 0.5f };
+        girado = (Rectangle){ pivo.x - mw, pivo.y - mh, 2 * mw, 2 * mh };
+    }
     if (fabsf(centro) > 2.0f) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: o JOGAR esta a %.1f px do centro da tela (max 2)", centro);
         achou++;
     }
     if (fabsf(logoCentro) > 2.0f) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo esta a %.1f px do centro da tela (max 2)", logoCentro);
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: a parte opaca do logo esta a %.1f px do centro da tela (max 2)", logoCentro);
         achou++;
     }
-    if (fabsf(vaoCima - vaoBaixo) > 2.0f) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: menu: vao de %.0f px do logo as colunas e de %.0f px das colunas ao JOGAR (max 2 de diferenca)",
-                 vaoCima, vaoBaixo);
+    if (girado.x < 0 || girado.y < 0 || girado.x + girado.width > TELA_LARGURA || girado.y + girado.height > TELA_ALTURA) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo sai da tela no balanco (%.0f,%.0f %.0fx%.0f)", girado.x, girado.y,
+                 girado.width, girado.height);
         achou++;
     }
-    /* Com o ui/logo.png: a parte opaca dele, na escala em que aparece,
-       dentro da tela (nenhum naipe das pontas cortado) e sem encostar nos
-       quadros dos times. */
-    if (recurso_existe(REC_UI_LOGO)) {
-        Vector2 tam = recurso_tamanho(REC_UI_LOGO);
-        Rectangle f = recurso_forma(REC_UI_LOGO);
-        Rectangle opaco = { logo.x + f.x * logo.width / tam.x, logo.y + f.y * logo.height / tam.y, f.width * logo.width / tam.x,
-                            f.height * logo.height / tam.y };
-        if (opaco.x < 0 || opaco.y < 0 || opaco.x + opaco.width > TELA_LARGURA || opaco.y + opaco.height > TELA_ALTURA) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo sai da tela (%.0f,%.0f %.0fx%.0f)", opaco.x, opaco.y, opaco.width,
-                     opaco.height);
-            achou++;
-        }
-        if (encosta(opaco, menu_area_coluna(0)) || encosta(opaco, menu_area_coluna(1))) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: menu: o desenho do logo encosta nos quadros dos times");
-            achou++;
-        }
-        TraceLog(LOG_INFO, "CONFERENCIA: menu: logo inteiro na tela, de x %.0f a %.0f e de y %.0f a %.0f", opaco.x,
-                 opaco.x + opaco.width, opaco.y, opaco.y + opaco.height);
-    }
-    if (encosta(logo, menu_area_coluna(0)) || encosta(logo, menu_area_coluna(1))) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o titulo encosta nos quadros dos times");
+    if (encosta(girado, menu_area_coluna(0)) || encosta(girado, menu_area_coluna(1))) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: menu: o logo encosta nos quadros dos times no balanco (vai ate y %.0f)",
+                 girado.y + girado.height);
         achou++;
     }
+    TraceLog(LOG_INFO, "CONFERENCIA: menu: logo %.0f x %.0f na tela (parte opaca %.0f x %.0f); no balanco de %.0f grau vai de "
+             "y %.1f a %.1f, %.1f px acima das colunas",
+             menu_area_logo().width, menu_area_logo().height, opaco.width, opaco.height, ANIMA_LOGO_GRAUS, girado.y,
+             girado.y + girado.height, menu_area_coluna(0).y - (girado.y + girado.height));
     if (fabsf(mural.height - sair.height) > 0.5f || fabsf(base) > 0.5f) {
         TraceLog(LOG_WARNING, "CONFERENCIA: menu: MURAL (%.0f de altura) e SAIR (%.0f) fora da mesma linha de base (%.1f px)",
                  mural.height, sair.height, base);
         achou++;
-    }
-    /* Com o ui/pato.png: a FORMA dele (alfa acima de 1/4), varrida a cada 2
-       px e nas duas pontas do balanco (4 px), nao encosta na coluna azul
-       nem no JOGAR (folga MENU_FOLGA_MIN). O retangulo entra na coluna; o
-       desenho nao pode. */
-    if (recurso_existe(REC_UI_PATO)) {
-        Rectangle p = menu_area_pato();
-        const Area alvos[] = { { menu_area_coluna(0), "o quadro do time azul" }, { jogar, "o JOGAR" } };
-        float folgaMin[2] = { 1e9f, 1e9f };
-        for (int k = 0; k < 2; k++) {
-            Rectangle g = { alvos[k].area.x - MENU_FOLGA_MIN, alvos[k].area.y - MENU_FOLGA_MIN,
-                            alvos[k].area.width + 2 * MENU_FOLGA_MIN, alvos[k].area.height + 2 * MENU_FOLGA_MIN };
-            int bateu = 0;
-            for (float dy = -4.0f; dy <= 4.0f; dy += 8.0f)
-                for (float y = p.y; y < p.y + p.height; y += 2.0f)
-                    for (float x = p.x; x < p.x + p.width; x += 2.0f) {
-                        if (recurso_alfa(REC_UI_PATO, (x - p.x) / p.width, (y - p.y) / p.height) < 64) continue;
-                        if (CheckCollisionPointRec((Vector2){ x, y + dy }, g)) bateu = 1;
-                        {   /* a menor distancia ate o alvo, para o relatorio */
-                            Rectangle a = alvos[k].area;
-                            float ddx = fmaxf(fmaxf(a.x - x, 0.0f), x - (a.x + a.width));
-                            float ddy = fmaxf(fmaxf(a.y - (y + dy), 0.0f), (y + dy) - (a.y + a.height));
-                            float d = sqrtf(ddx * ddx + ddy * ddy);
-                            if (d < folgaMin[k]) folgaMin[k] = d;
-                        }
-                    }
-            if (bateu) {
-                TraceLog(LOG_WARNING, "CONFERENCIA: menu: o desenho do pato encosta em %s", alvos[k].nome);
-                achou++;
-            }
-        }
-        TraceLog(LOG_INFO, "CONFERENCIA: menu: pato a %.0f px da coluna azul e a %.0f px do JOGAR (pela forma; minimo %.0f)",
-                 folgaMin[0], folgaMin[1], MENU_FOLGA_MIN);
     }
     for (int b = 0; b < QTD(botoes); b++) {
         for (int f = 0; f < QTD(fixos); f++)
@@ -1068,9 +1025,9 @@ static int conferir_menu(void) {
             }
     }
     TraceLog(achou ? LOG_WARNING : LOG_INFO,
-             "CONFERENCIA: menu: JOGAR a %.1f px e o logo a %.1f px do centro; vaos de %.0f e %.0f px (logo, colunas, JOGAR); "
-             "MURAL e SAIR com %.0f px de altura e a base a %.1f px; nada encosta no pato nem nos times (folga %.0f)",
-             centro, logoCentro, vaoCima, vaoBaixo, sair.height, base, MENU_FOLGA_MIN);
+             "CONFERENCIA: menu: JOGAR a %.1f px e o logo a %.1f px do centro; MURAL e SAIR com %.0f px de altura e a base a "
+             "%.1f px; nada encosta nos times (folga %.0f)",
+             centro, logoCentro, sair.height, base, MENU_FOLGA_MIN);
     return achou;
 }
 

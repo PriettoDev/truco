@@ -160,6 +160,10 @@
    para o caminho nao se repetir logo). */
 #define MENU_FUNDO_PERIODO_X     47.0f
 #define MENU_FUNDO_PERIODO_Y     61.0f
+/* O logo do menu balanca de leve (o balanco que era do pato): 1 grau para
+   cada lado, devagar. */
+#define ANIMA_LOGO_GRAUS          1.0f
+#define ANIMA_LOGO_PERIODO        7.0f
 
 /* Fim de partida: a tela entra por cima da mesa e as partes chegam em
    sequencia (segundos desde o comeco da tela de fim). */

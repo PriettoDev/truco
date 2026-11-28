@@ -351,23 +351,24 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   nenhum: o fundo pintado já tem lâmpadas, feixes e poeira), campos com cursor de verdade
   (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
   o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
-  cada assento ao lado do campo, logo e pato. ALTURA em três faixas com o
-  mesmo vão de 20 px: o logo (ui/logo.png com 780 x 260, centrado no topo,
-  y 20, com uma sombra macia na forma dele, tirada do alfa no carregamento
-  (recurso_desenhar_sombra); a conferência confere a parte opaca inteira
-  na tela e sem encostar nos times; sem ele, "TRUCO NO BAR DO PATO" em creme com contorno escuro de 6
-  px e sombra macia, ui_titulo_contornado), as colunas dos times (y 300,
+  cada assento ao lado do campo e o logo. O LOGO (ui/logo.png, 1500 x 600,
+  5:2, o pato já integrado ao desenho) aparece com 710 x 284, posicionado
+  pela PARTE OPACA (recurso_forma; centrada em x e no meio do espaço entre
+  o alto da tela e 8 px acima das colunas), o maior que cabe mesmo nas
+  pontas do balanço leve (1 grau, 7 s, ANIMA_LOGO_*, em volta do meio da
+  parte opaca), com uma sombra macia na forma dele, tirada do alfa no
+  carregamento (recurso_desenhar_sombra); sem ele, "TRUCO NO BAR DO PATO"
+  em creme com contorno escuro de 6 px e sombra macia
+  (ui_titulo_contornado), balançando igual. As colunas dos times (y 300,
   570 px; faixa de 84 px com letra 58, campos de 76, retratos de 88) e o
-  JOGAR (y 890); o "x" entre os times em creme com o mesmo contorno. BASE em equilíbrio: o JOGAR
-  (ENTER) sozinho no centro exato; MURAL e SAIR do mesmo tamanho, lado a
-  lado no canto de baixo à direita, com a base a 24 px da borda, o
-  contrapeso do PATO (ui/pato.png com 300 x 300 no canto de baixo à
-  esquerda, a base esfumada saindo pela borda de baixo, balançando de
-  leve; só a arte, sem tinta, degradê nem sombra de contato: não há chão
-  à vista); a conferência mede (JOGAR e logo a até 2 px do centro, os
-  dois vãos iguais, mesma altura e base, nada encosta no pato nem nos
-  times; o pato pela FORMA, o alfa dele, nas duas pontas do balanço: o
-  retângulo entra na coluna azul, o chapéu fica a 16 px).
+  JOGAR (y 890); o "x" entre os times em creme com o mesmo contorno. BASE
+  em equilíbrio: o JOGAR (ENTER) sozinho no centro exato; MURAL e SAIR do
+  mesmo tamanho, lado a lado no canto de baixo à direita, com a base a 24
+  px da borda. O pato avulso (ui/pato.png) não aparece no menu: fica para
+  outras telas. A conferência mede (JOGAR e a parte opaca do logo a até 2
+  px do centro; o logo girado nas duas pontas do balanço dentro da tela e
+  a pelo menos 8 px das colunas; MURAL e SAIR com a mesma altura e base;
+  nada encosta nos times).
 - ABERTURA (tela_abertura.c): VERSUS em diagonal, avatares entrando sob
   holofotes, VS batendo com tremor e clarão, nomes; 3,6 s, pulável;
   fundo parado, frente com paralaxe limitada; depois de entrar cada avatar

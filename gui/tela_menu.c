@@ -10,16 +10,21 @@
 #include <stdio.h>
 #include <math.h>
 #include "raymath.h"   /* Vector2Distance */
+#include "rlgl.h"      /* o balanco do logo */
 
-/* A ALTURA DO MENU, de cima para baixo, com o mesmo vao (MENU_VAO) entre
-   as tres faixas: o logo no topo (780 x 260, y 20), as colunas dos times
-   (y 300) e a base com o JOGAR (y 890). As colunas tem 570 px (eram 566):
-   os 4 px a mais deixam os dois vaos iguais com o JOGAR onde sempre
-   esteve. A conferencia do menu mede os dois vaos. */
-#define MENU_LOGO            ((Rectangle){ 570, 20, 780, 260 })
-#define MENU_VAO             20.0f
-#define MENU_COLUNA_Y        (20.0f + 260.0f + MENU_VAO)   /* 300 */
-#define MENU_COLUNA_ALT      570.0f                         /* ate 870 */
+/* A ALTURA DO MENU: o logo no topo, as colunas dos times (y 300, 570 px)
+   e a base com o JOGAR (y 890, 20 px abaixo delas). O LOGO (ui/logo.png,
+   5:2, com o pato) e o maior que cabe entre o alto da tela e as colunas
+   (com a folga da conferencia) mesmo nas pontas do balanco de 1 grau:
+   710 x 284 na tela. Ele e posicionado pela PARTE OPACA (recurso_forma),
+   nao pela caixa da imagem: o pato faz o desenho pesar para um lado e a
+   caixa centrada deixaria o conjunto torto. */
+#define MENU_LOGO_L          710.0f
+#define MENU_LOGO_A          284.0f
+#define MENU_LOGO_CENTRO_Y   146.0f   /* o meio da parte opaca: entre y 0 e y 292 (8 px acima das colunas) */
+#define MENU_VAO             20.0f    /* das colunas ao JOGAR */
+#define MENU_COLUNA_Y        300.0f
+#define MENU_COLUNA_ALT      570.0f   /* ate 870 */
 /* Colunas dos dois times (o azul a esquerda, como no placar). */
 #define MENU_COLUNA_AZUL     ((Rectangle){ 230, MENU_COLUNA_Y, 660, MENU_COLUNA_ALT })
 #define MENU_COLUNA_VERMELHO ((Rectangle){ 1030, MENU_COLUNA_Y, 660, MENU_COLUNA_ALT })
@@ -33,14 +38,6 @@
 #define MENU_CAMPO_PASSO    130.0f    /* de um campo ao seguinte: rotulo e retrato sem encostar */
 #define MENU_RETRATO_RAIO    40.0f    /* o retrato de cada jogador, ao lado do campo dele */
 #define MENU_RETRATO_LARG   104.0f    /* o espaco que o retrato ocupa a esquerda do campo */
-/* O PATO (ui/pato.png) no canto de baixo a esquerda, 300 x 300, com a base
-   na borda de baixo da tela: o esfumado da base da arte termina em 503 dos
-   512 px, que caem 3 px abaixo da tela (o esfumado some na borda, mesmo
-   no alto do balanco de 4 px). A conferencia mede pela forma (o alfa), nao
-   pelo retangulo: o retangulo entra na coluna azul, o chapeu nao. */
-#define MENU_PATO            ((Rectangle){ 24, 788, 300, 300 })
-/* O pato desenhado em codigo (sem o arquivo) fica inteiro na tela. */
-#define MENU_PATO_CODIGO     ((Rectangle){ 24, 846, 210, 210 })
 /* O titulo provisorio (sem ui/logo.png): o nome em letras, o maior que
    cabe na largura do logo, centrado na altura dele. */
 #define MENU_TITULO_LETRA    150.0f
@@ -53,13 +50,35 @@ static Rectangle coluna(int time) {
     return time == 0 ? MENU_COLUNA_AZUL : MENU_COLUNA_VERMELHO;
 }
 
-Rectangle menu_area_logo(void) { return MENU_LOGO; }
+/* A caixa da imagem do logo na tela, com a parte opaca centrada em x e em
+   MENU_LOGO_CENTRO_Y (sem o arquivo, a caixa inteira centrada). */
+Rectangle menu_area_logo(void) {
+    Vector2 tam = recurso_tamanho(REC_UI_LOGO);
+    float ox = MENU_LOGO_L * 0.5f, oy = MENU_LOGO_A * 0.5f;
+    if (recurso_existe(REC_UI_LOGO) && tam.x > 0.0f) {
+        Rectangle f = recurso_forma(REC_UI_LOGO);
+        float s = MENU_LOGO_L / tam.x;
+        ox = (f.x + f.width * 0.5f) * s;
+        oy = (f.y + f.height * 0.5f) * s;
+    }
+    return (Rectangle){ TELA_LARGURA * 0.5f - ox, MENU_LOGO_CENTRO_Y - oy, MENU_LOGO_L, MENU_LOGO_A };
+}
+
+Rectangle menu_area_logo_opaca(void) {
+    Rectangle r = menu_area_logo();
+    Vector2 tam = recurso_tamanho(REC_UI_LOGO);
+    if (recurso_existe(REC_UI_LOGO) && tam.x > 0.0f) {
+        Rectangle f = recurso_forma(REC_UI_LOGO);
+        float s = MENU_LOGO_L / tam.x;
+        return (Rectangle){ r.x + f.x * s, r.y + f.y * s, f.width * s, f.height * s };
+    }
+    return r;
+}
 Rectangle menu_area_retrato(int campo) {
     Rectangle r = menu_area_campo(campo);
     float cx = r.x - MENU_RETRATO_LARG * 0.5f - 4.0f, cy = r.y + r.height * 0.5f, raio = MENU_RETRATO_RAIO + 4.0f;
     return (Rectangle){ cx - raio, cy - raio, 2 * raio, 2 * raio };
 }
-Rectangle menu_area_pato(void) { return MENU_PATO; }
 Rectangle menu_area_coluna(int time) { return coluna(time); }
 
 Rectangle menu_area_campo(int campo) {
@@ -134,35 +153,6 @@ AcaoMenu menu_atualizar(Jogo *j, Vector2 mouse, float dt) {
 }
 
 
-/* O mascote: ui/pato.png, ou um pato desenhado em codigo. */
-static void desenhar_pato(float t) {
-    Rectangle r = MENU_PATO;
-    float balanca = 4.0f * sinf(t * 2.2f);
-    if (recurso_existe(REC_UI_PATO)) {
-        /* so a arte: a luz ja esta nela (sem tinta nem degrade por cima) e
-           sem sombra de contato, porque a base sai pela borda da tela e nao
-           ha chao a vista para ela pousar */
-        recurso_desenhar(REC_UI_PATO, (Rectangle){ r.x, r.y + balanca, r.width, r.height }, 0, WHITE);
-        return;
-    }
-    r = MENU_PATO_CODIGO;
-    {
-        Vector2 corpo = { r.x + r.width * 0.45f, r.y + r.height * 0.70f + balanca };
-        Vector2 cabeca = { r.x + r.width * 0.66f, r.y + r.height * 0.36f + balanca };
-        Color amarelo = { 242, 196, 58, 255 }, sombra = { 196, 146, 36, 255 }, bico = { 240, 120, 40, 255 };
-        DrawEllipse((int)corpo.x + 4, (int)(r.y + r.height - 8), r.width * 0.40f, 10, Fade(BLACK, 0.35f));
-        DrawEllipse((int)corpo.x, (int)corpo.y, r.width * 0.40f, r.height * 0.24f, amarelo);
-        DrawEllipse((int)(corpo.x - r.width * 0.05f), (int)(corpo.y + 4), r.width * 0.22f, r.height * 0.12f, sombra);
-        DrawTriangle((Vector2){ corpo.x - r.width * 0.36f, corpo.y - 6 }, (Vector2){ corpo.x - r.width * 0.48f, corpo.y - 34 },
-                     (Vector2){ corpo.x - r.width * 0.30f, corpo.y + 8 }, amarelo);   /* o rabo */
-        DrawCircleV(cabeca, r.width * 0.20f, amarelo);
-        DrawTriangle((Vector2){ cabeca.x + r.width * 0.15f, cabeca.y - 4 }, (Vector2){ cabeca.x + r.width * 0.15f, cabeca.y + 18 },
-                     (Vector2){ cabeca.x + r.width * 0.36f, cabeca.y + 10 }, bico);
-        DrawCircleV((Vector2){ cabeca.x + r.width * 0.06f, cabeca.y - 8 }, 7.0f, (Color){ 30, 20, 12, 255 });
-        DrawCircleV((Vector2){ cabeca.x + r.width * 0.075f, cabeca.y - 10 }, 2.5f, WHITE);
-    }
-}
-
 /* Na linha do rotulo do campo, encostado na direita, so quando o nome tem
    um caractere que a caderneta recusa (|): "nome não entra na caderneta"
    (o nome joga, mas nao fica anotado). Quem e freguês e quem e novo
@@ -211,20 +201,32 @@ void menu_desenhar(const Jogo *j) {
        no ar; um veu embaixo segura o olhar no meio */
     bar_desenhar(t, 1.0f);
     DrawRectangleGradientV(0, 760, TELA_LARGURA, 320, Fade(BLACK, 0.0f), Fade(BLACK, 0.55f));
-    desenhar_pato(t);
-    /* o logo, se a arte existir; senao, o nome do jogo em letras */
-    if (recurso_existe(REC_UI_LOGO)) {
-        /* sombra macia e discreta na forma do logo (do alfa), so para baixo:
-           solta o logo do fundo pintado sem parecer um carimbo */
-        recurso_desenhar_sombra(REC_UI_LOGO, MENU_LOGO, MENU_LOGO_SOMBRA_DY, MENU_LOGO_SOMBRA_OPAC);
-        recurso_desenhar(REC_UI_LOGO, MENU_LOGO, 0, WHITE);
-    } else {
+    /* o logo, se a arte existir; senao, o nome do jogo em letras. Os dois
+       balancam de leve (ANIMA_LOGO_*) em volta do meio da parte opaca, com
+       a sombra junto */
+    {
+        Rectangle logo = menu_area_logo(), opaco = menu_area_logo_opaca();
+        Vector2 pivo = { opaco.x + opaco.width * 0.5f, opaco.y + opaco.height * 0.5f };
+        rlDrawRenderBatchActive();
+        rlPushMatrix();
+        rlTranslatef(pivo.x, pivo.y, 0.0f);
+        rlRotatef(ANIMA_LOGO_GRAUS * sinf(t * 2.0f * PI / ANIMA_LOGO_PERIODO), 0.0f, 0.0f, 1.0f);
+        rlTranslatef(-pivo.x, -pivo.y, 0.0f);
+        if (recurso_existe(REC_UI_LOGO)) {
+            /* sombra macia e discreta na forma do logo (do alfa), so para
+               baixo: solta o logo do fundo pintado sem parecer um carimbo */
+            recurso_desenhar_sombra(REC_UI_LOGO, logo, MENU_LOGO_SOMBRA_DY, MENU_LOGO_SOMBRA_OPAC);
+            recurso_desenhar(REC_UI_LOGO, logo, 0, WHITE);
+        } else {
         /* creme com contorno escuro: o dourado sumia no fundo quente */
-        const char *nome = "TRUCO NO BAR DO PATO";
-        float w = ui_medir(FONTE_TITULO, nome, MENU_TITULO_LETRA, 1.0f).x, livre = MENU_LOGO.width - 2.0f * TEMA_TITULO_CONTORNO;
-        float letra = w > livre ? MENU_TITULO_LETRA * livre / w : MENU_TITULO_LETRA;
-        ui_titulo_contornado(nome, TELA_LARGURA * 0.5f, MENU_LOGO.y + (MENU_LOGO.height - letra) * 0.5f, letra, MENU_LOGO.width,
-                             TEMA_COR_TEXTO);
+            const char *nome = "TRUCO NO BAR DO PATO";
+            float w = ui_medir(FONTE_TITULO, nome, MENU_TITULO_LETRA, 1.0f).x, livre = logo.width - 2.0f * TEMA_TITULO_CONTORNO;
+            float letra = w > livre ? MENU_TITULO_LETRA * livre / w : MENU_TITULO_LETRA;
+            ui_titulo_contornado(nome, TELA_LARGURA * 0.5f, logo.y + (logo.height - letra) * 0.5f, letra, logo.width,
+                                 TEMA_COR_TEXTO);
+        }
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
     }
     /* a parede escurece atras das duas colunas (uma mancha so: duas
        somariam no vao do "x") */

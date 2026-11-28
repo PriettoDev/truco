@@ -103,8 +103,8 @@ mesmo lugar e tamanho. Regras de cada uma em `assets/LEIAME.md`.
 | `abertura/frente.png` | 2112 x 1188 | transparente | frente da tela de VERSUS, com paralaxe |
 | `abertura/vs.png` | 640 x 480 | transparente | o VS que cai no centro da abertura |
 | `menu/fundo.png` | 2112 x 1188 | opaco | o bar atrás do menu, do fim e do VAR |
-| `ui/logo.png` | 1200 x 400 | transparente | título do menu (aparece com 780 x 260, no topo; não há frase embaixo dele; recorte limpo, a sombra é do jogo) |
-| `ui/pato.png` | 512 x 512 | transparente | mascote do menu (300 x 300, a base esfumada saindo pela borda de baixo) |
+| `ui/logo.png` | 1500 x 600 (5:2) | transparente | logo do menu com o pato integrado (aparece com 710 x 284 no topo, centrado pela parte opaca, balançando 1 grau; recorte limpo, a sombra é do jogo) |
+| `ui/pato.png` | 512 x 512 | transparente | mascote avulso para outras telas (não aparece no menu) |
 | `ui/quadro.png` | 480 x 480 (9 fatias de 88) | cantos transparentes | moldura dos painéis grandes (colunas do menu, fim, MURAL, VAR, VEZ DE), com 44 px de borda na tela; campos, plaquinhas e o topo da partida usam a moldura em código |
 | `ui/time_azul.png`, `ui/time_vermelho.png` | 256 x 256 | transparente | arte de cada time nas pontas do placar (84 x 84) |
 | `ui/grito_truco.png`, `grito_seis.png`, `grito_doze.png` | 1000 x 360 | transparente | a palavra do pedido (900 x 324; 1,25; 1,5 vez), voando de quem pediu até o centro da mesa |

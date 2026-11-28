@@ -94,10 +94,6 @@ void recurso_desenhar_sombra(RecursoId id, Rectangle destino, float deslocamento
 /* A caixa da parte opaca da imagem (alfa acima da metade), em pixels dela;
    so do logo (a conferencia do menu confere que ele aparece inteiro). */
 Rectangle recurso_forma(RecursoId id);
-/* O alfa (0 a 255) no ponto (u, v) da imagem, de 0 a 1; fora dela, 0; -1
-   se a imagem nao guardou o alfa (so o pato guarda: a conferencia do menu
-   mede pela forma dele). */
-int recurso_alfa(RecursoId id, float u, float v);
 
 /* Sempre devolve uma fonte utilizavel: a do arquivo ou a padrao da raylib. */
 Font recurso_fonte(FonteId id);
