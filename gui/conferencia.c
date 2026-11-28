@@ -415,6 +415,27 @@ static int conferir_voo(void) {
    Seu Bigode) fica ACIMA da faixa do nome na base de cada metade, com a
    escala que o placar usa (a faixa TEMA_TIME_FAIXA_* na altura da metade):
    nenhuma letra do nome cai em cima de um rosto. */
+/* Os LETREIROS pintados no maior tamanho (a batida): inteiros na tela,
+   abaixo da linha do topo e sem tocar o placar. */
+static int conferir_letreiros(void) {
+    static const int valores[3] = { 3, 6, 12 };
+    int achou = 0;
+    for (int i = 0; i < 3; i++) {
+        Rectangle r = telas_area_letreiro_maior(valores[i]);
+        if (r.width <= 0.0f) continue;
+        if (r.x < 0.0f || r.y < 0.0f || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA ||
+            r.y < HUD_PLACAR.y + HUD_PLACAR.height || CheckCollisionRecs(r, HUD_PLACAR)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: letreiro do %d no maior tamanho (%.0f, %.0f, %.0f x %.0f) sai da tela ou toca o topo",
+                     valores[i], r.x, r.y, r.width, r.height);
+            achou++;
+        } else {
+            TraceLog(LOG_INFO, "CONFERENCIA: letreiro do %d no maior tamanho: %.0f x %.0f, de y %.0f a %.0f (topo acaba em %.0f)",
+                     valores[i], r.width, r.height, r.y, r.y + r.height, HUD_PLACAR.y + HUD_PLACAR.height);
+        }
+    }
+    return achou;
+}
+
 static int conferir_placar_rostos(void) {
     int achou = 0;
     for (int dupla = 0; dupla < 2; dupla++) {
@@ -1106,6 +1127,7 @@ int conferir_posicoes(void) {
     achou += conferir_fim_mao();
     achou += conferir_menu();
     achou += conferir_placar_rostos();
+    achou += conferir_letreiros();
     if (achou == 0) TraceLog(LOG_INFO, "CONFERENCIA: nenhuma area de tela se sobrepoe");
     return achou == 0;
 }

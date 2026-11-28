@@ -117,7 +117,8 @@ static void carregar_textura(RecursoId id) {
         return;
     }
     if ((id >= REC_RETRATO_1 && id <= REC_RETRATO_4) || id == REC_UI_VERSO_CARTA ||
-        (id >= REC_OBJ_COPO && id <= REC_OBJ_LIMAO) || id == REC_UI_TIME_AZUL || id == REC_UI_TIME_VERMELHO) {
+        (id >= REC_OBJ_COPO && id <= REC_OBJ_LIMAO) || id == REC_UI_TIME_AZUL || id == REC_UI_TIME_VERMELHO ||
+        (id >= REC_GRITO_TRUCO && id <= REC_GRITO_DOZE) || id == REC_ABERTURA_VS) {
         /* os retratos (512 px) aparecem bem pequenos (crachas, fichas de
            ~40 px), e o verso (400 x 600) grande na mao e pequeno nos leques
            de longe, os objetos da mesa (1024 px de altura, ~150 na tela) e as

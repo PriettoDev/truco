@@ -31,8 +31,8 @@ static void desenhar_como(int visto) {
     MesaTela m;
     HudDados hud = dados_do_hud();
     float giro = layout_angulo_do_assento(visto);
-    /* a parede DESTE assento (o main_gui guarda a do assento da partida) */
-    fundo_mesa_definir_ambiente(visto, visto, 1.0f);
+    /* de outro assento, parado: o panorama vem do giro deste assento */
+    fundo_mesa_definir_movimento(0.0f);
     fundo_mesa_desenhar(giro);           /* camadas como no main_gui.c */
     objetos_mesa_desenhar_sombras(giro);
     /* a mesma mesa do jogo (do inventario), so que de outro assento */
@@ -138,6 +138,46 @@ static void jogar(int pos) {
                             cartas_mesa_pouso_padrao(jogada->carta, jogada->assento));
     desenho_mao_retirar(pos, qtd);
     passar(PARTIDA_TEMPO_VOO + 0.02f, LONGE);
+}
+
+/* O GIRO de um assento para o outro, quadro a quadro: joga a carta da vez,
+   espera o giro comecar e fotografa a cada 0,05 s ate ele parar, cada
+   instante em duas versoes (como no jogo, com a cobertura e o VEZ DE; e so
+   a cena, para ver o fundo girando com a mesa), sem o tempo andar entre
+   as duas. */
+static void fotografar_giro_ex(const char *prefixo, int jogarAntes) {
+    int k = 0;
+    if (jogarAntes) jogar(0);
+    for (int i = 0; i < 600 && !(giroDuracao > 0.0f && giroTempo >= 0.0f); i++) quadro(1.0f / 60.0f, LONGE);
+    while (k < 60) {
+        int parado = (giroDuracao <= 0.0f);
+        /* dois quadros antes de cada foto: o TakeScreenshot le o quadro
+           anterior ao ultimo (como em capturar) */
+        quadro(0.0f, LONGE);
+        quadro(0.0f, LONGE);
+        TakeScreenshot(TextFormat("%s_%s_jogo_%02d.png", CAPTURA_PREFIXO, prefixo, k));
+        soCena = 1;
+        quadro(0.0f, LONGE);
+        quadro(0.0f, LONGE);
+        TakeScreenshot(TextFormat("%s_%s_cena_%02d.png", CAPTURA_PREFIXO, prefixo, k));
+        soCena = 0;
+        k++;
+        if (parado) break;
+        passar(0.05f, LONGE);
+    }
+}
+
+static void fotografar_giro(const char *prefixo) {
+    fotografar_giro_ex(prefixo, 1);
+}
+
+/* Joga ate a vez do assento s com a rodada ainda no meio (o proximo e o
+   s+1, nao o vencedor da rodada). */
+static void ate_a_vez_de(int s) {
+    for (int i = 0; i < 40 && !(partida.estado == PARTIDA_VEZ_DO_JOGADOR && partida.assentoDaVez == s && partida.qtdNaMesa < 3); i++) {
+        if (partida.estado == PARTIDA_VEZ_DO_JOGADOR) jogar(0);
+        abrir();
+    }
 }
 
 /* Uma partida inteira jogada sozinha, sem tela (sempre a primeira carta),
@@ -680,6 +720,44 @@ int main(void) {
                         snprintf(nome, sizeof nome, "50_troca_fundo_%02d", k);
                         capturar(nome, LONGE);
                         passar(0.1f - 1.0f / 60.0f, LONGE);
+                    }
+                    /* o FUNDO GIRANDO COM A MESA: do assento 0 para o 1 e do 3
+                       para o 0 (a volta), quadro a quadro */
+                    srand(100);
+                    partida_iniciar(&partida);
+                    quadro(1.0f / 60.0f, LONGE);
+                    abrir();
+                    ate_a_vez_de(0);
+                    fotografar_giro("51_giro_0_1");
+                    abrir();
+                    ate_a_vez_de(3);
+                    fotografar_giro("52_giro_3_0");
+                    /* o SENTIDO CONTRARIO: o 0 pede truco, o 1 aceita e a
+                       camera volta do 1 para o 0 (o giro diminui) */
+                    abrir();
+                    ate_a_vez_de(0);
+                    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
+                    partida_pedir_truco(&partida);
+                    for (int i = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
+                        quadro(1.0f / 60.0f, LONGE);
+                        if (partida.estado == PARTIDA_COBERTURA_RESPOSTA && partida.tempoNoEstado >= partida_trava(&partida))
+                            partida_confirmar(&partida);
+                    }
+                    passar(partida_trava(&partida) - partida.tempoNoEstado + 0.03f, LONGE);
+                    partida_responder(&partida, RESPOSTA_ACEITAR);
+                    fotografar_giro_ex("53_giro_1_0", 0);
+                    {   /* o custo do panorama: 120 quadros com o borrao no
+                           maximo e 120 parado (a janela tem VSYNC: 60 por
+                           segundo da 2,0 s) */
+                        double t0, t1, t2;
+                        forcaDoGiro = 1.0f;
+                        t0 = GetTime();
+                        for (int i = 0; i < 120; i++) quadro(0.0f, LONGE);
+                        forcaDoGiro = 0.0f;
+                        t1 = GetTime();
+                        for (int i = 0; i < 120; i++) quadro(0.0f, LONGE);
+                        t2 = GetTime();
+                        TraceLog(LOG_INFO, "CAPTURA: 120 quadros com o borrao do giro em %.2f s; parado em %.2f s", t1 - t0, t2 - t1);
                     }
                     TraceLog(LOG_INFO, "CAPTURA: placar de %d px; nome de 14 W a 34 px: %.0f px de largura", (int)HUD_PLACAR.width,
                              ui_medir(FONTE_TITULO, times[0], 34.0f, 1.0f).x);

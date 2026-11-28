@@ -284,11 +284,9 @@ static void destaque_da_vira(MesaTela *m) {
 static float giroCamera;               /* angulo da camera na tela, em graus */
 static float giroDe, giroPara, giroTempo, giroDuracao;
 static int giroVisto = -1;             /* assento para onde a camera vai (ou esta) */
-/* O ambiente de cada assento (fundo/ambiente_N.png, opcional) troca no
-   giro: a cena ja esta borrada e o VEZ DE na frente, e a nova imagem entra
-   por cima da antiga no meio do caminho (TEMA_AMBIENTE_TROCA_*). */
-static int ambienteDe, ambientePara;
-static float ambienteMistura = 1.0f;
+/* O ambiente gira com a mesa (panorama, fundo_mesa.c): daqui so vai o
+   quanto a camera esta girando, para o borrao e o escurecimento dele. */
+static float giroAnterior, forcaDoGiro;
 
 static int em_cobertura(void) {
     return partida.estado == PARTIDA_COBERTURA || partida.estado == PARTIDA_COBERTURA_RESPOSTA;
@@ -301,8 +299,7 @@ static void atualizar_troca(int estadoAntes, float dt) {
     if (giroVisto < 0) {   /* primeiro quadro: a camera ja esta no lugar */
         giroVisto = visto;
         giroCamera = layout_angulo_do_assento(visto);
-        ambienteDe = ambientePara = visto;
-        ambienteMistura = 1.0f;
+        giroAnterior = giroCamera;
     }
     if (visto != giroVisto) {
         /* Sai de onde a camera esta agora (ate no meio de outro giro) e vai
@@ -316,29 +313,30 @@ static void atualizar_troca(int estadoAntes, float dt) {
         /* Se a mao de quem estava na camera ainda baixa, o giro espera. */
         giroTempo = -partida.atrasoGiro;
         giroVisto = visto;
-        /* parte do que mais aparece agora (um giro novo pode comecar no
-           meio de outro) */
-        ambienteDe = ambienteMistura >= 0.5f ? ambientePara : ambienteDe;
-        ambientePara = visto;
-        ambienteMistura = 0.0f;
-        if (giroDuracao <= 0.0f) {
-            giroCamera = layout_angulo_do_assento(visto);
-            ambienteMistura = 1.0f;
-        }
+        if (giroDuracao <= 0.0f) giroCamera = layout_angulo_do_assento(visto);
     }
     if (giroDuracao > 0.0f) {
         float f;
         giroTempo += dt;
         f = fmaxf(giroTempo, 0.0f) / giroDuracao;
         giroCamera = giroDe + (giroPara - giroDe) * anima_entra_e_sai(f);
-        ambienteMistura = anima_suave((f - TEMA_AMBIENTE_TROCA_DE) / (TEMA_AMBIENTE_TROCA_ATE - TEMA_AMBIENTE_TROCA_DE));
         if (giroTempo >= giroDuracao) {
+            /* chega exatamente no assento (360 vira 0: no panorama e a
+               mesma posicao, sem salto) */
             giroCamera = layout_angulo_do_assento(visto);
             giroDuracao = 0.0f;
-            ambienteMistura = 1.0f;
         }
     }
-    fundo_mesa_definir_ambiente(ambienteDe, ambientePara, ambienteMistura);
+    /* a velocidade do giro em graus por segundo (o fim de um giro que
+       passa de 360 para 0 nao conta como salto) */
+    if (dt > 0.0f) {
+        float d = giroCamera - giroAnterior;
+        while (d > 180.0f) d -= 360.0f;
+        while (d < -180.0f) d += 360.0f;
+        forcaDoGiro = fminf(1.0f, fabsf(d) / dt / TEMA_AMBIENTE_VEL_CHEIA);
+    }
+    giroAnterior = giroCamera;
+    fundo_mesa_definir_movimento(forcaDoGiro);
 }
 
 /* Partida nova (JOGAR no menu): o que a tela guarda da anterior volta ao

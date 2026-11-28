@@ -79,6 +79,10 @@ void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2
                           float tempo);
 /* palavra (fundo 0) ou estouro (fundo 1), ja parados no centro */
 Rectangle telas_area_grito(int valor, int fundo);
+/* O letreiro pintado do nivel no MAIOR tamanho da animacao (a batida passa
+   25% do tamanho final), no centro; largura 0 sem o arquivo. Para a
+   conferencia: dentro da tela, abaixo do teto e longe do placar. */
+Rectangle telas_area_letreiro_maior(int valor);
 /* O tremor da tela inteira no anuncio (comeca na batida e cresce com o
    nivel do pedido). */
 Vector2 telas_tremor_do_pedido(int valor, float tempo);

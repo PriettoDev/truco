@@ -320,10 +320,22 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   piso de y 337 para 287) e ambiente_3 (o canto do menu, SUBINDO 110 px:
   o canto do piso de y 385 para 275). Cada parede tem o seu deslocamento na tabela PAREDES
   do ambiente.py (a referência é a linha do piso da parede 0, y ~242;
-  negativo sobe, e a faixa de baixo é o chão escuro espelhado). A
-  troca acontece no giro da troca de jogador (cena borrada, VEZ DE na
-  frente): a nova entra por cima da antiga entre 25% e 75% do caminho
-  (TEMA_AMBIENTE_TROCA_*). O horizonte do chão pintado (y ~ -50 com os 75
+  negativo sobe, e a faixa de baixo é o chão escuro espelhado). O
+  AMBIENTE GIRA COM A MESA (28/11/2026; substituiu a troca por
+  transparência): as 4 paredes formam um PANORAMA, uma a cada 90 graus na
+  ordem dos assentos, posto pelo MESMO ângulo que gira a mesa (90 graus =
+  1920 px, com a mesma curva; do assento s para o s+1 o fundo anda para
+  a direita, como o fundo da mesa; dá a volta: depois da 3 vem a 0).
+  Parado, a parede do assento ocupa a tela inteira. Em movimento: EMENDA
+  de até 240 px (cada parede completada pelo espelho da própria beirada,
+  dissolvendo na vizinha: nada esticado, nenhum buraco), BORRÃO de
+  movimento só no ambiente (7 cópias deslocadas somadas, até 90 px) e
+  ESCURECIMENTO até 20%, os dois pela velocidade do giro
+  (TEMA_AMBIENTE_EMENDA, _ARRASTO, _GIRO_ESCURECE; em zero, um deslize
+  limpo). Depois das cópias, um retângulo que só escreve ALFA devolve o
+  alfa cheio ao fundo (a cena vai para uma textura e as cópias meio
+  transparentes a escureciam sobre o preto). Sem as paredes extras, o
+  panorama repete o ambiente.png. O horizonte do chão pintado (y ~ -50 com os 75
   px) não é o da câmera (y -194): só aparecem duas cunhas de chão, e o
   desfoque disfarça.
 - gui/objetos_mesa.c: copo, petisqueira, garrafa de 600 ml e pratinho de
@@ -487,14 +499,24 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   cobrindo a tela e recortada pela diagonal; 28/11/2026), cada arte
   entrando pelo seu lado e depois respirando (1%, ANIMA_ABERTURA_ARTE_
   RESPIRA), VS batendo com tremor e clarão, o nome de cada jogador
-  embaixo do próprio rosto e os times embaixo; 3,6 s, pulável. Sem as
+  embaixo do próprio rosto e os times embaixo; 3,6 s, pulável. O VS é o
+  letreiro pintado (abertura/vs.png, letreiros.py), 480 px de altura
+  parado, na proporção da arte. Sem as
   artes, a reserva antiga: fundo em degradê e os avatares de corpo
   (abertura/avatar_pN.png) entrando sob holofotes.
-- TRUCO: anúncio só com o estouro (ui/grito_fundo.png, gira devagar e
-  pulsa) e a palavra (grito_*.png), que nasce pequena no crachá de quem
-  pediu (ou na mão, se ele está na câmera) e voa até o CENTRO DA MESA (y
-  505), onde bate, sem nunca cobrir a linha do topo (estouro achatado,
-  anéis em elipse, faíscas e clarão abaixo de y 184); o crachá pisca na
+- TRUCO: anúncio com os LETREIROS PINTADOS (28/11/2026; ui/grito_truco,
+  grito_seis, grito_doze.png, cada um já com o balão de estouro;
+  gui/ferramentas/letreiros.py: chave de cor no verde, desmistura e
+  despill, peças soltas mantidas). A arte inteira assentada com 1000,
+  1120 e 1250 px (TEMA_GRITO_*_L), posta pelo CENTRO DA PALAVRA (medido
+  na arte, TEMA_GRITO_*_CX/CY) no CENTRO DA MESA projetado pela câmera
+  (y ~505); batida de até 1,12. Os painéis do topo ficam livres e a arte
+  não encolhe: o nível que encostar em y 184 desce só o mínimo e a batida
+  dele é reduzida (hoje SEIS desce 13 px e DOZE 66 px, os dois com
+  batida 1,00; TRUCO no centro com 1,12; a conferência mede). Nasce
+  pequena no crachá de quem pediu (ou na mão) e voa até esse ponto, sem
+  salto; anéis e faíscas no mesmo ponto. Sem os arquivos: o estouro em
+  código (ou ui/grito_fundo.png) e a palavra em texto. O crachá pisca na
   cor do time. Escalada: TRUCO bate com tremor curto,
   SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
   longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).

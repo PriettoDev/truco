@@ -101,8 +101,8 @@
 #define TEMA_IMG_TAMPO        "fundo/tampo_mesa.png"      /* 2048 x 2048 (ate 4096), vista de cima */
 #define TEMA_IMG_AMBIENTE     "fundo/ambiente.png"        /* 1920 x 1080, parado */
 /* Opcionais, uma por assento (o 0 usa ambiente.png): sem o arquivo, o
-   assento usa ambiente.png. A troca acontece no giro, com a cena borrada
-   e o VEZ DE na frente (fundo_mesa_definir_ambiente). */
+   assento usa ambiente.png. As quatro formam um PANORAMA em volta da mesa
+   (fundo_mesa.c): o fundo desliza com o mesmo angulo que gira a mesa. */
 #define TEMA_IMG_AMBIENTE_1   "fundo/ambiente_1.png"      /* 1920 x 1080, assento 1 */
 #define TEMA_IMG_AMBIENTE_2   "fundo/ambiente_2.png"      /* 1920 x 1080, assento 2 */
 #define TEMA_IMG_AMBIENTE_3   "fundo/ambiente_3.png"      /* 1920 x 1080, assento 3 */
@@ -152,8 +152,29 @@
 #ifndef TEMA_SOMBRA_OBJ_FATOR_PRATO
 #define TEMA_SOMBRA_OBJ_FATOR_PRATO       1.70f   /* medido: o mesmo escurecimento de antes em volta do prato */
 #endif
-#define TEMA_AMBIENTE_TROCA_DE   0.25f
-#define TEMA_AMBIENTE_TROCA_ATE  0.75f
+/* O AMBIENTE GIRA COM A MESA (escolha de 28/11/2026, no lugar da troca
+   por transparencia): um PANORAMA de 4 paredes, uma a cada 90 graus na
+   ordem dos assentos; 90 graus de giro deslocam o fundo exatamente uma
+   largura de tela, para o mesmo lado em que o fundo da mesa anda. Na
+   EMENDA de duas paredes vizinhas, uma faixa de EMENDA px em que uma se
+   dissolve na outra (cada uma completada pelo espelho da propria
+   beirada: nada esticado, nenhum buraco); parado num assento, a parede
+   dele ocupa a tela inteira. Em movimento, um BORRAO horizontal so no
+   ambiente (copias deslocadas, ate ARRASTO px) e um ESCURECIMENTO (ate
+   GIRO_ESCURECE), os dois pela velocidade do giro (cheios a partir de
+   VEL_CHEIA graus/s). Com EMENDA, ARRASTO e GIRO_ESCURECE em 0, um
+   deslize limpo. */
+#ifndef TEMA_AMBIENTE_EMENDA
+#define TEMA_AMBIENTE_EMENDA        240.0f
+#endif
+#ifndef TEMA_AMBIENTE_ARRASTO
+#define TEMA_AMBIENTE_ARRASTO        90.0f
+#endif
+#ifndef TEMA_AMBIENTE_GIRO_ESCURECE
+#define TEMA_AMBIENTE_GIRO_ESCURECE   0.20f
+#endif
+#define TEMA_AMBIENTE_ARRASTO_COPIAS 7
+#define TEMA_AMBIENTE_VEL_CHEIA     140.0f
 /* O MURAL na cor do time (times_gui.c guarda o ultimo time de cada nome),
    derivada do azul #2B6A9E e do vermelho #A82C28 dos times. NORMAL quando
    nenhuma partida foi jogada desde que o jogo abriu; depois de uma, os
@@ -192,10 +213,33 @@
 #define TEMA_IMG_RETRATO_4    "retratos/p4.png"
 #define TEMA_IMG_LOGO         "ui/logo.png"               /* 1500 x 600 (5:2, com o pato) */
 #define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  400 x 600, cantos do raio das faces  */
-#define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1000 x 360  */
-#define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"
-#define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"
-#define TEMA_IMG_GRITO_FUNDO  "ui/grito_fundo.png"        /* 1400 x 900, estouro de quadrinho atras da palavra */
+/* OS LETREIROS (gui/ferramentas/letreiros.py): cada arte ja traz o balao
+   de estouro atras da palavra, na proporcao dela (o jogo le da textura).
+   Na tela (escolha de 28/11/2026): a ARTE INTEIRA assentada com L px de
+   largura (TRUCO < SEIS < DOZE), e a batida passa BATIDA vez disso. O
+   CENTRO DA PALAVRA (CX, CY: fracao da arte, medida da primeira a ultima
+   letra; a coroa e os raios do doze deslocam a caixa) cai no CENTRO DA
+   MESA na tela (o centro do tampo projetado pela camera, y ~505; nao muda
+   com o assento). A arte nunca sobe alem de y 184 (os paineis do topo
+   ficam livres) e NAO encolhe: o nivel que encostar desce so o minimo
+   necessario, e a batida dele e reduzida ate caber (telas_partida.c,
+   alvo_do_letreiro). Com a arte, o estouro em codigo e o
+   grito_fundo.png nao sao desenhados. Os arquivos tem a largura do maior
+   uso vezes ~1,3 (a janela no Retina tem ~1,8 vez a tela logica). */
+#define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1440 x 793, transparente */
+#define TEMA_IMG_GRITO_SEIS   "ui/grito_seis.png"         /* 1600 x 900 */
+#define TEMA_IMG_GRITO_DOZE   "ui/grito_doze.png"         /* 1800 x 1012 */
+#define TEMA_GRITO_TRUCO_L   1000.0f
+#define TEMA_GRITO_SEIS_L    1120.0f
+#define TEMA_GRITO_DOZE_L    1250.0f
+#define TEMA_GRITO_BATIDA       1.12f
+#define TEMA_GRITO_TRUCO_CX     0.498f
+#define TEMA_GRITO_TRUCO_CY     0.475f
+#define TEMA_GRITO_SEIS_CX      0.503f
+#define TEMA_GRITO_SEIS_CY      0.530f
+#define TEMA_GRITO_DOZE_CX      0.503f
+#define TEMA_GRITO_DOZE_CY      0.550f
+#define TEMA_IMG_GRITO_FUNDO  "ui/grito_fundo.png"        /* 1400 x 900, estouro atras da palavra (so sem os letreiros) */
 /* Quadro de bar (placar, guia das cartas e paineis das telas): esticado em
    9 fatias, os cantos de TEMA_QUADRO_FATIA px nunca deformam. Moldura de
    madeira na borda, lousa no meio. */
@@ -265,7 +309,7 @@
    menu, o VS e um avatar de corpo por assento (fixo, como o retrato). */
 #define TEMA_IMG_ABERTURA_FUNDO  "abertura/fundo.png"     /* 2112 x 1188, opaco */
 #define TEMA_IMG_ABERTURA_FRENTE "abertura/frente.png"    /* 2112 x 1188, transparente */
-#define TEMA_IMG_ABERTURA_VS     "abertura/vs.png"        /*  640 x 480, transparente */
+#define TEMA_IMG_ABERTURA_VS     "abertura/vs.png"        /* 1024 x 768, transparente (letreiros.py); 480 de altura parado */
 #define TEMA_IMG_AVATAR_1        "abertura/avatar_p1.png" /*  512 x 768, transparente */
 #define TEMA_IMG_AVATAR_2        "abertura/avatar_p2.png"
 #define TEMA_IMG_AVATAR_3        "abertura/avatar_p3.png"

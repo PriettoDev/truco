@@ -230,7 +230,9 @@ static void desenhar_vs(float t) {
     escala = 3.0f - 2.0f * u * u;   /* cai acelerando ate o tamanho certo */
     a = u < 0.3f ? u / 0.3f : 1.0f;
     if (recurso_existe(REC_ABERTURA_VS)) {
-        float w = 640.0f * escala, h = 480.0f * escala;
+        /* 480 de altura parado, na proporcao da arte (o balao ja vem nela) */
+        Texture2D tv = recurso_textura(REC_ABERTURA_VS);
+        float h = 480.0f * escala, w = h * (float)tv.width / (float)tv.height;
         recurso_desenhar(REC_ABERTURA_VS, (Rectangle){ c.x - w * 0.5f, c.y - h * 0.5f, w, h }, 0, Fade(WHITE, a));
         return;
     }

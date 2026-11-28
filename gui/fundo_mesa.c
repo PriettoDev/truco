@@ -206,28 +206,71 @@ void fundo_mesa_encerrar(void) {
 /* Cantos escuros e chao com luz quente: elipses na tela (nao no mundo),
    centradas no meio da mesa. Ficam paradas no giro: em volta do centro a
    cena e simetrica, so o tampo e o que esta nele giram. */
-static int ambienteDe = -1, ambientePara = -1;   /* -1: pelo giro */
-static float ambienteMistura;
+static float movimento;   /* 0 parado, 1 girando no maximo (fundo_mesa_definir_movimento) */
 
-void fundo_mesa_definir_ambiente(int de, int para, float mistura) {
-    ambienteDe = de;
-    ambientePara = para;
-    ambienteMistura = mistura < 0.0f ? 0.0f : (mistura > 1.0f ? 1.0f : mistura);
+void fundo_mesa_definir_movimento(float forca) {
+    movimento = forca < 0.0f ? 0.0f : (forca > 1.0f ? 1.0f : forca);
 }
 
-/* A imagem do assento: a dele, se existir; senao ambiente.png. */
-static RecursoId ambiente_do_assento(int s) {
-    RecursoId id = (RecursoId)(REC_FUNDO_AMBIENTE + ((s % 4) + 4) % 4);
-    return recurso_existe(id) ? id : REC_FUNDO_AMBIENTE;
+/* A parede do assento s (ja tratada): a dele, se existir; senao a do 0.
+   Sem as artes extras o panorama repete a mesma imagem. */
+static Texture2D parede_do_assento(int s) {
+    s = ((s % 4) + 4) % 4;
+    return IsTextureValid(ambienteTratado[s]) ? ambienteTratado[s] : ambienteTratado[0];
 }
 
-static void desenhar_ambiente_tratado(RecursoId id, float alfa) {
-    Texture2D t = ambienteTratado[id - REC_FUNDO_AMBIENTE];
-    const Rectangle tela = { 0, 0, TELA_LARGURA, TELA_ALTURA };
-    if (IsTextureValid(t))
-        DrawTexturePro(t, (Rectangle){ 0, 0, (float)t.width, (float)t.height }, tela, (Vector2){ 0, 0 }, 0.0f, Fade(WHITE, alfa));
-    else
-        recurso_desenhar(id, tela, 0, Fade(WHITE, alfa));
+/* Um retangulo de tela [x0, x1] x [0, altura] com a textura entre u0 e u1
+   (u pode andar ao contrario: o espelho) e o alfa de a0 (em x0) a a1 (em
+   x1), cor por vertice. */
+static void faixa_de_parede(Texture2D t, float x0, float x1, float u0, float u1, float a0, float a1, float alfa) {
+    rlSetTexture(t.id);
+    rlBegin(RL_QUADS);
+    rlColor4ub(255, 255, 255, (unsigned char)(255.0f * a0 * alfa));
+    rlTexCoord2f(u0, 0.0f); rlVertex2f(x0, 0.0f);
+    rlTexCoord2f(u0, 1.0f); rlVertex2f(x0, (float)TELA_ALTURA);
+    rlColor4ub(255, 255, 255, (unsigned char)(255.0f * a1 * alfa));
+    rlTexCoord2f(u1, 1.0f); rlVertex2f(x1, (float)TELA_ALTURA);
+    rlTexCoord2f(u1, 0.0f); rlVertex2f(x1, 0.0f);
+    rlEnd();
+    rlSetTexture(0);
+}
+
+/* A emenda em xs entre a parede da esquerda (esq) e a da direita (dir):
+   de cada lado, o ESPELHO da beirada da outra parede vem por cima,
+   apagando de 1/2 na emenda ate 0 a meia faixa dela (queda suave em 4
+   trechos). Na emenda as duas valem metade: continua, sem linha seca. */
+static void emenda(Texture2D esq, Texture2D dir, float xs, float largura, float alfa) {
+    const int TRECHOS = 4;
+    float m = largura * 0.5f, L = (float)TELA_LARGURA;
+    if (m < 1.0f) return;
+    for (int k = 0; k < TRECHOS; k++) {
+        float t0 = (float)k / TRECHOS, t1 = (float)(k + 1) / TRECHOS;
+        /* peso do espelho: 1/2 na emenda (t = 0), 0 na ponta (t = 1), suave */
+        float a0 = 0.5f * (1.0f - t0 * t0 * (3.0f - 2.0f * t0)), a1 = 0.5f * (1.0f - t1 * t1 * (3.0f - 2.0f * t1));
+        /* a esquerda da emenda: a parede da direita espelhada (u = 0 em xs) */
+        faixa_de_parede(dir, xs - t1 * m, xs - t0 * m, t1 * m / L, t0 * m / L, a1, a0, alfa);
+        /* a direita: a parede da esquerda espelhada (u = 1 em xs) */
+        faixa_de_parede(esq, xs + t0 * m, xs + t1 * m, 1.0f - t0 * m / L, 1.0f - t1 * m / L, a0, a1, alfa);
+    }
+}
+
+/* O panorama numa posicao: o giro em larguras de tela. Do assento s para
+   o s+1 o fundo da mesa anda para a DIREITA na tela (o giro cresce), e o
+   fundo vai junto: a parede de agora sai pela direita e a do proximo
+   assento entra pela esquerda. */
+static void panorama(float giro, float dx, float alfa) {
+    const float L = (float)TELA_LARGURA;
+    float p = giro / 90.0f, base = floorf(p), f = p - base;
+    int s = (int)base;
+    float x = f * L + dx;   /* onde comeca a parede s */
+    /* a emenda so existe em movimento: parado (f = 0) a parede ocupa a
+       tela inteira, igual a uma imagem parada */
+    float largura = TEMA_AMBIENTE_EMENDA * fminf(1.0f, 4.0f * fminf(f, 1.0f - f));
+    Texture2D t[3] = { parede_do_assento(s + 1), parede_do_assento(s), parede_do_assento(s - 1) };
+    for (int k = 0; k < 3; k++)   /* s+1 a esquerda, s no meio, s-1 a direita */
+        faixa_de_parede(t[k], x + (k - 1) * L, x + k * L, 0.0f, 1.0f, 1.0f, 1.0f, alfa);
+    emenda(t[0], t[1], x, largura, alfa);
+    emenda(t[1], t[2], x + L, largura, alfa);
 }
 
 static void desenhar_ambiente(Vector2 centro, float giro) {
@@ -235,21 +278,29 @@ static void desenhar_ambiente(Vector2 centro, float giro) {
     const float raios[3] = { 0.0f, 620.0f, 1300.0f };
     const Color cores[3] = { TEMA_FUNDO_LUZ, misturar(TEMA_FUNDO_LUZ, TEMA_FUNDO_ESCURO, 0.55f), TEMA_FUNDO_ESCURO };
 
-    if (recurso_existe(REC_FUNDO_AMBIENTE)) {
-        RecursoId de, para;
-        if (ambienteDe < 0) {
-            /* sem quem diga (gabarito, capturas): o assento mais perto */
-            de = para = ambiente_do_assento((int)lroundf(giro / 90.0f));
-        } else {
-            de = ambiente_do_assento(ambienteDe);
-            para = ambiente_do_assento(ambientePara);
+    if (IsTextureValid(ambienteTratado[0])) {
+        /* BORRAO de movimento so no ambiente: o panorama em COPIAS
+           deslocadas na horizontal, cada uma com alfa 1/(k+1) por cima das
+           anteriores (a media das copias, sem textura extra); parado, uma
+           so */
+        float arrasto = TEMA_AMBIENTE_ARRASTO * movimento;
+        int n = arrasto >= 1.0f ? TEMA_AMBIENTE_ARRASTO_COPIAS : 1;
+        for (int k = 0; k < n; k++) {
+            float dx = n > 1 ? arrasto * ((float)k / (n - 1) - 0.5f) : 0.0f;
+            panorama(giro, dx, 1.0f / (k + 1));
         }
-        /* A nova entra por cima da antiga (nunca as duas meio apagadas
-           sobre o preto); sem as imagens extras, de == para e o desenho e
-           um so, igual ao de sempre. */
-        desenhar_ambiente_tratado(de, 1.0f);
-        if (para != de && ambienteMistura > 0.0f)
-            desenhar_ambiente_tratado(para, ambienteMistura);
+        if (movimento > 0.0f)
+            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, TEMA_AMBIENTE_GIRO_ESCURECE * movimento));
+        if (n > 1 || movimento > 0.0f) {
+            /* A cena vai para uma textura, e a mistura tambem mexe no ALFA
+               dela: as copias meio transparentes deixavam o fundo meio
+               transparente, e ele escurecia demais sobre o preto da tela.
+               Este retangulo so escreve alfa cheio (a cor fica como esta). */
+            rlSetBlendFactorsSeparate(RL_ZERO, RL_ONE, RL_ONE, RL_ZERO, RL_FUNC_ADD, RL_FUNC_ADD);
+            BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+            DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, WHITE);
+            EndBlendMode();
+        }
         return;
     }
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO);
