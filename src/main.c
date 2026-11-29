@@ -585,7 +585,7 @@ static ResultadoFluxo jogarMao(Mesa *mesa, tp_listad *historico, Caderneta *cade
 
 int main(void) {
     Mesa mesa;
-    tp_listad *historico;
+    tp_listad *historico = NULL; /*Correção feita por Pedro Prietto, inicializar a variavel sem NULL o codigo cria um ponteiro invalido*/
     Caderneta caderneta;
     ResultadoFluxo status = JOGO_OK;
     int codigoSaida = 0;
