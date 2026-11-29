@@ -213,6 +213,34 @@
 #define TEMA_IMG_RETRATO_4    "retratos/p4.png"
 #define TEMA_IMG_LOGO         "ui/logo.png"               /* 1500 x 600 (5:2, com o pato) */
 #define TEMA_IMG_VERSO        "ui/verso_carta.png"        /*  400 x 600, cantos do raio das faces  */
+/* SOM (som.c): volumes de cada grupo (nenhum som pode estourar nem
+   assustar; os arquivos ja vem nivelados por gui/ferramentas/sons.py, a
+   musica no MESMO nivel das cartas: os numeros comparam direto e a musica
+   fica acima, as cartas nunca a cobrem).
+   A MUSICA toca em laco do menu ao fim da partida: entra em
+   MUSICA_ENTRADA s e, enquanto toca um grito (truco, seis, doze) ou a
+   vitoria, cai para MUSICA_ABAIXA do volume, voltando em ~MUSICA_SUAVE s.
+   O pouso varia o tom em +-POUSO_TOM. A carta sob o mouse (MOUSE) toca uma
+   vez ao entrar na carta (o intervalo minimo esta no anima.h). A
+   MUSICA DO MURAL entra em MURAL_ENTRADA s ao abrir o MURAL, a de fundo
+   abaixando para MURAL_FUNDO; ao fechar (ou nos ultimos MURAL_SAIDA s do
+   arquivo) as duas cruzam de volta em MURAL_SAIDA s. */
+#define TEMA_SOM_GERAL           1.00f
+#define TEMA_SOM_MUSICA          0.22f
+#define TEMA_SOM_CARTAS          0.20f   /* cartas, embaralhar e clique */
+#define TEMA_SOM_MOUSE           0.12f   /* a carta da mao sob o mouse */
+#define TEMA_SOM_VIRA            0.18f   /* a vira encostando no monte */
+#define TEMA_SOM_GRITOS          0.55f
+#define TEMA_SOM_PONTO           0.45f   /* o ponto no fim da mao */
+#define TEMA_SOM_VITORIA         0.50f
+#define TEMA_SOM_MURAL           0.22f   /* a musica do MURAL, no nivel da de fundo */
+#define TEMA_SOM_MUSICA_ENTRADA  2.0f
+#define TEMA_SOM_MUSICA_ABAIXA   0.5f
+#define TEMA_SOM_MUSICA_SUAVE    0.35f
+#define TEMA_SOM_POUSO_TOM       0.04f
+#define TEMA_SOM_MURAL_ENTRADA   0.5f
+#define TEMA_SOM_MURAL_SAIDA     1.5f
+#define TEMA_SOM_MURAL_FUNDO     0.35f
 /* OS LETREIROS (gui/ferramentas/letreiros.py): cada arte ja traz o balao
    de estouro atras da palavra, na proporcao dela (o jogo le da textura).
    Na tela (escolha de 28/11/2026): a ARTE INTEIRA assentada com L px de

@@ -128,11 +128,19 @@ ficha VALE do VAR, as setas e os pontinhos, a tabela do MURAL
 (ícones de iniciais, sem imagem) e o ícone de clique do mouse
 (`ui_icone_clique`), ao lado do ESPAÇO no fim da mão e na VEZ DE.
 
-| Som (WAV ou OGG em `sons/`) | Quando toca |
+| Som (OGG ou WAV em `sons/`) | Quando toca |
 |---|---|
-| `carta_desliza` | uma carta começa a andar (distribuir, jogar, voltar ao monte) |
-| `carta_pousa` | a carta jogada pousa |
-| `embaralhar` | o embaralhar do fim da mão |
-| `truco`, `seis`, `doze` | o anúncio de cada nível do pedido |
 | `clique` | qualquer botão |
+| `carta_desliza_1` a `_3` | uma carta começa a andar (distribuir, a vira saindo, jogar, voltar ao monte) |
+| `carta_pousa_1`, `_2` | a carta jogada pousa; mais baixo, a vira encostando no monte |
+| `carta_sobe` | a mão sobe da mesa |
+| `carta_mouse` | o mouse entra numa carta da mão |
+| `recolher` | o recolhimento do fim da mão |
+| `embaralhar` | o embaralhar do fim da mão |
+| `ponto` | a ficha dos pontos aparece no fim da mão |
+| `truco`, `seis`, `doze` | o anúncio de cada nível do pedido |
 | `vitoria` | a tela de fim de partida |
+| `musica` | o fundo, em laço, do menu ao fim |
+| `mural` | o MURAL aberto (não é laço) |
+
+Volumes, momentos e o preparo: `assets/LEIAME.md`, seção `sons/`.

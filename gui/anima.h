@@ -258,4 +258,8 @@ static inline float anima_mistura_angulo(float a, float b, float t) {
     return a + d * t;
 }
 
+/* SOM da carta sob o mouse: no minimo este intervalo entre dois (passar
+   rapido pelas tres cartas nao metralha; sons_partida.c). */
+#define ANIMA_SOM_MOUSE_INTERVALO 0.08f
+
 #endif

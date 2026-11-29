@@ -95,15 +95,28 @@ lista `ACEITOS` do script.
 
 ## sons/
 Todos OPCIONAIS: sem o arquivo (ou sem placa de som) o jogo fica em
-silêncio, sem erro. Formato WAV ou OGG, com o nome exato abaixo
-(`sons/truco.wav` ou `sons/truco.ogg`). Curtos, sem silêncio no começo. A
-tecla M liga e desliga o som.
+silêncio, sem erro. OGG ou WAV, com o nome exato abaixo (o jogo procura
+`.ogg` e depois `.wav`). Os arquivos do repositório são PREPARADOS por
+`gui/ferramentas/sons.py` a partir dos originais, que ficam FORA do
+repositório (`../truco_sons_originais/`): sem silêncio no começo, fade
+curto no fim, nivelados (cartas, clique e música no mesmo nível, gritos um
+pouco acima) e convertidos para OGG. O volume de cada grupo no jogo está em
+`gui/tema.h` (`TEMA_SOM_*`); QUANDO cada um toca sai de
+`gui/sons_partida.c`, pelos tempos do `anima.h`. A tecla M liga e desliga
+tudo, inclusive a música.
 
-| Arquivo | Quando toca |
-|---|---|
-| `sons/carta_desliza` | uma carta começa a andar: cada carta da distribuição, a carta jogada saindo da mão, as cartas voltando ao monte |
-| `sons/carta_pousa` | uma carta jogada pousa na mesa |
-| `sons/embaralhar` | o embaralhar no fim da mão |
-| `sons/truco`, `sons/seis`, `sons/doze` | o grito do pedido, no anúncio (um por nível) |
-| `sons/clique` | qualquer botão |
-| `sons/vitoria` | a tela de fim de partida |
+| Arquivo | Volume | Quando toca |
+|---|---|---|
+| `sons/clique` | 0,20 | qualquer botão |
+| `sons/carta_desliza_1` a `_3` | 0,20 | uma carta começa a andar (em rodízio): cada carta da distribuição, a vira saindo, a carta jogada saindo da mão, as cartas voltando ao monte no fim da rodada |
+| `sons/carta_pousa_1`, `_2` | 0,20 | a carta jogada pousa (alternados, tom ±4%) |
+| `sons/carta_pousa_1`, `_2` (de novo) | 0,18 | a vira encosta no monte, no fim da distribuição |
+| `sons/carta_sobe` | 0,20 | a mão sobe da mesa (a primeira carta vira), só se quem está na câmera tem cartas |
+| `sons/carta_mouse` | 0,12 | o mouse entra numa carta da mão, na vez, com a mão parada no alto: uma vez por carta, 0,08 s no mínimo entre dois |
+| `sons/recolher` | 0,20 | o recolhimento do fim da mão começa (um só, não um por carta) |
+| `sons/embaralhar` | 0,20 | o embaralhar do fim da mão |
+| `sons/ponto` | 0,45 | a ficha "+N PONTOS" aparece no fim da mão |
+| `sons/truco`, `sons/seis`, `sons/doze` | 0,55 | o letreiro do pedido aparece (um por nível) |
+| `sons/vitoria` | 0,50 | a tela de fim de partida |
+| `sons/musica` | 0,22 | em laço do menu ao fim: entra em 2 s e cai à metade sob os gritos e a vitória |
+| `sons/mural` | 0,22 | o MURAL abre (menu ou aba do fim): entra em 0,5 s, a música de fundo vai a 35%; ao fechar, ou no fim do arquivo, as duas cruzam de volta em 1,5 s |

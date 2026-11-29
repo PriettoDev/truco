@@ -28,6 +28,7 @@ Rectangle fim_area_sair(void);
 /* As abas ESTATISTICAS (0) e MURAL (1); TAB tambem troca. */
 Rectangle fim_area_aba(int i);
 void fim_mostrar_aba(int i);
+int fim_aba(const Jogo *j);   /* a aba aberta agora (o som do MURAL) */
 /* MURAL: quantos fregueses a tabela tem e rolar n linhas (a conferencia e
    as capturas usam as duas, como a roda do mouse e as setas). */
 int fim_mural_quantos(void);

@@ -86,6 +86,9 @@ TESTE_SRC = testes/teste_partida.c partida_gui.c inventario.c jogo.c nomes.c est
 # nunca a caderneta.txt de quem joga.
 TESTE_CADERNETA     = $(OUT_DIR)/teste_caderneta$(EXE)
 TESTE_CADERNETA_SRC = testes/teste_caderneta.c $(filter-out testes/teste_partida.c,$(TESTE_SRC))
+# O teste dos sons: cada evento chama o som certo uma vez (sons_partida.c, sem raylib).
+TESTE_SONS     = $(OUT_DIR)/teste_sons$(EXE)
+TESTE_SONS_SRC = testes/teste_sons.c sons_partida.c $(filter-out testes/teste_partida.c,$(TESTE_SRC))
 
 .PHONY: all gui terminal run run-teste teste gabarito windows pacote clean
 
@@ -130,10 +133,14 @@ $(TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR
 $(TESTE_CADERNETA): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) $(CABECALHOS) | $(OUT_DIR)
 	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) -o $@
 
+$(TESTE_SONS): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SONS_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SONS_SRC) -o $@
+
 # Roda sempre (mesmo sem recompilar): o resultado e o que interessa.
-teste: $(TESTE) $(TESTE_CADERNETA)
+teste: $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS)
 	$(TESTE)
 	$(TESTE_CADERNETA) $(OUT_DIR)/teste_caderneta.txt
+	$(TESTE_SONS)
 
 # O gabarito usa a mesma geometria do jogo (sem o main_gui.c, que tem o
 # main do jogo) e salva as imagens em ../assets/gabarito/.
@@ -199,5 +206,5 @@ pacote: windows
 	@du -sh $(PACOTE) $(PACOTE).zip
 
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(TESTE_CADERNETA) $(GABARITO) $(CADERNETA_O)
+	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS) $(GABARITO) $(CADERNETA_O)
 	rm -rf $(WIN_DIR) $(PACOTE) $(PACOTE).zip

@@ -48,7 +48,7 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Fim de partida | ENTER, TAB | revanche, trocar de aba |
 | MURAL (menu e fim) | roda do mouse, ↑ ↓, Page Up/Down | rola a tabela dos fregueses |
 | Janela MURAL DO BAR | ESC, FECHAR ou clique fora | fecha (o botão MURAL do menu abre; não tem tecla) |
-| Sempre | M | liga e desliga o som |
+| Sempre | M | liga e desliga o som (tudo, inclusive a música e o MURAL) |
 | Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
 
 Cada atalho aparece na tela só como a tecla desenhada (`ui_dica` em `ui.c`),
@@ -109,6 +109,24 @@ teste`, com um arquivo só dele em `output/`, apagado no fim):
 - a tabela do MURAL tem todos, em ordem crescente de mãos ganhas (empate: alfabética);
 - arquivo estragado não abre, nada é gravado e ele fica intacto.
 
+**Sons** (`gui/testes/teste_sons.c`, também no `make -C gui teste`, sem
+raylib: confere o `gui/sons_partida.c`, que decide QUANDO cada som toca):
+
+- 12 partidas inteiras pelo caminho do jogo, a 60 quadros por segundo, com
+  truco pedido, aumentado e corrido: cada som pedido bate exatamente com o
+  que aconteceu (13 deslizes por distribuição, mais um por jogada e um por
+  carta voltando ao monte; um pouso por jogada; a vira uma vez por
+  distribuição; a mão subindo uma vez por vez e por resposta de quem tem
+  cartas; recolher e embaralhar uma vez por fim de mão; o ponto uma vez
+  por ficha que aparece, e quem confirma antes dela não a vê; cada grito no
+  seu nível; a vitória uma vez por partida);
+- nenhum som, fora o deslize (um por carta), duas vezes no mesmo quadro;
+- a carta sob o mouse por roteiro: parado numa carta, um som; passando
+  pelas três em 0,05 s, um; indo devagar, saindo e voltando, um por
+  entrada;
+- o MURAL do menu aberto e fechado duas vezes pelo jogo: cada abrir e
+  cada fechar avisam uma vez só.
+
 A caderneta do jogo é `caderneta.txt`, **ao lado do executável**
 (`output/` no Mac, `jogo/` no pacote do Windows), e o time de cada
 freguês (para a cor da linha no MURAL) fica em `times_gui.txt`, no mesmo
@@ -147,4 +165,4 @@ uma partida fixa e tira as capturas da revisão visual (veja
 | Caderneta no Mac sem o atalho | `gui/Makefile` e `captura_mesa.sh` (TEMPORARIO: `-D_commit=fsync -D_fileno=fileno`) | o autor trocar `_commit`/`_fileno` por `fsync`/`fileno` no bloco não-Windows de `src/caderneta.c` |
 | Contar as mãos na caderneta | `gui/caderneta_gui.c`, `cadgui_registrar_mao` (cópia do `registrarEstatisticasMao`, static no `main.c`) | uma função pública da caderneta que receba o histórico |
 | Imagens | lista final em `assets/gabarito/LEIAME.md`: tampo, ambiente, retratos, avatares, logo, pato, quadro, grito, verso | arte (sem elas, o jogo desenha o substituto em código no mesmo lugar) |
-| Sons | `assets/sons/`: carta_desliza, carta_pousa, embaralhar, truco, seis, doze, clique, vitoria | sons (sem eles, o jogo fica em silêncio) |
+| Sons | instalados (`assets/sons/`, lista em `assets/LEIAME.md`); faltam conferir num Windows de verdade | o teste no Windows |

@@ -542,8 +542,29 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   crescendo de 85% e sai igual no fim da apuração (ANIMA_PLACA_*).
 - Nomes que mudaram (HISTÓRICO -> MURAL etc.): tabela em
   gui/LEIAME.md, "O que mudou de nome".
-- SOM (som.c): arquivos opcionais em assets/sons/ (wav ou ogg), tirados do
-  que a mesa mostra; M liga e desliga. Nada muda regra nem teste.
+- SOM (29/11/2026): arquivos opcionais em assets/sons/ (ogg, ou wav),
+  PREPARADOS por gui/ferramentas/sons.py dos originais (fora do
+  repositório, ../truco_sons_originais/): sem silêncio, nivelados (cartas,
+  clique e música no mesmo nível, gritos acima). QUANDO cada um toca sai
+  de gui/sons_partida.c (sem raylib, gui/testes/teste_sons.c), carta por
+  carta pelo inventário e pelos tempos do anima.h, nunca atraso fixo;
+  gui/som.c só toca. Volumes em tema.h (TEMA_SOM_*): música 0,22, cartas
+  e clique 0,20 (nunca cobrem a música), carta sob o mouse 0,12, vira
+  0,18, ponto 0,45, gritos 0,55, vitória 0,50, MURAL 0,22. Momentos:
+  clique em todo botão; carta_desliza (3 variações) em cada carta que
+  começa a andar (o recolhimento toca o recolher, uma vez); carta_pousa
+  (2 alternadas, tom ±4%) no pouso da jogada e, mais baixo, quando a vira
+  encosta no monte; carta_sobe quando a mão sobe (só com cartas);
+  carta_mouse ao entrar numa carta da mão parada no alto (uma vez por
+  carta, 0,08 s no mínimo, ANIMA_SOM_MOUSE_INTERVALO); embaralhar no
+  embaralhar; ponto quando a ficha do fim da mão aparece
+  (ANIMA_FIM_MAO_FICHA0; quem confirma antes não a vê); truco/seis/doze
+  quando o letreiro aparece; vitória ao entrar no fim. MÚSICA em laço do
+  menu ao fim, entra em 2 s e cai à metade sob os gritos e a vitória. O
+  MURAL (menu ou aba do fim) toca mural.ogg do começo, entrando em 0,5 s,
+  com a de fundo a 35%; ao fechar, ou nos últimos 1,5 s do arquivo, as
+  duas cruzam de volta em 1,5 s. M cala tudo (volume geral). Sem os
+  arquivos, silêncio sem erro. Nada muda regra.
 - FIM (tela_fim.c): o bar escurecido andando de lado; as laterais só com
   o fundo (os bonecos de pé saíram em 28/11/2026); no topo, a FRASE DE
   VITÓRIA em duas linhas centradas, as duas com contorno escuro e sombra
@@ -689,10 +710,10 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   quando o autor corrigir. O make terminal ficou como os colegas
   deixaram (não compila no Mac até lá; no Windows compila).
 - Esperam os colegas: o salvamento da partida (comentário SALVAMENTO A
-  PROVA DE FALHA em gui/partida_gui.c, no fim da mão). Esperam arte e sons: a lista final em
+  PROVA DE FALHA em gui/partida_gui.c, no fim da mão). Esperam arte: a lista final em
   assets/gabarito/LEIAME.md (os substitutos em código ficam até lá).
 - Windows: make -C gui windows compila do Mac (mingw-w64 do Homebrew e a
   raylib 6.2 win64_mingw-w64 em terceiros/, ignorada pelo git), sem avisos;
   make -C gui pacote monta output/TrucoNoBarDoPato (jogo/, assets/,
   Jogar.bat, LEIAME.txt) e o .zip. Nunca rodou num Windows de verdade:
-  janela, Retina/DPI, F11, fontes, sons e o terminal ainda a conferir lá.
+  janela, Retina/DPI, F11, fontes, sons (OGG) e o terminal ainda a conferir lá.

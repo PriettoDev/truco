@@ -17,6 +17,7 @@
 #include "recursos.h"
 #include "fundo_mesa.h"
 #include "borrao.h"
+#include "sons_partida.h"
 #include "objetos_mesa.h"
 #include "layout_mesa.h"
 #include "cartas_mesa.h"
@@ -552,43 +553,26 @@ static void terminar_desenho(void) {
     tela_terminar_desenho();
 }
 
-/* Os sons da partida, tirados do que a mesa mostra (nada muda regra): uma
-   carta que comeca a andar desliza, uma jogada que pousa bate na mesa, o
-   embaralhar, os gritos do pedido e a vitoria. */
-static void tocar_sons(void) {
-    static int movendoAntes = -1, mesaAntes = -1, telaAntes = -1;
-    static unsigned eventosAntes;
-    static float tempoAntes;
-    static EstadoPartida estadoAntes;
-    Inventario inv;
-    int movendo, mesa;
-    if (jogo.tela == JOGO_FIM && telaAntes != JOGO_FIM) som_tocar(SOM_VITORIA);
-    telaAntes = jogo.tela;
-    if (jogo.tela != JOGO_PARTIDA) {
-        movendoAntes = mesaAntes = -1;
-        eventosAntes = partida.contadorEventos;
-        return;
-    }
-    inventario_montar(&partida, &inv);
-    movendo = inventario_contar(&inv, LUGAR_MOVENDO, -1);
-    mesa = inventario_contar(&inv, LUGAR_MESA, -1);
-    if (movendoAntes >= 0 && movendo > movendoAntes) som_tocar(SOM_CARTA_DESLIZA);
-    if (mesaAntes >= 0 && mesa > mesaAntes) som_tocar(SOM_CARTA_POUSA);
-    movendoAntes = movendo;
-    mesaAntes = mesa;
-    if (partida.estado == PARTIDA_RECOLHENDO) {
-        float emb = inventario_recolher_embaralhar_inicio(&partida);
-        if ((estadoAntes != PARTIDA_RECOLHENDO || tempoAntes < emb) && partida.tempoNoEstado >= emb)
-            som_tocar(SOM_EMBARALHAR);
-    }
-    if (partida.contadorEventos != eventosAntes &&
-        (partida.ultimoEvento.tipo == EVENTO_PEDIU || partida.ultimoEvento.tipo == EVENTO_AUMENTOU)) {
-        int v = partida.mao.aposta.pedido;
-        som_tocar(v >= 12 ? SOM_DOZE : (v >= 6 ? SOM_SEIS : SOM_TRUCO));
-    }
-    eventosAntes = partida.contadorEventos;
-    estadoAntes = partida.estado;
-    tempoAntes = partida.tempoNoEstado;
+/* Os sons da partida: QUANDO cada um toca sai de sons_partida.c (sem
+   raylib, testado); aqui so se toca. */
+static SonsPartida sonsPartida;
+
+static void tocar_sons(float dt) {
+    SomId lista[SONS_POR_QUADRO];
+    int n = sons_partida_quadro(&sonsPartida, &jogo, &partida, lista);
+    int mural, sob = -1;
+    for (int i = 0; i < n; i++) som_tocar(lista[i]);
+    /* a carta sob o mouse: so na vez, com a mao ja parada no alto (antes
+       dela chegar o destaque nao aparece) e nada por cima da mesa */
+    if (jogo.tela == JOGO_PARTIDA && partida.estado == PARTIDA_VEZ_DO_JOGADOR && !jogo.vendoVar &&
+        !jogo.perguntandoSair && partida.tempoNoEstado >= partida_trava(&partida))
+        sob = desenho_mao_carta_sob(partida.mesa.jogadores[partida.assentoDaVez].qtdCartas, tela_mouse());
+    if (sons_partida_mouse(&sonsPartida, sob, dt)) som_tocar(SOM_CARTA_MOUSE);
+    /* o MURAL: a janela do menu ou a aba do fim */
+    mural = sons_partida_mural(&sonsPartida, (jogo.tela == JOGO_MENU && jogo.vendoMural) ||
+                                                 (jogo.tela == JOGO_FIM && fim_aba(&jogo) == 1));
+    if (mural > 0) som_mural_abrir();
+    if (mural < 0) som_mural_fechar();
 }
 
 /* A cena: a mesa inteira (pode ser desenhada duas vezes no quadro, nitida
@@ -815,6 +799,7 @@ int main(int argc, char **argv) {
         TraceLog(LOG_INFO, "TIMES: %s (%d nomes)", arquivo, times_gui_abrir(arquivo));
     }
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
+    sons_partida_reiniciar(&sonsPartida);
 
     while (!WindowShouldClose() && jogo.tela != JOGO_SAIR) {
         float dt = GetFrameTime();
@@ -831,7 +816,8 @@ int main(int argc, char **argv) {
             avisoSomAte = (float)GetTime() + 1.6f;
         }
         tela_tremor((Vector2){ 0, 0 });
-        tocar_sons();
+        tocar_sons(dt);
+        som_atualizar(dt);   /* a musica: laco, entrada e abaixar sob os gritos */
         jogo_soltar_entrada(&jogo, IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsKeyDown(KEY_ENTER) ||
                                        IsKeyDown(KEY_KP_ENTER) || IsKeyDown(KEY_SPACE));
         switch (jogo.tela) {
