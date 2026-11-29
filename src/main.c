@@ -11,6 +11,7 @@
 #include "baralho.h"
 #include "historico.h"
 #include "professor.h" // comentarios do professor do bar
+#include "estatisticas.h"
 #include "caderneta.h"
 #include "salvamento.h"
 
@@ -666,6 +667,8 @@ int main(void) {
         // comenta o evento sem alterar as regras do jogo
         professor_comentar(PROF_FIM);
         mostrarPlacar(&mesa);
+        estatisticas_exibir_mao_mais_cara(historico);
+        estatisticas_exibir_taxa_correu(historico, mesa.jogadores);
 
         CadernetaDelta deltas[NUM_JOGADORES] = {{0}};
 
