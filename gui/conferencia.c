@@ -415,22 +415,26 @@ static int conferir_voo(void) {
    Seu Bigode) fica ACIMA da faixa do nome na base de cada metade, com a
    escala que o placar usa (a faixa TEMA_TIME_FAIXA_* na altura da metade):
    nenhuma letra do nome cai em cima de um rosto. */
-/* Os LETREIROS pintados no maior tamanho (a batida): inteiros na tela,
-   abaixo da linha do topo e sem tocar o placar. */
+/* Os LETREIROS pintados: PARADOS (no maior ponto da respiracao e do
+   balanco da permanencia) abaixo da linha do topo, com a folga de 10 px;
+   no maior tamanho da BATIDA, inteiros na tela (so a batida pode passar
+   por cima dos paineis do topo, por um instante). */
 static int conferir_letreiros(void) {
     static const int valores[3] = { 3, 6, 12 };
     int achou = 0;
+    float teto = HUD_PLACAR.y + HUD_PLACAR.height + 10.0f;
     for (int i = 0; i < 3; i++) {
         Rectangle r = telas_area_letreiro_maior(valores[i]);
+        float topo = telas_topo_letreiro_parado(valores[i]);
         if (r.width <= 0.0f) continue;
-        if (r.x < 0.0f || r.y < 0.0f || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA ||
-            r.y < HUD_PLACAR.y + HUD_PLACAR.height || CheckCollisionRecs(r, HUD_PLACAR)) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: letreiro do %d no maior tamanho (%.0f, %.0f, %.0f x %.0f) sai da tela ou toca o topo",
-                     valores[i], r.x, r.y, r.width, r.height);
+        if (r.x < 0.0f || r.y < 0.0f || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA || topo < teto - 0.5f) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: letreiro do %d: batida (%.0f, %.0f, %.0f x %.0f) sai da tela ou, parado, "
+                     "o topo (y %.1f) passa da linha do topo (%.0f)", valores[i], r.x, r.y, r.width, r.height, topo, teto);
             achou++;
         } else {
-            TraceLog(LOG_INFO, "CONFERENCIA: letreiro do %d no maior tamanho: %.0f x %.0f, de y %.0f a %.0f (topo acaba em %.0f)",
-                     valores[i], r.width, r.height, r.y, r.y + r.height, HUD_PLACAR.y + HUD_PLACAR.height);
+            TraceLog(LOG_INFO, "CONFERENCIA: letreiro do %d: parado respirando, topo em y %.1f (limite %.0f); "
+                     "na batida %.0f x %.0f, de y %.0f a %.0f, dentro da tela",
+                     valores[i], topo, teto, r.width, r.height, r.y, r.y + r.height);
         }
     }
     return achou;

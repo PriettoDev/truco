@@ -99,8 +99,8 @@ int sons_partida_quadro(SonsPartida *s, const Jogo *j, const PartidaGui *p, SomI
         /* o ponto: quando a ficha "+N PONTOS" aparece no fim da mao */
         if (p->estado == PARTIDA_FIM_MAO && cruzou(s, p, ANIMA_FIM_MAO_FICHA0) && n < SONS_POR_QUADRO)
             saida[n++] = SOM_PONTO;
-        /* o grito: no quadro em que o letreiro aparece (o anuncio comeca) */
-        if (p->estado == PARTIDA_ANUNCIO_PEDIDO && s->estadoAntes != PARTIDA_ANUNCIO_PEDIDO && n < SONS_POR_QUADRO) {
+        /* o grito: na BATIDA do letreiro (o fim da entrada) */
+        if (p->estado == PARTIDA_ANUNCIO_PEDIDO && cruzou(s, p, ANIMA_GRITO_ENTRADA) && n < SONS_POR_QUADRO) {
             int v = p->mao.aposta.pedido;
             saida[n++] = v >= 12 ? SOM_DOZE : (v >= 6 ? SOM_SEIS : SOM_TRUCO);
         }

@@ -21,7 +21,6 @@
 #define PARTIDA_TEMPO_VOO      ANIMA_VOO_CARTA
 #define PARTIDA_TEMPO_APURACAO 1.5f
 #define PARTIDA_TEMPO_TRAVA    0.3f   /* clique duplo nao atravessa a tela */
-#define PARTIDA_TEMPO_ANUNCIO  1.2f   /* "TRUCO!" na tela antes da resposta */
 /* Depois do pouso, a mesa fica a mostra por um tempo antes da proxima tela
    (ou da apuracao): todos veem a carta assentar. E ritmo, nao regra. */
 #define PARTIDA_TEMPO_POUSO    ANIMA_POUSO
@@ -141,6 +140,10 @@ typedef struct {
     float maoBaixaInicio, maoBaixaFim;
     float atrasoGiro;
     int vistoDe;
+    /* ANUNCIO do pedido: quando a SAIDA comeca (desde o comeco do anuncio;
+       < 0 = no tempo natural do nivel, anima_grito_saida_natural). O pulo
+       na permanencia a traz para o quadro do clique. Ritmo, nao regra. */
+    float anuncioSaida;
     int falhas;              /* quantas funcoes de src/ devolveram erro */
 
     /* HISTORICO (o VAR, src/historico.h), preenchido como o main.c faz:
@@ -224,9 +227,15 @@ float partida_tempo_recolher(const PartidaGui *p);
 int partida_assento_da_camera(const PartidaGui *p);
 
 /* Clique ou ESPACO durante DISTRIBUINDO ou RECOLHENDO: pula o resto da
-   animacao (vai para a cobertura, ou para a mao nova). Nao e confirmacao:
-   a tela seguinte comeca do zero, com a trava dela. Devolve 1 se pulou. */
+   animacao (vai para a cobertura, ou para a mao nova). Na PERMANENCIA do
+   anuncio do pedido, pula para a saida dele (a entrada e a batida nao se
+   pulam). Nao e confirmacao: a tela seguinte comeca do zero, com a trava
+   dela. Devolve 1 se pulou. */
 int partida_pular_animacao(PartidaGui *p);
+/* O anuncio do pedido: quando a saida comeca e quanto o estado dura
+   (saida, mais o pulso do VALE), em segundos desde o comeco dele. */
+float partida_anuncio_saida(const PartidaGui *p);
+float partida_tempo_anuncio(const PartidaGui *p);
 
 /* Clique ou ESPACO. Devolve 1 se foi aceito (mudou de estado). */
 int partida_confirmar(PartidaGui *p);

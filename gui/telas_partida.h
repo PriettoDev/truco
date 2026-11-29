@@ -71,19 +71,24 @@ void telas_fim_mao_anima(float tempo, float saida, FimMaoAnima *a);
 
 /* --- truco. nomeValor vem de partida_nome_do_valor ("TRUCO", "SEIS"...). */
 
-/* ANUNCIO do pedido: so o estouro e a palavra. A palavra nasce pequena em
-   'origem' (o cracha de quem pediu ou, se ele esta na camera, a mao) e voa
-   ate o centro, onde bate; o cracha (se cracha.width > 0) pisca na cor do
-   time enquanto isso. tempo = segundos de anuncio. */
+/* ANUNCIO do pedido, em fases (anima.h, ANIMA_GRITO_*): a palavra nasce
+   pequena em 'origem' (o cracha de quem pediu ou, se ele esta na camera, a
+   mao) e voa ate o centro, bate, fica respirando com os efeitos do nivel e
+   sai encolhendo para o VALE do placar a partir de 'inicioSaida'
+   (partida_anuncio_saida); o cracha (se cracha.width > 0) pisca na cor do
+   time. tempo = segundos de anuncio. */
 void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2 origem, Rectangle cracha,
-                          float tempo);
+                          float tempo, float inicioSaida);
 /* palavra (fundo 0) ou estouro (fundo 1), ja parados no centro */
 Rectangle telas_area_grito(int valor, int fundo);
-/* O letreiro pintado do nivel no MAIOR tamanho da animacao (a batida passa
-   25% do tamanho final), no centro; largura 0 sem o arquivo. Para a
-   conferencia: dentro da tela, abaixo do teto e longe do placar. */
+/* O letreiro pintado do nivel no MAIOR tamanho da BATIDA (a unica fase
+   que pode passar por cima dos paineis do topo), sem giro; largura 0 sem
+   o arquivo. Para a conferencia: inteiro na tela. */
 Rectangle telas_area_letreiro_maior(int valor);
-/* O tremor da tela inteira no anuncio (comeca na batida e cresce com o
+/* O ponto mais alto do letreiro PARADO no maior ponto da respiracao e do
+   balanco (a conferencia: abaixo da linha do topo). */
+float telas_topo_letreiro_parado(int valor);
+/* O tremor da tela inteira no anuncio (curto, na batida; cresce com o
    nivel do pedido). */
 Vector2 telas_tremor_do_pedido(int valor, float tempo);
 

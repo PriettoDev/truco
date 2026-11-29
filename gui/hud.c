@@ -269,10 +269,21 @@ static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
 #define SETA "\xE2\x86\x92"   /* U+2192 em UTF-8, igual em qualquer compilador */
 #define CHIP_ESCURO ((Color){ 30, 20, 12, 255 })   /* texto escuro no dourado */
 
+static Rectangle chip_do_vale(Rectangle m) {
+    return (Rectangle){ m.x + 8.0f, m.y + 6.0f, m.width - 16.0f, m.height - 50.0f };
+}
+
 static void meio_do_placar(const HudDados *d, Rectangle m) {
     float cx = m.x + m.width * 0.5f;
-    Rectangle chip = { m.x + 8.0f, m.y + 6.0f, m.width - 16.0f, m.height - 50.0f };
+    Rectangle chip = chip_do_vale(m);
     DrawRectangleRec(m, (Color){ 26, 22, 20, 255 });
+    /* o PULSO do letreiro chegando: um clarao dourado que abre em volta do
+       VALE e some (por baixo do chip, que fica legivel) */
+    if (d->valePulso > 0.0f) {
+        float u = d->valePulso, abre = 14.0f * (1.0f - u) + 4.0f;
+        Rectangle g = { chip.x - abre, chip.y - abre, chip.width + 2.0f * abre, chip.height + 2.0f * abre };
+        DrawRectangleRounded(g, 0.4f, 8, Fade(ColorBrightness(TEMA_COR_MOLDURA, 0.5f), 0.85f * u));
+    }
     if (d->valorPedido > 0) {
         float pulso = 0.5f + 0.5f * sinf(d->tempo * 2.0f * PI / ANIMA_HUD_PULSO);
         const float tam = 40.0f, tamSeta = 32.0f, folga = 4.0f;
@@ -303,6 +314,12 @@ static void meio_do_placar(const HudDados *d, Rectangle m) {
     }
     for (int i = 0; i < 3; i++)
         bolinha_rodada((Vector2){ cx + (i - 1) * 40.0f, m.y + m.height - 22.0f }, d->resultados[i], d->bolinhasAlfa);
+}
+
+Rectangle hud_area_vale(void) {
+    Rectangle in = por_dentro(HUD_PLACAR);
+    float metade = (in.width - PLACAR_MEIO) * 0.5f;
+    return chip_do_vale((Rectangle){ in.x + metade, in.y, PLACAR_MEIO, in.height });
 }
 
 static void desenhar_placar(const HudDados *d) {

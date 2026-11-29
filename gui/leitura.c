@@ -119,7 +119,8 @@ static void tela_fim_mao_empate(void) {
 
 static void tela_anuncio(void) {
     mesa_de_fundo();
-    telas_anuncio_pedido(3, 12, "DOZE", (Vector2){ 260, 430 }, crachas_area(3, 0.0f, NOMES[3], NULL), 1.15f);   /* o maior nivel, parado no fim */
+    telas_anuncio_pedido(3, 12, "DOZE", (Vector2){ 260, 430 }, crachas_area(3, 0.0f, NOMES[3], NULL),
+                         ANIMA_GRITO_ENTRADA + ANIMA_GRITO_BATIDA + 1.0f, anima_grito_saida_natural(12));   /* o maior nivel, parado no fim */
 }
 
 static void tela_cobertura_resposta(void) {

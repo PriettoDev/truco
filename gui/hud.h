@@ -82,6 +82,7 @@ typedef struct {
                              a virada curta (a carta estreita, troca de lado e alarga) */
     float bolinhasAlfa;   /* 1: as bolinhas das rodadas acesas; apagam suave no recolher */
     int valorPedido;      /* pedido pendente (0 = nenhum): "VALE 1 -> 3?" */
+    float valePulso;      /* 0 a 1: o VALE pulsa quando o letreiro do pedido chega nele */
 
     /* Botoes. Rotulos prontos (vem de partida_nome_do_valor), para o HUD
        nao conhecer a sequencia de valores. Desativado = cinza, sem clique. */
@@ -105,6 +106,8 @@ void hud_desenhar(const HudDados *dados);
 /* Para o gabarito: onde fica a arte de cada time (ui/time_azul.png e
    ui/time_vermelho.png) no placar: a metade inteira do time. */
 Rectangle hud_area_arte_do_time(int dupla);
+/* O VALE no meio do placar (a saida do letreiro do pedido vai para ele). */
+Rectangle hud_area_vale(void);
 
 /* A faixa do nome na base de cada metade do placar (com a arte do time):
    os rostos ficam acima dela (conferir_placar_rostos). */

@@ -510,16 +510,28 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   despill, peças soltas mantidas). A arte inteira assentada com 1000,
   1120 e 1250 px (TEMA_GRITO_*_L), posta pelo CENTRO DA PALAVRA (medido
   na arte, TEMA_GRITO_*_CX/CY) no CENTRO DA MESA projetado pela câmera
-  (y ~505); batida de até 1,12. Os painéis do topo ficam livres e a arte
-  não encolhe: o nível que encostar em y 184 desce só o mínimo e a batida
-  dele é reduzida (hoje SEIS desce 13 px e DOZE 66 px, os dois com
-  batida 1,00; TRUCO no centro com 1,12; a conferência mede). Nasce
-  pequena no crachá de quem pediu (ou na mão) e voa até esse ponto, sem
-  salto; anéis e faíscas no mesmo ponto. Sem os arquivos: o estouro em
-  código (ou ui/grito_fundo.png) e a palavra em texto. O crachá pisca na
-  cor do time. Escalada: TRUCO bate com tremor curto,
-  SEIS maior com faíscas, DOZE o maior com dois anéis, clarão e tremor
-  longo (tela_tremor), tudo dentro dos 1,2 s do estado (ANIMA_PEDIDO_*).
+  (y ~505). EM FASES (29/11/2026; ANIMA_GRITO_* em anima.h; o estado
+  PARTIDA_ANUNCIO_PEDIDO dura a soma, partida_tempo_anuncio): ENTRADA
+  (0,30 s) voa do crachá de quem pediu (ou da mão) até o centro,
+  crescendo; BATIDA (0,20 s) passa do tamanho (TRUCO 1,12, SEIS 1,10,
+  DOZE 1,12, TEMA_GRITO_*_BATIDA) e assenta, com tremor curto (4, 7 e 12
+  px) e o SOM do grito; só nela o letreiro pode passar por cima dos
+  painéis do topo; PERMANÊNCIA (TRUCO 1,4 s, SEIS 1,7, DOZE 2,2) respira
+  (escala ±2%, balanço de 1°) e um brilho varre a palavra uma vez (fatias
+  da arte somadas, sem shader); SEIS mais raios girando devagar atrás e
+  faíscas; DOZE tudo isso, mais anéis, confete dourado caindo, clarão
+  dourado claro na batida (#FFE9B0, até 45%) e vinheta escurecendo em volta (tabela NIVEIS). Os raios, as
+  faíscas e o confete nunca sobem acima de y 184. SAÍDA (0,25 s) encolhe
+  e some em direção ao VALE do placar, que dá um PULSO (0,30 s,
+  HudDados.valePulso) quando o letreiro chega; só então vem a cobertura
+  de quem responde (e depois os botões). Clique ou ESPAÇO na permanência
+  pulam direto para a saída (partida_pular_animacao; a entrada e a
+  batida não se pulam). PARADO, no maior ponto da respiração e do
+  balanço, o letreiro nunca passa de y 184 e não encolhe: o nível que
+  encostar desce só o mínimo (alvo_do_letreiro; a conferência mede o
+  topo parado e a batida inteira na tela). Sem os arquivos: o estouro em
+  código (ou ui/grito_fundo.png) e a palavra em texto. O crachá de quem
+  pediu pisca na cor do time.
   Resposta: três botões sólidos (ACEITAR, PEDIR MAIS, CORRER) com as
   teclas 1, 2, 3 dentro e só um halo dourado claro, aditivo, que respira
   de 20% a 45% em volta (sem moldura), e o VAR acima deles; nada escurece a tela.
@@ -665,7 +677,7 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   - O botão de pedir pergunta ao módulo (mao_pedir numa cópia da Mao), sem
     repetir as regras do aposta.c. Rótulos: 3 TRUCO, 6 SEIS, 12 DOZE (o enunciado não tem nove);
     fora da tabela, "PEDIR <valor>".
-  - Telas do truco: anúncio (1,2 s, ninguém vê mão), cobertura da resposta
+  - Telas do truco: anúncio (2,45 a 3,25 s em fases, ninguém vê mão), cobertura da resposta
     e resposta (só quem responde vê a própria mão; só os botões respondem,
     clique solto e ESPAÇO não). ACEITAR, PEDIR <próximo> e CORRER ficam na
     coluna da direita (x 1580), abaixo do leque da direita. A conferência

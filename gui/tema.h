@@ -244,14 +244,15 @@
 /* OS LETREIROS (gui/ferramentas/letreiros.py): cada arte ja traz o balao
    de estouro atras da palavra, na proporcao dela (o jogo le da textura).
    Na tela (escolha de 28/11/2026): a ARTE INTEIRA assentada com L px de
-   largura (TRUCO < SEIS < DOZE), e a batida passa BATIDA vez disso. O
+   largura (TRUCO < SEIS < DOZE), e a batida passa *_BATIDA vez disso. O
    CENTRO DA PALAVRA (CX, CY: fracao da arte, medida da primeira a ultima
    letra; a coroa e os raios do doze deslocam a caixa) cai no CENTRO DA
    MESA na tela (o centro do tampo projetado pela camera, y ~505; nao muda
-   com o assento). A arte nunca sobe alem de y 184 (os paineis do topo
-   ficam livres) e NAO encolhe: o nivel que encostar desce so o minimo
-   necessario, e a batida dele e reduzida ate caber (telas_partida.c,
-   alvo_do_letreiro). Com a arte, o estouro em codigo e o
+   com o assento). PARADA (com a respiracao e o balanco da permanencia,
+   anima.h) a arte nunca sobe alem de y 184 (os paineis do topo ficam
+   livres) e NAO encolhe: o nivel que encostar desce so o minimo
+   necessario (telas_partida.c, alvo_do_letreiro). So a BATIDA, por um
+   instante, pode passar por cima dos paineis. Com a arte, o estouro em codigo e o
    grito_fundo.png nao sao desenhados. Os arquivos tem a largura do maior
    uso vezes ~1,3 (a janela no Retina tem ~1,8 vez a tela logica). */
 #define TEMA_IMG_GRITO_TRUCO  "ui/grito_truco.png"        /* 1440 x 793, transparente */
@@ -260,7 +261,10 @@
 #define TEMA_GRITO_TRUCO_L   1000.0f
 #define TEMA_GRITO_SEIS_L    1120.0f
 #define TEMA_GRITO_DOZE_L    1250.0f
-#define TEMA_GRITO_BATIDA       1.12f
+#define TEMA_COR_CLARAO_DOZE    ((Color){ 0xFF, 0xE9, 0xB0, 255 })   /* o clarao da batida do doze (forca 45%, NIVEIS) */
+#define TEMA_GRITO_TRUCO_BATIDA 1.12f   /* o quanto passa na batida (so ela cobre o topo) */
+#define TEMA_GRITO_SEIS_BATIDA  1.10f
+#define TEMA_GRITO_DOZE_BATIDA  1.12f
 #define TEMA_GRITO_TRUCO_CX     0.498f
 #define TEMA_GRITO_TRUCO_CY     0.475f
 #define TEMA_GRITO_SEIS_CX      0.503f

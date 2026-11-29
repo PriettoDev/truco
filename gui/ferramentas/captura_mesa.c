@@ -58,6 +58,10 @@ static void quadro(float dt, Vector2 mouse) {
     partida_atualizar(&partida, dt);
     atualizar_tela(antes, dt, mouse);
     ultimoEstado = partida.estado;
+    /* o tremor do pedido, como no laco do jogo */
+    tela_tremor(partida.estado == PARTIDA_ANUNCIO_PEDIDO
+                    ? telas_tremor_do_pedido(partida.mao.aposta.pedido, partida.tempoNoEstado)
+                    : (Vector2){ 0, 0 });
     if (outroVisto >= 0) {
         tela_comecar_desenho();
         desenhar_como(outroVisto);
@@ -469,15 +473,15 @@ int main(void) {
         if (partida_pedir_truco(&partida)) {
             for (int nivel = 0; nivel < 3; nivel++) {
                 char nome[48];
-                passar(0.18f, LONGE);
-                snprintf(nome, sizeof nome, "37_anuncio_%s_voo", NIVEL[nivel]);
-                capturar(nome, LONGE);
-                passar(0.22f, LONGE);
-                snprintf(nome, sizeof nome, "37_anuncio_%s_batida", NIVEL[nivel]);
-                capturar(nome, LONGE);
-                passar(0.35f, LONGE);
-                snprintf(nome, sizeof nome, "37_anuncio_%s_depois", NIVEL[nivel]);
-                capturar(nome, LONGE);
+                /* a SEQUENCIA do anuncio inteiro, um quadro a cada 0,15 s
+                   (a prancha): entrada, batida, permanencia, saida e o
+                   pulso do VALE */
+                for (int k = 0; partida.estado == PARTIDA_ANUNCIO_PEDIDO && k < 40; k++) {
+                    snprintf(nome, sizeof nome, "37_anuncio_%s_%02d", NIVEL[nivel], k);
+                    passar(k * 0.15f - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+                    if (partida.estado != PARTIDA_ANUNCIO_PEDIDO) break;
+                    capturar(nome, LONGE);
+                }
                 for (int i = 0, capturou = 0; i < 900 && partida.estado != PARTIDA_RESPOSTA; i++) {
                     quadro(1.0f / 60.0f, LONGE);
                     if (partida.estado != PARTIDA_COBERTURA_RESPOSTA) continue;
@@ -514,7 +518,8 @@ int main(void) {
             tela_comecar_desenho();
             desenhar_cena();
             Rectangle cr = crachas_area(1, giroCamera, partida_nome(1), &alfa);
-            telas_anuncio_pedido(1, 6, "SEIS", (Vector2){ cr.x + cr.width * 0.5f, cr.y + cr.height * 0.5f }, cr, 0.24f);
+            telas_anuncio_pedido(1, 6, "SEIS", (Vector2){ cr.x + cr.width * 0.5f, cr.y + cr.height * 0.5f }, cr, 0.24f,
+                                 anima_grito_saida_natural(6));
             tela_terminar_desenho();
         }
         TakeScreenshot(CAPTURA_PREFIXO "_37_anuncio_do_cracha.png");

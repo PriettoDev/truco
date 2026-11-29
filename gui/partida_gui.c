@@ -45,7 +45,7 @@
  * Truco (sai de VEZ_DO_JOGADOR, antes de jogar a carta):
  *
  *   VEZ_DO_JOGADOR --pedir--> +----------------+
- *         ^                   | ANUNCIO_PEDIDO |  1,2 s ("TRUCO!")
+ *         ^                   | ANUNCIO_PEDIDO |  em fases, 2,45 a 3,25 s (anima.h)
  *         |                   +-------+--------+
  *         |                           v
  *         |  clique           +--------------------+
@@ -60,9 +60,10 @@
  *                                 FIM_MAO  (a dupla que pediu leva o valor
  *                                           confirmado antes do pedido)
  *
- * Cliques e ESPACO sao ignorados em CARTA_VOANDO, POUSO, APURANDO e
- * ANUNCIO_PEDIDO. Em DISTRIBUINDO e RECOLHENDO eles so pulam a animacao
- * (partida_pular_animacao), nunca confirmam a tela seguinte.
+ * Cliques e ESPACO sao ignorados em CARTA_VOANDO, POUSO e APURANDO. Em
+ * DISTRIBUINDO e RECOLHENDO eles so pulam a animacao, e na permanencia do
+ * ANUNCIO_PEDIDO pulam para a saida dele (partida_pular_animacao), nunca
+ * confirmam a tela seguinte.
  * Nas telas que esperam clique (as coberturas, RESPOSTA, FIM_MAO,
  * FIM_PARTIDA) e na escolha da carta, o clique so vale depois de
  * PARTIDA_TEMPO_TRAVA, para um clique duplo nao passar direto pela tela
@@ -496,6 +497,7 @@ void partida_nome_do_valor(int valor, char *saida, int tamanho) {
 static void anunciar_pedido(PartidaGui *p, int quem) {
     p->assentoPediu = quem;
     p->assentoResponde = (quem + 1) % NUM_JOGADORES;
+    p->anuncioSaida = -1.0f;   /* no tempo natural do nivel */
     mudar_estado(p, PARTIDA_ANUNCIO_PEDIDO);
 }
 
@@ -621,7 +623,23 @@ int partida_confirmar(PartidaGui *p) {
     }
 }
 
+float partida_anuncio_saida(const PartidaGui *p) {
+    return p->anuncioSaida >= 0.0f ? p->anuncioSaida : anima_grito_saida_natural(p->mao.aposta.pedido);
+}
+
+float partida_tempo_anuncio(const PartidaGui *p) {
+    return partida_anuncio_saida(p) + ANIMA_GRITO_SAIDA + ANIMA_GRITO_VALE;
+}
+
 int partida_pular_animacao(PartidaGui *p) {
+    if (p->estado == PARTIDA_ANUNCIO_PEDIDO) {
+        /* so na permanencia: a entrada e a batida (com o som) sempre
+           aparecem inteiras, e a saida ja esta indo */
+        if (p->tempoNoEstado < ANIMA_GRITO_ENTRADA + ANIMA_GRITO_BATIDA || p->tempoNoEstado >= partida_anuncio_saida(p))
+            return 0;
+        p->anuncioSaida = p->tempoNoEstado;
+        return 1;
+    }
     if (p->estado == PARTIDA_DISTRIBUINDO) {
         comecar_rodada(p);
         return 1;
@@ -666,7 +684,7 @@ void partida_atualizar(PartidaGui *p, float dt) {
         else chamar_proximo(p);
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
-        if (p->tempoNoEstado >= PARTIDA_TEMPO_ANUNCIO) mudar_estado(p, PARTIDA_COBERTURA_RESPOSTA);
+        if (p->tempoNoEstado >= partida_tempo_anuncio(p)) mudar_estado(p, PARTIDA_COBERTURA_RESPOSTA);
         break;
     case PARTIDA_APURANDO:
         if (p->tempoNoEstado < PARTIDA_TEMPO_APURACAO) break;

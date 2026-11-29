@@ -45,18 +45,51 @@
 #define ANIMA_ABERTURA_ARTE_RESPIRA   0.010f   /* com as artes dos times: a arte inteira, 1% */
 #define ANIMA_ABERTURA_BALANCO_GRAUS 1.2f
 
-/* Anuncio do pedido de truco (telas_partida.c), dentro dos 1,2 s do
-   estado: a palavra nasce pequena no lugar de quem pediu e voa ate o
-   centro, onde bate. A escalada (tamanho, tremor, faiscas, estouro duplo,
-   clarao) fica na tabela NIVEIS de telas_partida.c. */
-#define ANIMA_PEDIDO_VOO         0.32f   /* do cracha (ou da mao) ao centro */
+/* Anuncio do pedido de truco (telas_partida.c), EM FASES (o estado
+   PARTIDA_ANUNCIO_PEDIDO dura a soma delas; partida_gui.c):
+   ENTRADA  a palavra nasce pequena no cracha de quem pediu (ou na mao) e
+            voa crescendo ate o centro;
+   BATIDA   passa do tamanho e assenta, com o tremor curto da tela (o
+            som do grito dispara aqui; so nesta fase o letreiro pode passar
+            por cima dos paineis do topo);
+   FICA     o letreiro respira (escala +-RESPIRA, balanco de BALANCO graus)
+            com os efeitos do nivel; tempo por nivel. Clique ou ESPACO aqui
+            pula direto para a SAIDA (partida_pular_animacao);
+   SAIDA    encolhe e some em direcao ao VALE do placar;
+   VALE     o VALE da um pulso quando o letreiro chega (o valor novo
+            assenta); so depois vem a cobertura de quem responde.
+   A escalada (tamanho, tremor, raios, faiscas, aneis, confete, clarao)
+   fica na tabela NIVEIS de telas_partida.c. */
+#define ANIMA_GRITO_ENTRADA      0.30f
+#define ANIMA_GRITO_BATIDA       0.20f
+#define ANIMA_GRITO_FICA_TRUCO   1.40f
+#define ANIMA_GRITO_FICA_SEIS    1.70f
+#define ANIMA_GRITO_FICA_DOZE    2.20f
+#define ANIMA_GRITO_SAIDA        0.25f
+#define ANIMA_GRITO_VALE         0.30f   /* o pulso do VALE */
+#define ANIMA_GRITO_RESPIRA      0.02f   /* +-2% de escala na permanencia */
+#define ANIMA_GRITO_RESPIRA_T    1.60f   /* periodo da respiracao */
+#define ANIMA_GRITO_BALANCO      1.0f    /* graus */
+#define ANIMA_GRITO_BALANCO_T    2.30f   /* periodo do balanco */
+#define ANIMA_GRITO_BRILHO       0.70f   /* o brilho varre a palavra uma vez, no comeco da permanencia */
+#define ANIMA_GRITO_BRILHO0      0.10f
 #define ANIMA_PEDIDO_TAM_INICIO  0.22f   /* a palavra nasce com 22% do tamanho */
-#define ANIMA_PEDIDO_BATIDA      0.16f   /* a palavra assenta depois de bater */
 #define ANIMA_PEDIDO_PISCA       0.24f   /* periodo do cracha de quem pediu piscando */
 #define ANIMA_PEDIDO_GIRO        0.35f   /* giro do estouro, em radianos por segundo (devagar) */
 #define ANIMA_PEDIDO_PULSO       0.50f   /* periodo do estouro pulsando atras da palavra */
 #define ANIMA_PEDIDO_ANEL        0.45f   /* cada anel do estouro duplo (doze) se abre nesse tempo */
 #define ANIMA_PEDIDO_ANEL2       0.14f   /* o segundo anel sai depois do primeiro */
+#define ANIMA_PEDIDO_ANEIS_A_CADA 0.90f  /* o doze solta um par de aneis a cada tanto, na permanencia */
+#define ANIMA_PEDIDO_RAIOS_GIRO  0.12f   /* raios do seis e do doze, radianos por segundo */
+
+/* A permanencia do nivel (3 = truco, 6 = seis, 12 = doze) e o instante,
+   desde o comeco do anuncio, em que a saida comeca sem pulo. */
+static inline float anima_grito_fica(int valor) {
+    return valor >= 12 ? ANIMA_GRITO_FICA_DOZE : (valor >= 6 ? ANIMA_GRITO_FICA_SEIS : ANIMA_GRITO_FICA_TRUCO);
+}
+static inline float anima_grito_saida_natural(int valor) {
+    return ANIMA_GRITO_ENTRADA + ANIMA_GRITO_BATIDA + anima_grito_fica(valor);
+}
 
 /* Troca de jogador: o borrao entra e sai (main_gui.c). */
 #define ANIMA_BORRAR             0.30f

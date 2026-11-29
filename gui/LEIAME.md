@@ -86,6 +86,10 @@ o código 1 se algo falhar. Ele confere:
 - **Privacidade:** a mão de alguém só aparece com a câmera parada no dono.
 - **Travas e giros:** nenhum clique vale antes da hora, e cada troca de
   câmera gira pelo menor caminho.
+- **Anúncio do pedido em fases:** dura a soma das fases do nível; o clique
+  na entrada e na batida não pula; na permanência pula direto para a
+  saída, que ainda aparece inteira com o pulso do VALE (metade dos
+  anúncios pulados, metade inteiros).
 - **Histórico (VAR):** cada jogada e cada evento de aposta estão registrados
   como o `main.c` faz. O VAR passa por todas as rodadas, nos dois sentidos.
 - **Estatísticas do fim:** mãos ganhas, pedidos e corridas batem com o histórico.

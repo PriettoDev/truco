@@ -46,7 +46,7 @@ static int mesma(Carta a, Carta b) { return a.naipe == b.naipe && a.valor == b.v
 /* Estatisticas */
 static int totMaos, totRodadas, totEmpates, totParceirosIguais, totMaosEmpatadas, totTravas;
 static int totPedidos, totAceites, totAumentos, totCorridas, totDozes, totBotaoRecusado;
-static int totPulos, totInteiras, totRecolhePulos, totRecolheInteiros;
+static int totPulos, totInteiras, totRecolhePulos, totRecolheInteiros, totAnuncios, totPulosAnuncio;
 
 /* Sequencia de valores esperada: a do aposta.c hoje (1, 3, 6, 12). E de
    proposito uma tabela do teste, e nao uma chamada ao modulo: se o time
@@ -510,10 +510,31 @@ static int jogar_partida(PartidaGui *p, int numero) {
         }
         case PARTIDA_ANUNCIO_PEDIDO:
             CONFERE(partida_assento_visto(p) == p->assentoPediu, "anuncio sem a camera de quem pediu");
-            esperar(p, 1.0f);
-            CONFERE(p->estado == PARTIDA_ANUNCIO_PEDIDO, "anuncio acabou antes de 1,2 s");
-            esperar(p, 0.3f);
+        {
+            /* em FASES (anima.h): a entrada e a batida nao se pulam; na
+               permanencia o clique (ou ESPACO) pula direto para a saida,
+               que ainda aparece inteira, com o pulso do VALE */
+            int v = p->mao.aposta.pedido;
+            float dura = anima_grito_saida_natural(v) + ANIMA_GRITO_SAIDA + ANIMA_GRITO_VALE;
+            CONFERE(partida_tempo_anuncio(p) == dura, "anuncio do %d com %.2f s, e nao %.2f", v, partida_tempo_anuncio(p), dura);
+            CONFERE(partida_pular_animacao(p) == 0, "pulo aceito na entrada do anuncio");
+            esperar(p, ANIMA_GRITO_ENTRADA + 0.1f);
+            CONFERE(partida_pular_animacao(p) == 0, "pulo aceito na batida do anuncio");
+            esperar(p, ANIMA_GRITO_BATIDA);
+            if (totAnuncios++ % 2) {
+                float agora = p->tempoNoEstado;
+                CONFERE(partida_pular_animacao(p) == 1 && partida_anuncio_saida(p) == agora, "pulo da permanencia recusado");
+                CONFERE(partida_pular_animacao(p) == 0, "pulo aceito na saida do anuncio");
+                esperar(p, ANIMA_GRITO_SAIDA + ANIMA_GRITO_VALE - 0.05f);
+                CONFERE(p->estado == PARTIDA_ANUNCIO_PEDIDO, "o pulo cortou a saida do anuncio");
+                totPulosAnuncio++;
+            } else {
+                esperar(p, dura - p->tempoNoEstado - 0.05f);
+                CONFERE(p->estado == PARTIDA_ANUNCIO_PEDIDO, "anuncio do %d acabou antes de %.2f s", v, dura);
+            }
+            esperar(p, 0.1f);
             CONFERE(p->estado == PARTIDA_COBERTURA_RESPOSTA, "anuncio nao passou para a cobertura da resposta");
+        }
             break;
         case PARTIDA_COBERTURA_RESPOSTA:
             CONFERE(partida_assento_visto(p) == p->assentoResponde, "cobertura sem a camera de quem responde");
@@ -734,7 +755,7 @@ static void ate_vez_do_assento0(PartidaGui *p, int pontos0, int pontos1) {
 
 /* Passa o anuncio e a cobertura e responde. Devolve o que o modulo disse. */
 static int responder(PartidaGui *p, RespostaTruco r) {
-    partida_atualizar(p, 1.3f);
+    partida_atualizar(p, partida_tempo_anuncio(p) + 0.01f);   /* o anuncio inteiro, sem pular */
     partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     passar_trava(p);
@@ -779,7 +800,7 @@ static void casos_de_truco(PartidaGui *p) {
     ok = partida_pedir_truco(p) && responder(p, RESPOSTA_AUMENTAR) && responder(p, RESPOSTA_AUMENTAR);
     ok = ok && p->assentoPediu == 2 && p->assentoResponde == 3 && p->mao.aposta.pedido == 12;
     /* na resposta ao doze nao ha "pedir mais" */
-    partida_atualizar(p, 1.3f);
+    partida_atualizar(p, partida_tempo_anuncio(p) + 0.01f);   /* o anuncio inteiro */
     partida_atualizar(p, partida_trava(p) + 0.01f);
     partida_confirmar(p);
     passar_trava(p);
@@ -1397,6 +1418,8 @@ int main(void) {
     printf("  giros da camera conferidos : %d de 90 graus | %d de 180 graus\n", totGiros90, totGiros180);
     printf("  distribuicoes              : %d puladas | %d inteiras\n", totPulos, totInteiras);
     printf("  recolhimentos              : %d pulados | %d inteiros\n", totRecolhePulos, totRecolheInteiros);
+    printf("  anuncios do pedido         : %d pulados na permanencia | %d inteiros\n", totPulosAnuncio,
+           totAnuncios - totPulosAnuncio);
     printf("  privacidade da mao conferida: %d vezes | giros que esperaram a mao baixar: %d\n", totPrivacidade,
            totAtrasos);
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
@@ -1418,6 +1441,7 @@ int main(void) {
     CONFERE(totEmpates > 0 && totParceirosIguais > 0, "faltou caso natural de empate ou parceiros iguais");
     CONFERE(totPulos > 0 && totInteiras > 0, "faltou distribuicao pulada ou inteira");
     CONFERE(totRecolhePulos > 0 && totRecolheInteiros > 0, "faltou recolhimento pulado ou inteiro");
+    CONFERE(totPulosAnuncio > 0 && totAnuncios > totPulosAnuncio, "faltou anuncio pulado ou inteiro");
     CONFERE(totAceites > 0 && totAumentos > 0 && totCorridas > 0 && totDozes > 0 && totBotaoRecusado > 0,
             "faltou algum caso natural de truco");
     printf("%s\n", (erros == 0 && falhasTotais == 0 && terminaram == 200) ? "TUDO CERTO" : "FALHOU");

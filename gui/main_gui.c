@@ -113,6 +113,12 @@ static HudDados dados_do_hud(void) {
     d.bolinhasAlfa = partida.estado == PARTIDA_RECOLHENDO ? 1.0f - anima_trecho(partida.tempoNoEstado, 0.0f, ANIMA_HUD_APAGAR)
                                                           : 1.0f;
     d.valorPedido = partida.mao.aposta.pedido;   /* 0 sem pedido pendente */
+    /* o VALE pulsa quando o letreiro do pedido chega nele (fim da saida) */
+    d.valePulso = 0.0f;
+    if (e == PARTIDA_ANUNCIO_PEDIDO) {
+        float k = (partida.tempoNoEstado - partida_anuncio_saida(&partida) - ANIMA_GRITO_SAIDA) / ANIMA_GRITO_VALE;
+        if (k >= 0.0f && k < 1.0f) d.valePulso = 1.0f - k;
+    }
 
     /* O que acende e o que cada botao faz: botoes_partida.c (o teste aperta
        cada botao aceso). Na resposta, PEDIR MAIS aparece quando o modulo
@@ -182,8 +188,10 @@ static void tratar_entrada(float dt) {
         break;
     case PARTIDA_DISTRIBUINDO:
     case PARTIDA_RECOLHENDO:
-        /* Clique ou ESPACO so pulam a animacao: a tela que vem depois
-           comeca do zero, com a trava dela. */
+    case PARTIDA_ANUNCIO_PEDIDO:
+        /* Clique ou ESPACO so pulam a animacao (no anuncio, so a
+           permanencia, direto para a saida): a tela que vem depois comeca
+           do zero, com a trava dela. */
         if (clique || espaco) partida_pular_animacao(&partida);
         break;
     case PARTIDA_RESPOSTA:
@@ -647,7 +655,8 @@ static void desenhar_telas(void) {
             Vector2 origem = { mao.x + mao.width * 0.5f, mao.y + mao.height * 0.5f };
             if (alfa > 0.5f) origem = (Vector2){ cracha.x + cracha.width * 0.5f, cracha.y + cracha.height * 0.5f };
             else cracha = (Rectangle){ 0 };
-            telas_anuncio_pedido(s, partida.mao.aposta.pedido, valor, origem, cracha, partida.tempoNoEstado);
+            telas_anuncio_pedido(s, partida.mao.aposta.pedido, valor, origem, cracha, partida.tempoNoEstado,
+                                 partida_anuncio_saida(&partida));
         }
         break;
     case PARTIDA_COBERTURA_RESPOSTA:
