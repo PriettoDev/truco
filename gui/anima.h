@@ -202,7 +202,6 @@ static inline float anima_grito_saida_natural(int valor) {
 #define ANIMA_FIM_ENTRADA         0.40f   /* o bar cobre a mesa */
 /* MURAL no menu: a janela sobe um pouco e cresce de 94% enquanto o
    menu borra e escurece atras (curta: e uma consulta, nao uma tela). */
-#define ANIMA_MENU_JOGAR_PULSO 2.40f   /* o brilho do JOGAR no menu pulsa devagar */
 #define ANIMA_MURAL_ENTRADA   0.28f
 /* "Voltar ao menu?" (ESC na partida): o jogo borra e escurece por tras e o
    quadro entra crescendo de 94%, como o MURAL. */

@@ -508,16 +508,10 @@ void menu_desenhar(const Jogo *j) {
         ui_titulo_contornado("x", TELA_LARGURA * 0.5f, MENU_COLUNA_Y + MENU_COLUNA_ALT * 0.5f - 59.0f, 90.0f, 140.0f,
                              TEMA_COR_TEXTO);
     }
-    /* JOGAR: o maior, com um brilho dourado leve que pulsa devagar e a
-       moldura dourada, a tecla ENTER dentro; MURAL e SAIR menores, ao lado */
-    {
-        Rectangle jr = menu_area_jogar();
-        float p = 0.5f + 0.5f * sinf(t * 2.0f * PI / ANIMA_MENU_JOGAR_PULSO);
-        Rectangle moldura = { jr.x - 5.0f, jr.y - 5.0f, jr.width + 10.0f, jr.height + 10.0f };
-        ui_brilho(moldura, 36.0f, TEMA_HALO_COR, 0.20f + 0.22f * p);
-        DrawRectangleRoundedLinesEx(moldura, 0.22f, 10, 3.0f, TEMA_COR_MOLDURA);
-        ui_botao_com_dica(&botaoJogar, jr, "JOGAR", "ENTER", UI_COR_BOTAO_JOGAR, 66.0f, 1);
-    }
+    /* JOGAR: o maior, verde solido como os outros botoes (sem moldura nem
+       brilho em volta: o tamanho e o centro ja o destacam), com a tecla
+       ENTER dentro; MURAL e SAIR menores, ao lado */
+    ui_botao_com_dica(&botaoJogar, menu_area_jogar(), "JOGAR", "ENTER", UI_COR_BOTAO_JOGAR, 66.0f, 1);
     ui_botao_desenhar(&botaoMural, menu_area_mural(), "MURAL", UI_COR_BOTAO_MURAL, 40.0f, 1);
     ui_botao_desenhar(&botaoSair, menu_area_sair(), "SAIR", UI_COR_BOTAO_SAIR, 40.0f, 1);
 }

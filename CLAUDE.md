@@ -510,8 +510,8 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   570, a partir de y 300, com 120 px entre elas) e, no vão, o VS pintado
   (abertura/vs.png, 112 px) na altura das duplas; sem ele, o "x" creme
   contornado. BASE: o JOGAR maior (420 x 112) no centro exato, logo
-  abaixo das colunas, com a moldura dourada, um brilho leve que pulsa
-  devagar (ANIMA_MENU_JOGAR_PULSO) e a tecla ENTER dentro; MURAL e SAIR
+  abaixo das colunas, verde sólido como os outros botões (sem moldura
+  nem brilho em volta, 30/11/2026) e a tecla ENTER dentro; MURAL e SAIR
   menores (230 x 76), um de cada lado, no mesmo nível. O pato avulso (ui/pato.png) não aparece no menu: fica para
   outras telas. A conferência mede (JOGAR e a parte opaca do logo a até 2
   px do centro; o logo girado nas duas pontas do balanço dentro da tela e
