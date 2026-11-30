@@ -185,6 +185,18 @@ static void tela_menu(void) {
     cadgui_usar(antes);
 }
 
+/* O menu com todos os nomes de 14 W (o pior caso): o titulo e os campos
+   encolhem para caber, sem ficar abaixo de 26 px. */
+static void tela_menu_14w(void) {
+    char guardado[JOGO_CAMPOS][NOME_TAMANHO];
+    for (int c = 0; c < JOGO_CAMPOS; c++) {
+        memcpy(guardado[c], jogo.campo[c], NOME_TAMANHO);   /* a copia inteira (sem aviso de corte) */
+        snprintf(jogo.campo[c], NOME_TAMANHO, "WWWWWWWWWWWWWW");
+    }
+    menu_desenhar(&jogo);
+    for (int c = 0; c < JOGO_CAMPOS; c++) memcpy(jogo.campo[c], guardado[c], NOME_TAMANHO);
+}
+
 static void tela_abertura(void) {
     float antes = jogo.tempo;
     jogo.tempo = 2.6f;   /* depois da batida e dos nomes, antes do corte */
@@ -474,6 +486,7 @@ int conferir_leitura(void) {
         { "cobertura da resposta", tela_cobertura_resposta },
         { "painel do ESC", tela_saida },
         { "menu", tela_menu },
+        { "menu com 14 W em todos os nomes", tela_menu_14w },
         { "mural no menu (jogo aberto do zero: tons normais dos times)", tela_mural },
         { "mural no menu, depois de uma partida (vivos e apagados)", tela_mural_depois_da_partida },
         { "mural vazio", tela_mural_vazio },

@@ -307,6 +307,30 @@ int main(void) {
         }
         TakeScreenshot(CAPTURA_PREFIXO "_31_menu_editando.png");
         snprintf(jogo.campo[CAMPO_ASSENTO_3], NOME_TAMANHO, "Kiko");
+        {   /* o NOME DO TIME em edicao (o proprio titulo e o campo), com o
+               cursor no meio; e todos os campos com 14 W (o pior caso) */
+            char guardado[JOGO_CAMPOS][NOME_TAMANHO];
+            for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(guardado[c], NOME_TAMANHO, "%s", jogo.campo[c]);
+            jogo_focar(&jogo, CAMPO_TIME_VERMELHO);
+            jogo_cursor_inicio(&jogo);
+            for (int k = 0; k < 5; k++) jogo_mover_cursor(&jogo, 1);
+            jogo.tempo = 3.3f;
+            for (int k = 0; k < 2; k++) {
+                tela_comecar_desenho();
+                menu_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_31_menu_time_editando.png");
+            jogo_focar(&jogo, -1);
+            for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(jogo.campo[c], NOME_TAMANHO, "WWWWWWWWWWWWWW");
+            for (int k = 0; k < 2; k++) {
+                tela_comecar_desenho();
+                menu_desenhar(&jogo);
+                tela_terminar_desenho();
+            }
+            TakeScreenshot(CAPTURA_PREFIXO "_31_menu_14w.png");
+            for (int c = 0; c < JOGO_CAMPOS; c++) snprintf(jogo.campo[c], NOME_TAMANHO, "%s", guardado[c]);
+        }
         jogo_focar(&jogo, -1);
         jogo_cursor_fim(&jogo);
         {   /* o MURAL por cima do menu, como no main_gui: o menu borrado

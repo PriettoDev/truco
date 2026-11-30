@@ -174,7 +174,8 @@ void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, float alfa, f
         y += TAB_LINHA_ALT;
     }
 
-    /* barra de rolagem e rodape, so quando nao cabe tudo */
+    /* a barra de rolagem, so quando nao cabe tudo (sem o "1 a 7 de 8": a
+       barra ja mostra onde se esta) */
     if (n > linhas) {
         Rectangle trilho = { area.x + area.width - TAB_BARRA, area.y + TAB_CAB_ALT + 8.0f, TAB_BARRA,
                              linhas * TAB_LINHA_ALT - 8.0f };
@@ -185,8 +186,5 @@ void tabela_fregueses_desenhar(TabelaFregueses *t, Rectangle area, float alfa, f
         pos = livre * t->rolagem / (float)(n - linhas);
         DrawRectangleRounded(trilho, 1.0f, 6, Fade(BLACK, 0.35f * alfa));
         DrawRectangleRounded((Rectangle){ trilho.x, trilho.y + pos, trilho.width, alt }, 1.0f, 6, Fade(TEMA_COR_MOLDURA, alfa));
-        ui_escrever(FONTE_TEXTO, TextFormat("%d a %d de %d", t->rolagem + 1, t->rolagem + linhas, n),
-                    (Vector2){ x0 + 16.0f, area.y + TAB_CAB_ALT + 4.0f + linhas * TAB_LINHA_ALT + 4.0f }, 26.0f, 1.0f,
-                    Fade(TEMA_COR_TEXTO_2, alfa));
     }
 }

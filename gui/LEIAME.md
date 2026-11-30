@@ -69,6 +69,9 @@ mão e VEZ DE), a tecla ESPAÇO vem com o ícone de clique ao lado
 | capturas `cap_44_fim_historico*`, `cap_45_historico*` | `cap_44_fim_mural*`, `cap_45_mural*` | `gui/ferramentas/captura_mesa.c` |
 | CORRERAM DO TRUCO "X de Y" | só o número de vezes | `gui/tela_fim.c`, `estatisticas_texto_corridas` |
 | "novo" / "freguês · N mãos" no menu | (saiu; só fica "nome não entra na caderneta") | `gui/tela_menu.c` |
+| faixa "TIME AZUL" / "TIME VERMELHO", rótulo "Nome do time" e o campo separado | o cabeçalho com a arte do time; o próprio nome do time é o campo (com um lápis) | `gui/tela_menu.c` |
+| o "x" entre as colunas do menu | o VS pintado (`abertura/vs.png`), pequeno | `gui/tela_menu.c` |
+| "1 a 7 de 8" embaixo da tabela do MURAL | (saiu; a barra de rolagem fica) | `gui/tabela_fregueses.c` |
 
 ## O que os testes garantem
 
@@ -157,7 +160,7 @@ resultado sai no log com o prefixo `CONFERENCIA:`):
 | 40 cartas na tela | duas partidas jogadas a 60 quadros por segundo, com 40 cartas desenhadas em todo quadro |
 | continuidade | nenhuma carta anda mais de 180 px nem gira mais de 30° de um quadro para o outro |
 | voo, mão e recolher | a carta jogada começa e termina exatamente onde deve (0 px); a mão nunca passa do tamanho dela |
-| leitura | todo texto de 18 telas tem pelo menos 26 px e contraste de 4,5:1 contra o fundo real; a borda de fora de cada painel sobre o bar (menu, fim, MURAL, VAR; o anel mais claro dos 8 px de dentro: o fio do código ou o filete da arte) tem pelo menos 3:1 contra o fundo logo ao lado, nos quatro lados |
+| leitura | todo texto das telas da conferência (26 hoje, inclusive o menu com 14 W em todos os nomes) tem pelo menos 26 px e contraste de 4,5:1 contra o fundo real; a borda de fora de cada painel sobre o bar (menu, fim, MURAL, VAR; o anel mais claro dos 8 px de dentro: o fio do código ou o filete da arte) tem pelo menos 3:1 contra o fundo logo ao lado, nos quatro lados |
 | quadros | nenhum texto ou elemento (botão, tecla, dica, retrato, carta, ficha) sai do quadro em que está |
 
 **Roteiro de capturas:** `sh gui/ferramentas/captura_mesa.sh <pasta>` joga

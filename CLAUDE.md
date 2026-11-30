@@ -480,10 +480,25 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   85% e 12% mais escuro, TEMA_FUNDO_* em tema.h (escolha de 28/11/2026;
   vale para menu, fim, MURAL e VAR; o arquivo não muda; logo, quadros e
   textos seguem nítidos); a luz oscilando e a poeira em código, discretas, sem letreiro
-  nenhum: o fundo pintado já tem lâmpadas, feixes e poeira), campos com cursor de verdade
-  (nomes.c, UTF-8; o campo em foco ganha um tom do time dentro da lousa e
-  o rótulo na cor do time, sem contorno em volta da madeira), o retrato de
-  cada assento ao lado do campo e o logo. O LOGO (ui/logo.png, 1500 x 600,
+  nenhum: o fundo pintado já tem lâmpadas, feixes e poeira) e o logo.
+  REDESENHO (29/11/2026): o CABEÇALHO de cada coluna (140 px) é a ARTE DO
+  TIME nítida, do alto do arquivo até antes do braço do Seu Bigode
+  (MENU_ARTE_*), com a dupla na ponta de DENTRO: as duplas se encaram por
+  cima do JOGAR (nada espelhado; só a ordem das partes troca). A arte é
+  MONTADA UMA VEZ numa imagem (arte_do_cabecalho): a dupla copiada pixel
+  a pixel e a parte lisa esticada ao lado, onde a cor de cada linha
+  desliza contínua até a do fundo junto da dupla (sem faixas, sem nada
+  por cima dos personagens). O NOME DO TIME é o próprio campo, na parte
+  lisa: fonte de título em creme, sombra curta, sobre um degradê escuro
+  só sob o nome, com um lápis pequeno ao lado; em edição, fio dourado em
+  volta e cursor piscando. JOGADORES: o retrato do assento (raio 52, anel
+  do time), o rótulo "Jogador 1/2" discreto e o campo na moldura fina
+  pintada com o lápis dentro; mouse em cima clareia de leve; em edição,
+  fio dourado aceso e cursor. O texto de cada campo encolhe para caber
+  (14 W: pelo menos 26 px; a leitura mede um menu com 14 W em todos) e o
+  clique cai entre as letras pela mesma conta do desenho
+  (texto_do_campo). Cursor de verdade (nomes.c, UTF-8); TAB, ENTER e
+  digitação pelo jogo.c. O LOGO (ui/logo.png, 1500 x 600,
   5:2, o pato já integrado ao desenho) aparece com 710 x 284, posicionado
   pela PARTE OPACA (recurso_forma; centrada em x e no meio do espaço entre
   o alto da tela e 8 px acima das colunas), o maior que cabe mesmo nas
@@ -491,16 +506,18 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   parte opaca), com uma sombra macia na forma dele, tirada do alfa no
   carregamento (recurso_desenhar_sombra); sem ele, "TRUCO NO BAR DO PATO"
   em creme com contorno escuro de 6 px e sombra macia
-  (ui_titulo_contornado), balançando igual. As colunas dos times (y 300,
-  570 px; faixa de 84 px com letra 58, campos de 76, retratos de 88) e o
-  JOGAR (y 890); o "x" entre os times em creme com o mesmo contorno. BASE
-  em equilíbrio: o JOGAR (ENTER) sozinho no centro exato; MURAL e SAIR do
-  mesmo tamanho, lado a lado no canto de baixo à direita, com a base a 24
-  px da borda. O pato avulso (ui/pato.png) não aparece no menu: fica para
+  (ui_titulo_contornado), balançando igual. As colunas dos times (700 x
+  570, a partir de y 300, com 120 px entre elas) e, no vão, o VS pintado
+  (abertura/vs.png, 112 px) na altura das duplas; sem ele, o "x" creme
+  contornado. BASE: o JOGAR maior (420 x 112) no centro exato, logo
+  abaixo das colunas, com a moldura dourada, um brilho leve que pulsa
+  devagar (ANIMA_MENU_JOGAR_PULSO) e a tecla ENTER dentro; MURAL e SAIR
+  menores (230 x 76), um de cada lado, no mesmo nível. O pato avulso (ui/pato.png) não aparece no menu: fica para
   outras telas. A conferência mede (JOGAR e a parte opaca do logo a até 2
   px do centro; o logo girado nas duas pontas do balanço dentro da tela e
   a pelo menos 8 px das colunas; MURAL e SAIR com a mesma altura e base;
-  nada encosta nos times).
+  nada encosta nos times). O MURAL não mostra mais o "1 a 7 de 8" (no
+  menu e na aba do fim): a barra de rolagem basta.
 - ABERTURA (tela_abertura.c): VERSUS em diagonal com as ARTES DOS TIMES
   (ui/time_azul.png à esquerda, time_vermelho.png à direita, cada uma
   cobrindo a tela e recortada pela diagonal; 28/11/2026), cada arte
