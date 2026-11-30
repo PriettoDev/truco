@@ -12,8 +12,8 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 |---|---|
 | `make -C gui` | compila o jogo gráfico em `output/truco_gui` |
 | `make -C gui run` | compila e abre o jogo |
-| `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib) |
-| `make -C gui teste` | compila e roda os testes automáticos: partidas e caderneta (não precisa da raylib nem de janela) |
+| `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib). **No Mac falha** até o `src/caderneta.c` trocar `_commit`/`_fileno` (funções só do Windows); no Windows compila |
+| `make -C gui teste` | compila e roda os testes automáticos: partidas, caderneta e sons (não precisa da raylib nem de janela) |
 | `make -C gui run-teste ARGS='--placar 11 11'` | o jogo com os atalhos de teste: começa em 11 x 11, para chegar logo ao fim de partida (só neste build) |
 | `make -C gui gabarito` | gera o gabarito da arte em `assets/gabarito/` |
 | `make -C gui windows` | do Mac, gera `output/windows/truco_gui.exe` e `truco.exe` (sem mexer no build do Mac) |
@@ -177,3 +177,20 @@ uma partida fixa e tira as capturas da revisão visual (veja
 | Contar as mãos na caderneta | `gui/caderneta_gui.c`, `cadgui_registrar_mao` (cópia do `registrarEstatisticasMao`, static no `main.c`) | uma função pública da caderneta que receba o histórico |
 | Imagens | lista final em `assets/gabarito/LEIAME.md`: tampo, ambiente, retratos, avatares, logo, pato, quadro, grito, verso | arte (sem elas, o jogo desenha o substituto em código no mesmo lugar) |
 | Sons | instalados (`assets/sons/`, lista em `assets/LEIAME.md`); faltam conferir num Windows de verdade | o teste no Windows |
+
+## Créditos
+
+- **Artes** (fundos, tampo, objetos, retratos, artes dos times, letreiros,
+  quadro, molduras, verso das cartas): criadas por Breno com geração de
+  imagem no ChatGPT e ampliação no Magnific. Os originais ficam fora do
+  repositório; o que está em `assets/` sai deles pelos scripts de
+  `gui/ferramentas/` (veja `assets/LEIAME.md`).
+- **Personagens e logo:** originais do projeto (Seu Bigode, Dona Marlene,
+  Tonhão, Kiko e o pato do bar).
+- **Sons:** de biblioteca licenciada (Envato), preparados pelo
+  `gui/ferramentas/sons.py` (corte do silêncio e nivelamento); os
+  originais ficam fora do repositório.
+- **Fontes:** Lilita One e Nunito (SIL Open Font License) e DejaVu, com as
+  licenças no repositório (`assets/ui/OFL_lilita_one.txt`,
+  `assets/ui/OFL_nunito.txt`, `assets/ui/LICENSE_dejavu.txt`).
+- **Biblioteca gráfica:** raylib 6.2 (licença zlib/libpng).
