@@ -82,6 +82,17 @@ void cartas_mesa_verso_2d(Rectangle destino) {
     DrawTexturePro(atlas.texture, origem, destino, (Vector2){ 0, 0 }, 0.0f, WHITE);
 }
 
+void cartas_mesa_carta_2d(Carta carta, int verso, Vector2 centro, float largura, float graus, float alfa) {
+    Rectangle a = area_da_celula(verso ? CELULA_VERSO : celula_da_carta(carta));
+    Rectangle origem = { a.x, (float)atlas.texture.height - a.y - a.height, a.width, -a.height };
+    float altura = largura * (float)CARTA_PX_A / (float)CARTA_PX_L;
+    if (!atlasPronto || alfa <= 0.0f) return;
+    /* girada em volta do proprio centro, com alfa (as cartas que voam do
+       letreiro do pedido somem caindo) */
+    DrawTexturePro(atlas.texture, origem, (Rectangle){ centro.x, centro.y, largura, altura },
+                   (Vector2){ largura * 0.5f, altura * 0.5f }, graus, Fade(WHITE, alfa));
+}
+
 Texture2D cartas_mesa_atlas(void) {
     return atlas.texture;
 }

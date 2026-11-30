@@ -11,6 +11,7 @@
 #include "carta.h"    /* naipes */
 #include "anima.h"
 #include "ficha.h"
+#include "cartas_mesa.h"   /* as cartas que voam de tras do letreiro */
 #include "rlgl.h"
 #include <math.h>
 
@@ -21,12 +22,6 @@
 #define COBERTURA_PERSONAGEM ((Rectangle){ 760, 120, 400, 520 })
 
 
-
-/* Texto centralizado (pelo ui.c, que a conferencia de leitura ve). */
-static void texto_em(FonteId fonte, const char *texto, float cx, float y, float tamanho, Color cor) {
-    Vector2 medida = ui_medir(fonte, texto, tamanho, 1.0f);
-    ui_escrever(fonte, texto, (Vector2){ cx - medida.x * 0.5f, y }, tamanho, 1.0f, cor);
-}
 
 /* Sem corpos na mesa: as telas mostram o retrato grande, com anel na cor
    da dupla, no meio da caixa que antes era do personagem. */
@@ -100,6 +95,85 @@ void telas_cobertura(int assento, const char *nome, float tempo, float trava) {
     tecla_para_continuar(tempo, trava, a);
 }
 
+/* A ARTE DO TIME dentro de uma placa (o fim da rodada e o ponto da mao),
+   NITIDA, a 85%, cobrindo 'in' inteiro: a dupla numa ponta (azul a
+   esquerda, vermelho a direita, como nos arquivos) com o rosto inteiro, e
+   a parte LISA da arte (so a cor do time) esticada no resto, onde vai o
+   texto. A escala faz a dupla ocupar no maximo DUPLA_FRACAO da largura e,
+   se der, a faixa das cabecas e dos ombros (TEMA_TIME_FAIXA_*) na altura
+   toda. A dupla e a parte lisa saem de colunas vizinhas da mesma imagem:
+   sem emenda. Devolve a parte lisa (o lugar do texto). Sem a arte, so a
+   cor e o texto no meio. */
+#define PLACA_ARTE_ALFA   0.85f
+#define PLACA_DUPLA_FRACAO 0.44f
+static Rectangle arte_do_time(int dupla, Rectangle in, float alfa) {
+    RecursoId id = dupla == 0 ? REC_UI_TIME_AZUL : REC_UI_TIME_VERMELHO;
+    Texture2D t;
+    float kt, k, y0 = TEMA_TIME_FAIXA_Y0, alt, dw, lisa = TEMA_TIME_ARTE_L - TEMA_TIME_DUPLA_L;
+    Color tinta = Fade(WHITE, PLACA_ARTE_ALFA * alfa);
+    if (!recurso_existe(id)) return in;
+    t = recurso_textura(id);
+    kt = (float)t.width / TEMA_TIME_ARTE_L;   /* uma arte maior tem pixels a mais */
+    k = fminf(in.height / (TEMA_TIME_FAIXA_Y1 - TEMA_TIME_FAIXA_Y0), PLACA_DUPLA_FRACAO * in.width / TEMA_TIME_DUPLA_L);
+    alt = in.height / k;
+    if (y0 + alt > TEMA_TIME_ARTE_A) {   /* a arte acaba: a altura toda dela, e a escala que cobre */
+        alt = TEMA_TIME_ARTE_A - y0;
+        k = in.height / alt;
+    }
+    dw = TEMA_TIME_DUPLA_L * k;
+    if (dupla == 0) {
+        DrawTexturePro(t, (Rectangle){ 0, y0 * kt, TEMA_TIME_DUPLA_L * kt, alt * kt },
+                       (Rectangle){ in.x, in.y, dw, in.height }, (Vector2){ 0, 0 }, 0.0f, tinta);
+        DrawTexturePro(t, (Rectangle){ TEMA_TIME_DUPLA_L * kt, y0 * kt, lisa * kt, alt * kt },
+                       (Rectangle){ in.x + dw, in.y, in.width - dw, in.height }, (Vector2){ 0, 0 }, 0.0f, tinta);
+        return (Rectangle){ in.x + dw, in.y, in.width - dw, in.height };
+    }
+    DrawTexturePro(t, (Rectangle){ 0, y0 * kt, lisa * kt, alt * kt },
+                   (Rectangle){ in.x, in.y, in.width - dw, in.height }, (Vector2){ 0, 0 }, 0.0f, tinta);
+    DrawTexturePro(t, (Rectangle){ lisa * kt, y0 * kt, TEMA_TIME_DUPLA_L * kt, alt * kt },
+                   (Rectangle){ in.x + in.width - dw, in.y, dw, in.height }, (Vector2){ 0, 0 }, 0.0f, tinta);
+    return (Rectangle){ in.x, in.y, in.width - dw, in.height };
+}
+
+/* O DEGRADE escuro do tom do time sob o texto, na parte lisa: nasce
+   transparente junto da dupla e escurece para a ponta de fora (um
+   degrade so: nenhuma emenda). */
+static void degrade_do_texto(int dupla, Rectangle lisa, float alfa) {
+    Color escura = Fade(ColorBrightness(dupla == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO, -0.65f), 0.62f * alfa);
+    Color nada = Fade(escura, 0.0f);
+    if (dupla == 0) DrawRectangleGradientH((int)lisa.x, (int)lisa.y, (int)ceilf(lisa.width), (int)ceilf(lisa.height), nada, escura);
+    else DrawRectangleGradientH((int)lisa.x, (int)lisa.y, (int)ceilf(lisa.width), (int)ceilf(lisa.height), escura, nada);
+}
+
+/* O texto das placas: fonte de titulo, SEM contorno, so uma sombra macia e
+   curta (2 px, 35%; fora do ui_escrever: e fundo, nao outro texto),
+   encolhendo para caber em 'largura'. cx o centro, y o alto. */
+static void texto_da_placa(FonteId fonte, const char *texto, float cx, float y, float tam, float espaco, float largura,
+                           Color cor, float alfa) {
+    Vector2 m = ui_medir(fonte, texto, tam, espaco), p;
+    Font f = recurso_fonte(fonte);
+    if (alfa <= 0.0f) return;
+    if (m.x > largura) {
+        tam *= largura / m.x;
+        m = ui_medir(fonte, texto, tam, espaco);
+    }
+    p = (Vector2){ cx - m.x * 0.5f, y };
+    DrawTextEx(f, texto, (Vector2){ p.x, p.y + 2.0f }, tam, espaco, Fade(BLACK, 0.35f * alfa));
+    DrawTextEx(f, texto, (Vector2){ p.x + 1.0f, p.y + 2.0f }, tam, espaco, Fade(BLACK, 0.15f * alfa));
+    DrawTextEx(f, texto, (Vector2){ p.x - 1.0f, p.y + 2.0f }, tam, espaco, Fade(BLACK, 0.15f * alfa));
+    ui_escrever(fonte, texto, p, tam, espaco, Fade(cor, alfa));
+}
+
+/* FIM DA RODADA: a placa na LATERAL ESQUERDA (TELAS_RESULTADO_RODADA),
+   fora do centro da mesa (nunca cobre o monte, a vira nem as jogadas):
+   moldura fina, o fundo no tom vivo do time com a arte dele nitida,
+   "RODADA" pequeno em dourado claro e o nome grande embaixo, na parte
+   lisa. Entra DESLIZANDO da esquerda e sai sozinha, deslizando de volta.
+   Empate: a lousa com "EMPATE". */
+#define RODADA_BORDA        16.0f
+#define RODADA_ROTULO_LETRA 26.0f
+#define RODADA_NOME_LETRA   60.0f
+
 float telas_placa_alfa(float tempo, float duracao) {
     /* entra (ANIMA_PLACA_ENTRA) e, no fim da apuracao, sai (ANIMA_PLACA_SAI) */
     float entra = anima_suave(tempo / ANIMA_PLACA_ENTRA > 1.0f ? 1.0f : (tempo < 0.0f ? 0.0f : tempo / ANIMA_PLACA_ENTRA));
@@ -108,218 +182,209 @@ float telas_placa_alfa(float tempo, float duracao) {
     return entra * (1.0f - sai);
 }
 
-void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo, float duracao) {
-    const FonteId texto = FONTE_TEXTO;
-    Rectangle r = TELAS_RESULTADO_RODADA;
-    float a = telas_placa_alfa(tempo, duracao), cx, nome, tam = 70.0f;
-    float escala = ANIMA_PLACA_DE + (1.0f - ANIMA_PLACA_DE) * a;
-    float dentro = 2.0f * (UI_QUADRO_BORDA + TELAS_RESULTADO_FOLGA);   /* madeira e folga dos dois lados */
-    const char *rotulo = "Empate";
-    Color cor = HUD_COR_EMPATE;
-
-    if (a <= 0.0f) return;
+/* O texto da placa da rodada: o rotulo e o nome, centrados na parte lisa. */
+void telas_rodada_texto(int resultado, Rectangle placa, Rectangle *rotulo, Rectangle *nome) {
+    Rectangle in = { placa.x + RODADA_BORDA, placa.y + RODADA_BORDA, placa.width - 2.0f * RODADA_BORDA,
+                     placa.height - 2.0f * RODADA_BORDA };
+    Rectangle lisa = in;
+    float hr = ui_medir(FONTE_TEXTO, "RODADA", RODADA_ROTULO_LETRA, 6.0f).y, hn = RODADA_NOME_LETRA * 1.1f, topo;
     if (resultado == 0 || resultado == 1) {
-        rotulo = nomeTime;
-        cor = tema_cor_texto_da_dupla(resultado);
+        RecursoId id = resultado == 0 ? REC_UI_TIME_AZUL : REC_UI_TIME_VERMELHO;
+        if (recurso_existe(id)) {
+            /* a mesma conta da arte_do_time, sem desenhar */
+            float k = fminf(in.height / (TEMA_TIME_FAIXA_Y1 - TEMA_TIME_FAIXA_Y0), PLACA_DUPLA_FRACAO * in.width / TEMA_TIME_DUPLA_L);
+            float alt = in.height / k, dw;
+            if (TEMA_TIME_FAIXA_Y0 + alt > TEMA_TIME_ARTE_A) k = in.height / (TEMA_TIME_ARTE_A - TEMA_TIME_FAIXA_Y0);
+            dw = TEMA_TIME_DUPLA_L * k;
+            lisa = resultado == 0 ? (Rectangle){ in.x + dw, in.y, in.width - dw, in.height }
+                                  : (Rectangle){ in.x, in.y, in.width - dw, in.height };
+        }
     }
-    /* a placa do tamanho do nome mais a folga, presa no canto esquerdo;
-       passou do maximo (nome muito largo), a letra e que encolhe */
-    nome = ui_medir(FONTE_TITULO, rotulo, tam, 1.0f).x;
-    if (nome + dentro > r.width) {
-        tam *= (r.width - dentro) / nome;
-        nome = r.width - dentro;
+    topo = lisa.y + (lisa.height - (hr + 8.0f + hn)) * 0.5f;
+    *rotulo = (Rectangle){ lisa.x + 14.0f, topo, lisa.width - 28.0f, hr };
+    *nome = (Rectangle){ lisa.x + 14.0f, topo + hr + 8.0f, lisa.width - 28.0f, hn };
+}
+
+void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo, float duracao) {
+    int ganhou = (resultado == 0 || resultado == 1);
+    Rectangle r = TELAS_RESULTADO_RODADA, rotulo, nome;
+    float a = telas_placa_alfa(tempo, duracao), fora = r.x + r.width + 40.0f;
+    float entra = anima_freia(tempo / ANIMA_PLACA_ENTRA), sai = anima_suave(anima_prender((tempo - (duracao - ANIMA_PLACA_SAI)) / ANIMA_PLACA_SAI));
+    if (a <= 0.0f) return;
+    /* desliza da esquerda (freando) e volta para ela no fim */
+    r.x -= fora * (1.0f - entra) + fora * sai;
+    telas_rodada_texto(resultado, r, &rotulo, &nome);
+    if (ganhou) {
+        Rectangle in = { r.x + RODADA_BORDA, r.y + RODADA_BORDA, r.width - 2.0f * RODADA_BORDA, r.height - 2.0f * RODADA_BORDA };
+        ui_quadro_fino_cor(r, RODADA_BORDA, resultado == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO, a);
+        degrade_do_texto(resultado, arte_do_time(resultado, in, a), a);
+    } else {
+        ui_quadro_fino(r, RODADA_BORDA, a);   /* empate: a lousa */
     }
-    r.width = nome + dentro < TELAS_RESULTADO_MINIMA ? TELAS_RESULTADO_MINIMA : nome + dentro;
-    cx = r.x + r.width * 0.5f;
-    /* so o quadro com a sombra macia: a cor de quem levou esta no nome;
-       cresce de 85% em volta do proprio centro, com o alfa */
-    rlDrawRenderBatchActive();
-    rlPushMatrix();
-    rlTranslatef(cx, r.y + r.height * 0.5f, 0.0f);
-    rlScalef(escala, escala, 1.0f);
-    rlTranslatef(-cx, -(r.y + r.height * 0.5f), 0.0f);
-    ui_painel_ex(r, a);
-    if (resultado == 0 || resultado == 1) texto_em(texto, "Rodada:", cx, r.y + 12.0f, 36.0f, Fade(COR_TEXTO, a));
-    ui_titulo(rotulo, cx, r.y + (resultado == 0 || resultado == 1 ? 56.0f : 32.0f) + (70.0f - tam) * 0.5f, tam,
-              Fade(cor, a));
-    rlDrawRenderBatchActive();
-    rlPopMatrix();
+    texto_da_placa(FONTE_TEXTO, "RODADA", rotulo.x + rotulo.width * 0.5f, rotulo.y, RODADA_ROTULO_LETRA, 6.0f, rotulo.width,
+                   TEMA_COR_ROTULO_PLACA, a);
+    texto_da_placa(FONTE_TITULO, ganhou ? nomeTime : "EMPATE", nome.x + nome.width * 0.5f, nome.y, RODADA_NOME_LETRA, 1.0f,
+                   nome.width, TEMA_COR_TEXTO, a);
 }
 
-/* FIM DA MAO: uma faixa escura de lado a lado, CENTRADA na altura da tela
-   (y 540), com o miolo a 88% e as bordas esmaecendo num degrade curto, e um
-   fio de 3 px na cor do time vencedor logo dentro de cada borda. Fora dela
-   a mesa escurece so 35%. O conteudo e um bloco centrado DENTRO da faixa,
-   com o mesmo espaco entre os niveis: "FIM DA MÃO" (dourado, espacado), o
-   time (grande, na cor dele), a ficha "+N PONTOS", "<time> correu" quando
-   houver e o ESPACO com o icone de clique. As contas ficam em
-   telas_fim_mao_layout e telas_fim_mao_anima (a conferencia mede as duas). */
-#define FIM_MAO_ROTULO_LETRA  28.0f
-#define FIM_MAO_ROTULO_ESP     9.0f
-#define FIM_MAO_NOME_LETRA    92.0f
-#define FIM_MAO_FICHA_ALT     56.0f
-#define FIM_MAO_FICHA_LETRA   38.0f
-#define FIM_MAO_CORREU_LETRA  28.0f
-#define FIM_MAO_ESPACO        20.0f   /* o mesmo entre todos os niveis */
+/* PONTO DA MAO (o estado FIM_MAO): um momento proprio, no padrao do MURAL.
+   O jogo atras borra e escurece (main_gui.c), com o placar nitido por
+   cima; no centro, o PAINEL GRANDE no quadro de bar (ui/quadro.png) com a
+   arte do time nitida dentro da lousa e, na parte lisa: "PONTO PARA"
+   pequeno em dourado claro, o nome do time grande e o "+N" bem grande em
+   dourado dentro de um MEDALHAO; embaixo, a dica ESPACO com o icone do
+   clique. Uma copia do "+N" voa ate os pontos do time no placar, que
+   somam e pulsam (main_gui.c). Empate: o mesmo painel em lousa, com "MÃO
+   EMPATADA". Tempos ANIMA_FIM_MAO_*: entra em 0,25 s e segue sozinho em
+   ANIMA_FIM_MAO_DURA; ESPACO ou clique adiantam. */
+#define PONTO_ROTULO_LETRA  30.0f
+#define PONTO_NOME_LETRA    76.0f
+#define PONTO_MAIS_LETRA   104.0f
+#define PONTO_MEDALHAO      84.0f   /* raio */
+#define PONTO_OURO          ((Color){ 255, 214, 92, 255 })
 
-static float trecho(float t, float inicio, float dur) {
-    float u = (t - inicio) / dur;
-    return u < 0.0f ? 0.0f : (u > 1.0f ? 1.0f : u);
-}
-
-static const char *rotulo_nome(int dupla, const char *nomeTime) {
-    return (dupla == 0 || dupla == 1) ? nomeTime : "Mão empatada";
-}
-
-static const char *texto_ficha(int pontos) {
-    return TextFormat("+%d %s", pontos, pontos == 1 ? "PONTO" : "PONTOS");
-}
-
-void telas_fim_mao_layout(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, FimMaoLayout *l) {
-    float h[5], total = 0.0f, y;
-    int n = 0, ganhou = (dupla == 0 || dupla == 1);
-    Rectangle *nivel[5];
-    l->faixa = (Rectangle){ 0, TELAS_FIM_MAO_CENTRO - TELAS_FIM_MAO_ALT * 0.5f, TELA_LARGURA, TELAS_FIM_MAO_ALT };
-    l->temCorreu = ganhou && timeCorreu != NULL;
-    /* a altura de cada nivel, na ordem em que aparecem */
-    h[n] = ui_medir(FONTE_TEXTO, "FIM DA MÃO", FIM_MAO_ROTULO_LETRA, FIM_MAO_ROTULO_ESP).y; nivel[n++] = &l->rotulo;
-    h[n] = ui_medir(FONTE_TITULO, rotulo_nome(dupla, nomeTime), FIM_MAO_NOME_LETRA, 1.0f).y; nivel[n++] = &l->nome;
-    /* empate: no lugar da ficha, "ninguém pontua" na mesma altura */
-    h[n] = FIM_MAO_FICHA_ALT; nivel[n++] = &l->ficha;
-    if (l->temCorreu) { h[n] = ui_medir(FONTE_TEXTO, "correu", FIM_MAO_CORREU_LETRA, 1.0f).y; nivel[n++] = &l->correu; }
-    else l->correu = (Rectangle){ 0 };
-    h[n] = UI_DICA_TECLA; nivel[n++] = &l->teclas;
-    for (int k = 0; k < n; k++) total += h[k];
-    total += FIM_MAO_ESPACO * (n - 1);
-    y = TELAS_FIM_MAO_CENTRO - total * 0.5f;
-    for (int k = 0; k < n; k++) {
-        *nivel[k] = (Rectangle){ 0, y, TELA_LARGURA, h[k] };
-        y += h[k] + FIM_MAO_ESPACO;
+void telas_fim_mao_layout(int dupla, const char *nomeTime, int pontos, FimMaoLayout *l) {
+    int ganhou = (dupla == 0 || dupla == 1);
+    float m = ui_painel_margem(), hr, hn = PONTO_NOME_LETRA * 1.1f, total, y, cx;
+    (void)nomeTime;
+    (void)pontos;
+    l->painel = TELAS_PONTO_PAINEL;
+    l->lousa = (Rectangle){ l->painel.x + m, l->painel.y + m, l->painel.width - 2.0f * m, l->painel.height - 2.0f * m };
+    l->lisa = l->lousa;
+    if (ganhou && recurso_existe(dupla == 0 ? REC_UI_TIME_AZUL : REC_UI_TIME_VERMELHO)) {
+        /* a mesma conta da arte_do_time, sem desenhar */
+        float k = fminf(l->lousa.height / (TEMA_TIME_FAIXA_Y1 - TEMA_TIME_FAIXA_Y0),
+                        PLACA_DUPLA_FRACAO * l->lousa.width / TEMA_TIME_DUPLA_L), dw;
+        if (TEMA_TIME_FAIXA_Y0 + l->lousa.height / k > TEMA_TIME_ARTE_A)
+            k = l->lousa.height / (TEMA_TIME_ARTE_A - TEMA_TIME_FAIXA_Y0);
+        dw = TEMA_TIME_DUPLA_L * k;
+        l->lisa = dupla == 0 ? (Rectangle){ l->lousa.x + dw, l->lousa.y, l->lousa.width - dw, l->lousa.height }
+                             : (Rectangle){ l->lousa.x, l->lousa.y, l->lousa.width - dw, l->lousa.height };
     }
-    {   /* a largura de verdade de cada nivel (a conferencia ve o bloco) */
-        float wr = ui_medir(FONTE_TEXTO, "FIM DA MÃO", FIM_MAO_ROTULO_LETRA, FIM_MAO_ROTULO_ESP).x;
-        float wn = ui_medir(FONTE_TITULO, rotulo_nome(dupla, nomeTime), FIM_MAO_NOME_LETRA, 1.0f).x;
-        float wf = ui_medir(FONTE_TITULO, texto_ficha(pontos), FIM_MAO_FICHA_LETRA, 1.0f).x + 56.0f;
-        float cx = TELA_LARGURA * 0.5f;
-        if (wn > 1600.0f) wn = 1600.0f;
-        l->rotulo.x = cx - wr * 0.5f; l->rotulo.width = wr;
-        l->nome.x = cx - wn * 0.5f; l->nome.width = wn;
-        l->ficha.x = cx - wf * 0.5f; l->ficha.width = wf;
+    cx = l->lisa.x + l->lisa.width * 0.5f;
+    hr = ui_medir(FONTE_TEXTO, "PONTO PARA", PONTO_ROTULO_LETRA, 6.0f).y;
+    /* de cima para baixo, com o mesmo respiro: rotulo, nome, medalhao (so
+       com ponto) e a dica */
+    total = ganhou ? hr + 10.0f + hn + 16.0f + 2.0f * PONTO_MEDALHAO + 22.0f + UI_DICA_TECLA : hn + 40.0f + UI_DICA_TECLA;
+    y = l->lisa.y + (l->lisa.height - total) * 0.5f;
+    if (ganhou) {
+        l->rotulo = (Rectangle){ l->lisa.x + 20.0f, y, l->lisa.width - 40.0f, hr };
+        y += hr + 10.0f;
+    } else {
+        l->rotulo = (Rectangle){ 0 };
     }
-    l->centroBloco = (l->rotulo.y + l->teclas.y + l->teclas.height) * 0.5f;
-}
-
-/* De e para com a curva suave: a entrada, e a saida por cima dela. */
-static float suave_trecho(float t, float inicio, float dur) {
-    return anima_suave(trecho(t, inicio, dur));
+    l->nome = (Rectangle){ l->lisa.x + 20.0f, y, l->lisa.width - 40.0f, hn };
+    y += hn + (ganhou ? 16.0f : 40.0f);
+    if (ganhou) {
+        l->medalhao = (Rectangle){ cx - PONTO_MEDALHAO, y, 2.0f * PONTO_MEDALHAO, 2.0f * PONTO_MEDALHAO };
+        y += 2.0f * PONTO_MEDALHAO + 22.0f;
+    } else {
+        l->medalhao = (Rectangle){ 0 };
+    }
+    l->dica = (Rectangle){ cx - 120.0f, y, 240.0f, UI_DICA_TECLA };
 }
 
 void telas_fim_mao_anima(float tempo, float saida, FimMaoAnima *a) {
-    float u = trecho(tempo, ANIMA_FIM_MAO_NOME0, ANIMA_FIM_MAO_NOME_DUR);
-    float f = trecho(tempo, ANIMA_FIM_MAO_FICHA0, ANIMA_FIM_MAO_FICHA_DUR);
-    a->abre = suave_trecho(tempo, 0.0f, ANIMA_FIM_MAO_ABRE);
-    a->rotulo = suave_trecho(tempo, ANIMA_FIM_MAO_ROTULO0, ANIMA_FIM_MAO_ROTULO_DUR);
-    /* o nome: acende no comeco e cresce de 85% ate passar 4%, depois assenta */
-    a->nome = anima_suave(u / 0.4f > 1.0f ? 1.0f : u / 0.4f);
-    a->escalaNome = u < 0.65f ? ANIMA_FIM_MAO_NOME_DE + (ANIMA_FIM_MAO_NOME_PASSA - ANIMA_FIM_MAO_NOME_DE) * anima_suave(u / 0.65f)
-                              : ANIMA_FIM_MAO_NOME_PASSA + (1.0f - ANIMA_FIM_MAO_NOME_PASSA) * anima_suave((u - 0.65f) / 0.35f);
-    /* a ficha: um pulso (cresce passando 12% e volta) e o numero contando */
-    a->ficha = anima_suave(f / 0.4f > 1.0f ? 1.0f : f / 0.4f);
-    a->escalaFicha = f < 0.6f ? 0.7f + 0.42f * anima_suave(f / 0.6f) : 1.12f - 0.12f * anima_suave((f - 0.6f) / 0.4f);
-    a->conta = suave_trecho(tempo, ANIMA_FIM_MAO_FICHA0, ANIMA_FIM_MAO_CONTA);
-    a->correu = suave_trecho(tempo, ANIMA_FIM_MAO_CORREU0, ANIMA_FIM_MAO_SURGE);
-    a->teclas = suave_trecho(tempo, ANIMA_FIM_MAO_TECLAS0, ANIMA_FIM_MAO_SURGE);
+    float e = anima_prender(tempo / ANIMA_FIM_MAO_ENTRA), m = anima_prender((tempo - ANIMA_FIM_MAO_MAIS0) / ANIMA_FIM_MAO_MAIS_DUR);
+    a->painel = anima_suave(e);
+    a->escala = 0.94f + 0.06f * anima_suave(e);   /* entra crescendo de 94%, como o MURAL */
+    /* o "+N" no medalhao: aparece com um estalo (de 60% passando 12%) */
+    a->mais = anima_suave(fminf(1.0f, m / 0.4f));
+    a->escalaMais = m < 0.6f ? 0.6f + 0.52f * anima_suave(m / 0.6f) : 1.12f - 0.12f * anima_suave((m - 0.6f) / 0.4f);
+    a->voo = anima_prender((tempo - ANIMA_FIM_MAO_SOLTA) / ANIMA_FIM_MAO_VOO);
+    a->dica = anima_suave(anima_prender((tempo - ANIMA_FIM_MAO_DICA0) / 0.25f));
     if (saida > 0.0f) {
-        /* fecha na ordem inversa, cada um saindo de onde estava (a entrada
-           pode ter sido cortada pelo clique): teclas, correu, ficha, nome,
-           rotulo e por ultimo a faixa, para o centro */
-        a->teclas *= 1.0f - suave_trecho(saida, 0.00f, 0.40f);
-        a->correu *= 1.0f - suave_trecho(saida, 0.10f, 0.40f);
-        a->ficha *= 1.0f - suave_trecho(saida, 0.20f, 0.40f);
-        a->nome *= 1.0f - suave_trecho(saida, 0.30f, 0.40f);
-        a->rotulo *= 1.0f - suave_trecho(saida, 0.40f, 0.35f);
-        a->abre *= 1.0f - suave_trecho(saida, 0.45f, 0.55f);
+        /* fecha a partir de como estava (o clique pode ter cortado a entrada) */
+        float s = anima_suave(fminf(1.0f, saida));
+        a->painel *= 1.0f - s;
+        a->escala *= 1.0f - 0.04f * s;
+        a->mais *= 1.0f - s;
+        a->dica *= 1.0f - s;
     }
 }
 
-/* A faixa aberta ate a fracao 'abre', a partir do centro: miolo a 88%,
-   degrade curto nas bordas e o fio na cor do time logo dentro delas. */
-static void faixa_fim_mao(const FimMaoLayout *l, float abre, Color fio) {
-    float meio = l->faixa.y + l->faixa.height * 0.5f, h = l->faixa.height * abre, topo = meio - h * 0.5f;
-    float d = TELAS_FIM_MAO_DEGRADE < h * 0.5f ? TELAS_FIM_MAO_DEGRADE : h * 0.5f;
-    Color cheia = { TEMA_COR_PAINEL.r, TEMA_COR_PAINEL.g, TEMA_COR_PAINEL.b, (unsigned char)(255 * 0.88f) };
-    Color vazia = Fade(cheia, 0.0f);
-    if (h <= 0.5f) return;
-    DrawRectangleGradientV(0, (int)topo, TELA_LARGURA, (int)d, vazia, cheia);
-    DrawRectangle(0, (int)(topo + d), TELA_LARGURA, (int)(h - 2.0f * d), cheia);
-    DrawRectangleGradientV(0, (int)(topo + h - d), TELA_LARGURA, (int)d, cheia, vazia);
-    if (h > 2.0f * TELAS_FIM_MAO_DEGRADE) {
-        DrawRectangle(0, (int)(topo + d - 3.0f), TELA_LARGURA, 3, Fade(fio, abre));
-        DrawRectangle(0, (int)(topo + h - d), TELA_LARGURA, 3, Fade(fio, abre));
-    }
+/* O "+N" em dourado, com a mesma sombra curta das placas, centrado em c. */
+static void mais_pontos(int pontos, Vector2 c, float tam, float a) {
+    const char *texto = TextFormat("+%d", pontos);
+    Vector2 m;
+    if (a <= 0.0f || tam <= 1.0f) return;
+    m = ui_medir(FONTE_TITULO, texto, tam, 1.0f);
+    texto_da_placa(FONTE_TITULO, texto, c.x, c.y - m.y * 0.5f, tam, 1.0f, 4.0f * tam, PONTO_OURO, a);
 }
 
-/* A ficha dourada dos pontos (texto escuro sobre o dourado, o par da aba
-   escolhida do fim), do tamanho do texto final: o numero conta por dentro
-   sem a ficha mudar de largura. */
-static void ficha_pontos(Rectangle lugar, int pontos, int mostrado, float escala, float a) {
-    float cx = lugar.x + lugar.width * 0.5f, cy = lugar.y + lugar.height * 0.5f;
-    float w = lugar.width * escala, h = lugar.height * escala, tam = FIM_MAO_FICHA_LETRA * escala;
-    Rectangle r = { cx - w * 0.5f, cy - h * 0.5f, w, h };
-    (void)pontos;
+/* O MEDALHAO: um disco escuro do tom do time com um aro dourado (e um
+   brilho macio em volta), onde o "+N" fica. */
+static void medalhao(int dupla, Rectangle r, float a) {
+    Vector2 c = { r.x + r.width * 0.5f, r.y + r.height * 0.5f };
+    float raio = r.width * 0.5f;
+    Color fundo = ColorBrightness(dupla == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO, -0.62f);
     if (a <= 0.0f) return;
-    ui_sombra_peca(r, a);
-    DrawRectangleRounded(r, 0.5f, 10, Fade(TEMA_COR_MOLDURA, a));
-    ui_leitura_elemento(r, "ficha dos pontos");
-    ui_titulo(texto_ficha(mostrado), cx, cy - tam * 0.5f, tam, Fade((Color){ 30, 20, 12, 255 }, a));
+    ui_brilho((Rectangle){ c.x - raio * 0.8f, c.y - raio * 0.8f, raio * 1.6f, raio * 1.6f }, raio, PONTO_OURO, 0.35f * a);
+    DrawCircleV((Vector2){ c.x, c.y + 4.0f }, raio + 2.0f, Fade(BLACK, 0.30f * a));   /* sombra curta */
+    DrawCircleV(c, raio, Fade(fundo, a));
+    DrawRing(c, raio - 7.0f, raio, 0.0f, 360.0f, 72, Fade(TEMA_COR_MOLDURA, a));
+    DrawRing(c, raio - 12.0f, raio - 10.0f, 0.0f, 360.0f, 72, Fade(TEMA_COR_MOLDURA, 0.6f * a));
+    ui_leitura_elemento(r, "medalhao dos pontos");
 }
 
-static void desenhar_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, const FimMaoAnima *a,
-                             float convite) {
+static void desenhar_fim_mao(int dupla, const char *nomeTime, int pontos, const FimMaoAnima *a) {
     FimMaoLayout l;
     int ganhou = (dupla == 0 || dupla == 1);
-    float cx = TELA_LARGURA * 0.5f;
-    telas_fim_mao_layout(dupla, nomeTime, timeCorreu, pontos, &l);
-
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.35f * a->abre));
-    faixa_fim_mao(&l, a->abre, ganhou ? tema_cor_da_dupla(dupla) : HUD_COR_EMPATE);
-    if (a->abre <= 0.0f) return;
-
-    ui_escrever(FONTE_TEXTO, "FIM DA MÃO", (Vector2){ l.rotulo.x, l.rotulo.y }, FIM_MAO_ROTULO_LETRA, FIM_MAO_ROTULO_ESP,
-                Fade(COR_MOLDURA, a->rotulo));
-    {   /* o nome cresce e assenta em volta do proprio centro */
-        float tam = FIM_MAO_NOME_LETRA * a->escalaNome, meio = l.nome.y + l.nome.height * 0.5f;
-        Color cor = ganhou ? tema_cor_texto_da_dupla(dupla) : COR_TEXTO;
-        if (a->nome > 0.0f)
-            ui_titulo_que_cabe(rotulo_nome(dupla, nomeTime), cx, meio - l.nome.height * 0.5f * a->escalaNome, tam,
-                               1600.0f * a->escalaNome, Fade(cor, a->nome));
+    Vector2 cm;
+    float cx, cy;
+    telas_fim_mao_layout(dupla, nomeTime, pontos, &l);
+    cm = (Vector2){ l.medalhao.x + l.medalhao.width * 0.5f, l.medalhao.y + l.medalhao.height * 0.5f };
+    cx = l.painel.x + l.painel.width * 0.5f;
+    cy = l.painel.y + l.painel.height * 0.5f;
+    if (a->painel > 0.0f) {
+        rlDrawRenderBatchActive();
+        rlPushMatrix();
+        rlTranslatef(cx, cy, 0.0f);
+        rlScalef(a->escala, a->escala, 1.0f);
+        rlTranslatef(-cx, -cy, 0.0f);
+        ui_sombra_painel(l.painel, a->painel);
+        ui_painel_arte(l.painel, a->painel);
+        if (ganhou) {
+            DrawRectangleRec(l.lousa, Fade(dupla == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO, a->painel));
+            degrade_do_texto(dupla, arte_do_time(dupla, l.lousa, a->painel), a->painel);
+            texto_da_placa(FONTE_TEXTO, "PONTO PARA", l.rotulo.x + l.rotulo.width * 0.5f, l.rotulo.y, PONTO_ROTULO_LETRA,
+                           6.0f, l.rotulo.width, TEMA_COR_ROTULO_PLACA, a->painel);
+            texto_da_placa(FONTE_TITULO, nomeTime, l.nome.x + l.nome.width * 0.5f, l.nome.y, PONTO_NOME_LETRA, 1.0f,
+                           l.nome.width, TEMA_COR_TEXTO, a->painel);
+            medalhao(dupla, l.medalhao, a->painel);
+            mais_pontos(pontos, cm, PONTO_MAIS_LETRA * a->escalaMais, a->mais * a->painel);
+        } else {
+            texto_da_placa(FONTE_TITULO, "MÃO EMPATADA", l.nome.x + l.nome.width * 0.5f, l.nome.y, PONTO_NOME_LETRA, 1.0f,
+                           l.nome.width, TEMA_COR_TEXTO, a->painel);
+        }
+        /* a dica ESPACO com o icone do clique, respirando */
+        ui_dica_continuar((Vector2){ l.dica.x + l.dica.width * 0.5f, l.dica.y + l.dica.height * 0.5f },
+                          a->dica * a->painel * ui_tecla_respiro((float)GetTime()), a->dica * a->painel);
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
     }
-    if (ganhou) {
-        ficha_pontos(l.ficha, pontos, (int)lroundf(pontos * a->conta), a->escalaFicha, a->ficha);
-        if (l.temCorreu)
-            ui_texto_que_cabe(TextFormat("%s correu", timeCorreu), cx, l.correu.y, FIM_MAO_CORREU_LETRA, 1600.0f,
-                              Fade(TEMA_COR_TEXTO_2, a->correu));
-    } else {
-        ui_texto("ninguém pontua", cx, l.ficha.y + (l.ficha.height - 34.0f) * 0.5f, 34.0f, Fade(TEMA_COR_TEXTO_2, a->ficha));
-    }
-    {   /* o ESPACO e o clique, respirando pelo relogio (continua igual na
-           saida, sem saltar) */
-        float t = a->teclas * convite;
-        ui_dica_continuar((Vector2){ cx, l.teclas.y + l.teclas.height * 0.5f }, t * ui_tecla_respiro((float)GetTime()), t);
+    if (ganhou && a->voo > 0.0f && a->voo < 1.0f) {
+        /* uma copia do "+N" VOA do medalhao ate os pontos do placar: sai
+           rapido e freia, num arco, encolhendo ate o tamanho deles e
+           apagando no fim */
+        float tamFim, u = anima_freia(a->voo);
+        Vector2 alvo = hud_ponto_dos_pontos(dupla, &tamFim);
+        Vector2 p = { cm.x + (alvo.x - cm.x) * u, cm.y + (alvo.y - cm.y) * u - 120.0f * sinf(PI * u) };
+        float alfa = 1.0f - anima_prender((a->voo - 0.75f) / 0.25f);
+        mais_pontos(pontos, p, PONTO_MAIS_LETRA + (tamFim - PONTO_MAIS_LETRA) * u, alfa * fmaxf(a->mais, 0.0f));
     }
 }
 
-void telas_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempo, float trava) {
+void telas_fim_mao(int dupla, const char *nomeTime, int pontos, float tempo) {
     FimMaoAnima a;
     telas_fim_mao_anima(tempo, 0.0f, &a);
-    desenhar_fim_mao(dupla, nomeTime, timeCorreu, pontos, &a, convite(tempo, trava));
+    desenhar_fim_mao(dupla, nomeTime, pontos, &a);
 }
 
-void telas_fim_mao_saida(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempoFinal,
-                         float trava, float saida) {
+void telas_fim_mao_saida(int dupla, const char *nomeTime, int pontos, float tempoFinal, float saida) {
     FimMaoAnima a;
     telas_fim_mao_anima(tempoFinal, saida, &a);
-    desenhar_fim_mao(dupla, nomeTime, timeCorreu, pontos, &a, convite(tempoFinal, trava));
+    desenhar_fim_mao(dupla, nomeTime, pontos, &a);
 }
 
 /* ----------------------------------------------------------------- truco */
@@ -332,22 +397,25 @@ void telas_fim_mao_saida(int dupla, const char *nomeTime, const char *timeCorreu
    cor do time; BATIDA, passa do tamanho e assenta, com o tremor curto da
    tela; PERMANENCIA, respira (escala e balanco) com os efeitos do nivel;
    SAIDA, encolhe e some em direcao ao VALE do placar (que pulsa: hud.c).
-   ESCALADA (tabela NIVEIS): TRUCO so o brilho que varre a palavra; SEIS o
-   brilho, raios girando devagar atras e faiscas; DOZE tudo isso, mais os
-   aneis, confete dourado caindo, clarao na batida e o fundo mais escuro
-   em volta. */
+   ESCALADA (tabela NIVEIS), tudo saindo de TRAS do letreiro: TRUCO o
+   brilho que varre a palavra, o halo macio e algumas particulas de luz;
+   SEIS mais particulas, a onda de choque macia da batida e 6 cartas do
+   baralho voando em leque; DOZE tudo isso com 12 cartas em duas levas,
+   confete dourado caindo, clarao dourado claro na batida e o fundo mais
+   escuro nas beiradas. */
 typedef struct {
     float escala, tremor, tremorDur, clarao, batida;
-    int faiscas, aneis, raios, confete;
+    float halo;       /* a forca do halo atras do letreiro */
+    int particulas, cartas, levas, onda, confete;
     float escurece;   /* o quanto o fundo escurece a mais em volta (vinheta) */
 } NivelPedido;
 
 static NivelPedido nivel_do_pedido(int valor) {
     static const NivelPedido NIVEIS[3] = {
-        /* escala tremor dur  clarao batida            faiscas aneis raios confete escurece */
-        { 1.00f,  4.0f, 0.20f, 0.00f, TEMA_GRITO_TRUCO_BATIDA,   0, 0,  0,   0, 0.00f },
-        { 1.25f,  7.0f, 0.24f, 0.00f, TEMA_GRITO_SEIS_BATIDA,   70, 0, 14,   0, 0.00f },
-        { 1.50f, 12.0f, 0.30f, 0.45f, TEMA_GRITO_DOZE_BATIDA,  120, 2, 18, 110, 0.45f },
+        /* escala tremor dur  clarao batida                  halo  partic cartas levas onda confete escurece */
+        { 1.00f,  4.0f, 0.20f, 0.00f, TEMA_GRITO_TRUCO_BATIDA, 0.30f, 10,  0, 0, 0,   0, 0.00f },
+        { 1.25f,  7.0f, 0.24f, 0.00f, TEMA_GRITO_SEIS_BATIDA,  0.42f, 22,  6, 1, 1,   0, 0.00f },
+        { 1.50f, 12.0f, 0.30f, 0.45f, TEMA_GRITO_DOZE_BATIDA,  0.55f, 32, 12, 2, 1, 110, 0.45f },
     };
     return NIVEIS[valor >= 12 ? 2 : (valor >= 6 ? 1 : 0)];
 }
@@ -376,8 +444,6 @@ Vector2 telas_tremor_do_pedido(int valor, float tempo) {
 #define ESTOURO_ACHATA    0.52f  /* altura / largura do estouro desenhado */
 #define ESTOURO_IMG_L     1.62f  /* caixa da imagem do estouro, em raios */
 #define ESTOURO_IMG_A     1.04f
-#define ANEL_ACHATA       0.32f  /* os aneis do doze sao elipses deitadas na mesa */
-#define RAIOS_ACHATA      0.62f  /* os raios do seis e do doze, achatados como o estouro */
 
 /* Medidas do letreiro de um nivel: largura assentada, centro da palavra
    na arte (fracao) e a altura assentada. */
@@ -538,64 +604,123 @@ static void palavra(int valor, const char *nomeValor, Vector2 c, float fator, fl
     }
 }
 
-/* Faiscas do seis e do doze: saem do centro, rapidas e freando, e caem um
-   pouco. 'leva' muda o desenho de cada rajada (as da permanencia nao
-   repetem a primeira). */
-static void faiscas(Vector2 centro, int quantas, float u, float alcance, int leva, float a) {
-    if (u <= 0.0f || u >= 1.0f) return;
-    for (int i = 0; i < quantas; i++) {
-        float ang = i * 2.399963f + leva * 0.77f, vel = 0.45f + 0.55f * (((i + leva * 7) * 37) % 23) / 23.0f;
-        float d = alcance * vel * (1.0f - (1.0f - u) * (1.0f - u));
-        Vector2 p = { centro.x + cosf(ang) * d, centro.y + sinf(ang) * d * 0.7f + 140.0f * u * u };
-        if (p.y < PEDIDO_TETO) continue;   /* a linha do topo fica limpa */
-        Color cor = (i % 3 == 0) ? WHITE : (i % 3 == 1 ? (Color){ 255, 200, 60, 255 } : (Color){ 255, 110, 40, 255 });
-        float lado = 6.0f + (i % 4) * 2.0f;
-        DrawRectanglePro((Rectangle){ p.x, p.y, lado * 2.2f, lado * 0.5f }, (Vector2){ lado * 1.1f, lado * 0.25f },
-                         ang * RAD2DEG, Fade(cor, (1.0f - u) * a));
+/* Os EFEITOS que saem de TRAS do letreiro (todos desenhados antes da
+   palavra, nenhum acima do teto, sem shader): o halo, a onda de choque,
+   as particulas de luz e as cartas voando. 't' e o tempo desde a batida,
+   'a' o quanto os efeitos estao acesos (apagam com a saida). */
+
+/* HALO macio atras do letreiro: a sombra macia em mistura aditiva
+   (ui_brilho), dourada, pulsando devagar; sem faixas nem bordas duras. A
+   caixa fica abaixo do teto mesmo com o espalhamento. */
+static void halo_do_letreiro(int valor, Vector2 c, float forca, float t, float a) {
+    float L, cx, cy, h, esp = 150.0f, pulso = 0.5f + 0.5f * sinf(t * 2.0f * PI / ANIMA_GRITO_HALO_T);
+    Rectangle r;
+    if (a <= 0.0f || forca <= 0.0f) return;
+    if (recurso_existe(grito_do_valor(valor))) {
+        medidas_do_letreiro(valor, &L, &cx, &cy, &h);
+        r = (Rectangle){ c.x - L * 0.36f, c.y - h * 0.30f, L * 0.72f, h * 0.60f };
+    } else {
+        r = (Rectangle){ c.x - 380.0f, c.y - 120.0f, 760.0f, 240.0f };
     }
-}
-
-/* Um anel do estouro duplo, abrindo e sumindo: uma elipse deitada (como
-   uma onda no tampo), achatada para nao subir ate a linha do topo. */
-static void anel(Vector2 centro, float u, float raioFinal, float a) {
-    const int lados = 96;
-    float r, e;
-    Color cor;
-    if (u <= 0.0f || u >= 1.0f) return;
-    r = raioFinal * (0.25f + 0.75f * (1.0f - (1.0f - u) * (1.0f - u)));
-    e = 14.0f * (1.0f - u) + 3.0f;
-    cor = Fade((Color){ 255, 236, 180, 255 }, 0.9f * (1.0f - u) * a);
-    for (int k = 0; k < lados; k++) {
-        float a0 = k * 2.0f * PI / lados, a1 = (k + 1) * 2.0f * PI / lados;
-        Vector2 f0 = { centro.x + cosf(a0) * r, centro.y + sinf(a0) * r * ANEL_ACHATA };
-        Vector2 f1 = { centro.x + cosf(a1) * r, centro.y + sinf(a1) * r * ANEL_ACHATA };
-        Vector2 d0 = { centro.x + cosf(a0) * (r - e), centro.y + sinf(a0) * (r - e) * ANEL_ACHATA };
-        Vector2 d1 = { centro.x + cosf(a1) * (r - e), centro.y + sinf(a1) * (r - e) * ANEL_ACHATA };
-        DrawTriangle(f0, d0, d1, cor);   /* sentido anti-horario na tela */
-        DrawTriangle(f0, d1, f1, cor);
+    if (r.y - esp * 0.5f < PEDIDO_TETO) {   /* nada da luz acima do topo */
+        float corte = PEDIDO_TETO - (r.y - esp * 0.5f);
+        r.y += corte;
+        r.height -= corte;
     }
+    ui_brilho(r, esp, (Color){ 255, 200, 96, 255 }, forca * (0.70f + 0.30f * pulso) * a);
 }
 
-/* Um ponto a 'r' do centro no angulo dado, com os raios achatados e
-   encurtados para nunca passar do teto (o topo fica limpo). */
-static Vector2 ponta_do_raio(Vector2 c, float ang, float r) {
-    float dy = sinf(ang) * RAIOS_ACHATA;
-    if (dy < 0.0f) r = fminf(r, (c.y - PEDIDO_TETO) / -dy);
-    return (Vector2){ c.x + cosf(ang) * r, c.y + dy * r };
-}
-
-/* RAIOS girando devagar atras da palavra (seis e doze): fachos dourados
-   somados (mistura aditiva), alternando forte e fraco. */
-static void raios(Vector2 c, int quantos, float giro, float a) {
-    const float alcance = 1300.0f;
-    if (quantos <= 0 || a <= 0.0f) return;
+/* ONDA DE CHOQUE na batida: um anel largo e difuso (transparente na beira
+   de dentro e na de fora, mais forte no meio), deitado como no tampo, que
+   abre e some rapido. Achatado so o bastante para nunca subir acima do
+   teto. u de 0 a 1. */
+static void onda_de_choque(Vector2 c, float u, float a) {
+    const int lados = 72;
+    float rx, larg, k, alfa;
+    Color meio, nada;
+    if (u <= 0.0f || u >= 1.0f || a <= 0.0f) return;
+    rx = 160.0f + 980.0f * anima_freia(u);
+    larg = 120.0f + 140.0f * u;
+    k = fminf(0.42f, (c.y - PEDIDO_TETO - 4.0f) / (rx + larg));
+    alfa = 0.55f * (1.0f - u) * (1.0f - u) * a;
+    meio = Fade((Color){ 255, 222, 150, 255 }, alfa);
+    nada = Fade((Color){ 255, 222, 150, 255 }, 0.0f);
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int k = 0; k < quantos; k++) {
-        float a0 = giro + k * 2.0f * PI / quantos, a1 = a0 + PI / quantos * 0.55f;
-        Color cor = Fade((Color){ 255, 196, 90, 255 }, (k % 2 ? 0.10f : 0.17f) * a);
-        DrawTriangle(c, ponta_do_raio(c, a1, alcance), ponta_do_raio(c, a0, alcance), cor);
+    rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < lados; i++) {
+        float a0 = i * 2.0f * PI / lados, a1 = (i + 1) * 2.0f * PI / lados;
+        float r[3] = { rx - larg, rx, rx + larg };
+        Color cor[3] = { nada, meio, nada };
+        for (int anel = 0; anel < 2; anel++) {   /* de dentro ao meio e do meio a fora */
+            float ra = fmaxf(0.0f, r[anel]), rb = r[anel + 1];
+            Vector2 p0 = { c.x + cosf(a0) * ra, c.y + sinf(a0) * ra * k }, p1 = { c.x + cosf(a1) * ra, c.y + sinf(a1) * ra * k };
+            Vector2 q0 = { c.x + cosf(a0) * rb, c.y + sinf(a0) * rb * k }, q1 = { c.x + cosf(a1) * rb, c.y + sinf(a1) * rb * k };
+            Color ca = cor[anel], cb = cor[anel + 1];
+            rlColor4ub(ca.r, ca.g, ca.b, ca.a); rlVertex2f(p0.x, p0.y);
+            rlColor4ub(cb.r, cb.g, cb.b, cb.a); rlVertex2f(q0.x, q0.y);
+            rlColor4ub(cb.r, cb.g, cb.b, cb.a); rlVertex2f(q1.x, q1.y);
+            rlColor4ub(ca.r, ca.g, ca.b, ca.a); rlVertex2f(p0.x, p0.y);
+            rlColor4ub(cb.r, cb.g, cb.b, cb.a); rlVertex2f(q1.x, q1.y);
+            rlColor4ub(ca.r, ca.g, ca.b, ca.a); rlVertex2f(p1.x, p1.y);
+        }
+    }
+    rlEnd();
+    EndBlendMode();
+    rlDrawRenderBatchActive();   /* esvazia o lote antes de religar o descarte (CLAUDE.md) */
+    rlEnableBackfaceCulling();
+}
+
+/* PARTICULAS macias: pontos de luz desfocados (degrade radial somado),
+   dourados e creme, de tamanhos variados, subindo devagar em volta do
+   letreiro; cada uma nasce, sobe e apaga, e renasce. Nada acima do teto. */
+static void particulas(Vector2 c, int quantas, float t, float a) {
+    static const Color COR[3] = { { 255, 206, 110, 255 }, { 255, 238, 200, 255 }, { 255, 180, 80, 255 } };
+    if (quantas <= 0 || a <= 0.0f) return;
+    BeginBlendMode(BLEND_ADDITIVE);
+    for (int i = 0; i < quantas; i++) {
+        float vida = 1.6f + (float)((i * 29) % 11) * 0.12f;
+        float fase = fmodf(t + (float)((i * 53) % 97) / 97.0f * vida, vida) / vida;   /* 0 a 1 na vida dela */
+        float x = c.x + ((float)((i * 211) % 1000) / 1000.0f - 0.5f) * 1300.0f + sinf(t * 1.1f + i) * 14.0f;
+        float y = c.y + 220.0f - ((float)((i * 97) % 300)) - fase * (90.0f + (float)((i * 17) % 60));
+        float r = 7.0f + (float)((i * 37) % 7) * 3.5f;
+        float brilho = sinf(PI * fase);   /* nasce e apaga devagar */
+        if (y - r < PEDIDO_TETO) continue;
+        DrawCircleGradient((Vector2){ x, y }, r, Fade(COR[i % 3], 0.55f * brilho * a), Fade(COR[i % 3], 0.0f));
     }
     EndBlendMode();
+}
+
+/* CARTAS voando de tras do letreiro: versos e faces do proprio baralho
+   saem do centro em leque, girando, crescem um pouco, desaceleram e caem
+   sumindo. Em levas (o doze solta duas); cada carta com direcao, giro e
+   face fixos pelo indice. 't' desde a batida. */
+#define CARTAS_VOO_VIDA   1.40f
+#define CARTAS_VOO_ENTRE  0.55f   /* entre uma leva e outra */
+static void cartas_voando(Vector2 c, int quantas, int levas, float t, float a) {
+    static const Carta FACES[6] = { { PAUS, QUATRO }, { COPAS, SETE }, { ESPADAS, AS }, { OUROS, SETE },
+                                    { COPAS, TRES }, { ESPADAS, REI } };
+    int porLeva = levas > 0 ? quantas / levas : 0;
+    if (quantas <= 0 || a <= 0.0f) return;
+    for (int i = 0; i < quantas; i++) {
+        int leva = i / porLeva, k = i % porLeva;
+        float u = (t - leva * CARTAS_VOO_ENTRE) / CARTAS_VOO_VIDA, s, lado, ang, alcance, x, y, w, alfa, gira;
+        if (u <= 0.0f || u >= 1.0f) continue;
+        /* o leque: de quase horizontal para a esquerda ate para a direita,
+           passando por cima; cada leva com o leque deslocado */
+        ang = PI + (PI * ((float)k + 0.5f + (leva ? 0.5f : 0.0f)) / (float)porLeva);
+        lado = cosf(ang);
+        s = anima_freia(u);   /* sai rapido e desacelera */
+        alcance = 560.0f + (float)((i * 71) % 5) * 45.0f;
+        x = c.x + lado * alcance * s;
+        y = c.y + sinf(ang) * 170.0f * s + 520.0f * u * u;   /* sobe pouco e cai */
+        w = 70.0f + 34.0f * anima_suave(fminf(1.0f, u / 0.5f));   /* cresce um pouco */
+        gira = (lado >= 0.0f ? 1.0f : -1.0f) * (260.0f + (float)((i * 43) % 5) * 60.0f) * u + (float)((i * 37) % 40) - 20.0f;
+        alfa = fminf(1.0f, u / 0.06f) * (1.0f - anima_suave(fmaxf(0.0f, (u - 0.55f) / 0.45f))) * a;
+        if (y - w * 0.8f < PEDIDO_TETO) continue;   /* a linha do topo fica limpa */
+        cartas_mesa_carta_2d(FACES[i % 6], i % 2 == 0, (Vector2){ x, y }, w, gira, alfa);
+    }
 }
 
 /* CONFETE dourado caindo (doze), da linha do topo para baixo, girando e
@@ -710,30 +835,19 @@ void telas_anuncio_pedido(int assento, int valor, const char *nomeValor, Vector2
         alfa = 1.0f - anima_prender((saiu - 0.55f) / 0.45f);
     }
 
-    /* atras da palavra: o estouro (provisorio), os raios, os aneis e as
-       faiscas, no centro de parada */
+    /* atras da palavra: o estouro (so no provisorio, sem a arte) */
     {
         float pulso = 1.0f + 0.05f * sinf(t * 2.0f * PI / ANIMA_PEDIDO_PULSO);
         float b = anima_prender(t / ANIMA_GRITO_BATIDA);
         float raio = PEDIDO_ESTOURO * n.escala * (0.4f + 0.6f * b) * pulso * fator;
         estouro(c, raio, t * ANIMA_PEDIDO_GIRO, fminf(1.0f, t / 0.06f + 0.3f) * alfa, valor);
     }
-    raios(alvo, n.raios, t * ANIMA_PEDIDO_RAIOS_GIRO, efeitos);
-    if (n.aneis > 0) {
-        /* o par da batida e mais um a cada tanto na permanencia */
-        float desde = fmodf(t, ANIMA_PEDIDO_ANEIS_A_CADA);
-        int leva = (int)(t / ANIMA_PEDIDO_ANEIS_A_CADA);
-        if (tempo < inicioSaida || leva == (int)((inicioSaida - ANIMA_GRITO_ENTRADA) / ANIMA_PEDIDO_ANEIS_A_CADA)) {
-            anel(alvo, desde / ANIMA_PEDIDO_ANEL, 760.0f, efeitos);
-            if (n.aneis >= 2) anel(alvo, (desde - ANIMA_PEDIDO_ANEL2) / ANIMA_PEDIDO_ANEL, 980.0f, efeitos);
-        }
-    }
-    if (n.faiscas > 0) {
-        /* uma rajada na batida e outras na permanencia, mais leves */
-        float desde = fmodf(t, 0.90f);
-        int leva = (int)(t / 0.90f);
-        faiscas(alvo, leva == 0 ? n.faiscas : n.faiscas / 2, desde / 0.70f, 900.0f * n.escala, leva, efeitos);
-    }
+    /* de TRAS do letreiro, nesta ordem: o halo, a onda da batida, as
+       particulas e as cartas voando (e o confete do doze) */
+    halo_do_letreiro(valor, alvo, n.halo, t, efeitos);
+    if (n.onda) onda_de_choque(alvo, t / ANIMA_GRITO_ONDA, efeitos);
+    particulas(alvo, n.particulas, t, efeitos);
+    cartas_voando(alvo, n.cartas, n.levas, t, efeitos);
     confete(n.confete, t, efeitos);
 
     palavra(valor, nomeValor, c, fator, graus, alfa);
@@ -762,15 +876,26 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, int
 
 /* ------------------------------------------------------------- ESC */
 
-void telas_painel_saida(const UiBotao *sim, const UiBotao *nao) {
-    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, TEMA_FUNDO_ESCURO);   /* opaco: nenhuma carta aparece */
-    ui_painel(TELAS_SAIDA_PAINEL);
-    ui_titulo("Voltar ao menu?", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + 70.0f, 80.0f, TEMA_COR_MOLDURA);
-    ui_texto("A partida em andamento será perdida.", TELA_LARGURA * 0.5f, TELAS_SAIDA_PAINEL.y + 184.0f, 38.0f,
-             TEMA_COR_TEXTO);
+void telas_painel_saida(const UiBotao *sim, const UiBotao *nao, float entrada) {
+    Rectangle q = TELAS_SAIDA_PAINEL;
+    float cx = q.x + q.width * 0.5f, cy = q.y + q.height * 0.5f, escala = 0.94f + 0.06f * entrada;
+    /* por cima do jogo ja borrado (main_gui.c): escurece mais um pouco, e o
+       quadro de bar entra crescendo; os botoes no padrao do jogo */
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f * entrada));
+    rlDrawRenderBatchActive();
+    rlPushMatrix();
+    rlTranslatef(cx, cy, 0.0f);
+    rlScalef(escala, escala, 1.0f);
+    rlTranslatef(-cx, -cy, 0.0f);
+    ui_sombra_painel(q, entrada);
+    ui_painel_arte(q, entrada);
+    ui_titulo("Voltar ao menu?", cx, q.y + 96.0f, 76.0f, Fade(TEMA_COR_MOLDURA, entrada));
+    ui_texto("A partida em andamento será perdida.", cx, q.y + 200.0f, 36.0f, Fade(TEMA_COR_TEXTO, entrada));
     ui_botao_desenhar(sim, TELAS_SAIDA_SIM, "SIM", UI_COR_BOTAO_SAIR, 46.0f, 1);
     /* ESC fecha o painel, que e o mesmo que o NAO: a tecla vai dentro dele */
     ui_botao_com_dica(nao, TELAS_SAIDA_NAO, "NÃO", "ESC", UI_COR_BOTAO_JOGAR, 46.0f, 1);
+    rlDrawRenderBatchActive();
+    rlPopMatrix();
 }
 
 /* ------------------------------------------------------------ manilha */

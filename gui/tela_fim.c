@@ -77,11 +77,6 @@ void fim_mostrar_aba(int i) {
     escolher_aba(i);
 }
 
-int fim_aba(const Jogo *j) {
-    /* a aba guardada e da partida anterior ate o fim_atualizar desta trocar */
-    return (abaDaPartida == j->partidas) ? aba : 0;
-}
-
 static int ativo(const Jogo *j) {
     return j->tempo >= FIM_ENTRADA && j->partida->tempoNoEstado >= PARTIDA_TEMPO_TRAVA && jogo_aceita_entrada(j);
 }

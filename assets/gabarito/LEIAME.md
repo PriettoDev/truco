@@ -126,7 +126,7 @@ sombras macias e o halo dourado da resposta ao truco (`ui_sombra` e
 (`ficha.c`: no VAR e no alto da VEZ DE de quem responde), o selo e a
 ficha VALE do VAR, as setas e os pontinhos, a tabela do MURAL
 (ícones de iniciais, sem imagem) e o ícone de clique do mouse
-(`ui_icone_clique`), ao lado do ESPAÇO no fim da mão e na VEZ DE.
+(`ui_icone_clique`), ao lado do ESPAÇO na VEZ DE.
 
 | Som (OGG ou WAV em `sons/`) | Quando toca |
 |---|---|
@@ -137,10 +137,10 @@ ficha VALE do VAR, as setas e os pontinhos, a tabela do MURAL
 | `carta_mouse` | o mouse entra numa carta da mão |
 | `recolher` | o recolhimento do fim da mão |
 | `embaralhar` | o embaralhar do fim da mão |
-| `ponto` | a ficha dos pontos aparece no fim da mão |
+| `ponto` | o "+N" aparece no medalhão do ponto da mão |
 | `truco`, `seis`, `doze` | o anúncio de cada nível do pedido |
 | `vitoria` | a tela de fim de partida |
 | `musica` | o fundo, em laço, do menu ao fim |
-| `mural` | o MURAL aberto (não é laço) |
+| `mural` | a música do fim de partida, depois da vitória (não é laço) |
 
 Volumes, momentos e o preparo: `assets/LEIAME.md`, seção `sons/`.

@@ -202,6 +202,11 @@ float cartas_mesa_pouso_padrao(Carta carta, int assento);
    por isso ele e desenhado uma vez no atlas e reaproveitado daqui. */
 void cartas_mesa_verso_2d(Rectangle destino);
 
+/* Uma carta em 2D, de face ou de verso, girada (graus) em volta do
+   centro e com alfa, tirada do atlas: as cartas que voam de tras do
+   letreiro do pedido. */
+void cartas_mesa_carta_2d(Carta carta, int verso, Vector2 centro, float largura, float graus, float alfa);
+
 /* Para o zoom das capturas: o atlas inteiro (ja com mipmaps). */
 Texture2D cartas_mesa_atlas(void);
 

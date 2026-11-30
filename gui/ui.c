@@ -290,6 +290,27 @@ void ui_quadro_fino(Rectangle r, float borda, float alfa) {
                 borda * TEMA_MOLDURA_FINA_FATIA / TEMA_MOLDURA_FINA_FAIXA, alfa);
 }
 
+void ui_quadro_fino_cor(Rectangle r, float borda, Color fundo, float alfa) {
+    Texture2D m;
+    float k;
+    /* o fundo de cor solida, ate a metade da madeira (a curva de dentro
+       dos cantos mostra a cor, como mostra a lousa no ui_quadro_fino) */
+    Rectangle dentro = { r.x + borda * 0.5f, r.y + borda * 0.5f, r.width - borda, r.height - borda };
+    if (!recurso_existe(REC_UI_MOLDURA_FINA)) {
+        desenhar_quadro(r, borda, alfa, 0);
+        DrawRectangleRec((Rectangle){ r.x + borda, r.y + borda, r.width - 2.0f * borda, r.height - 2.0f * borda },
+                         Fade(fundo, alfa));
+        return;
+    }
+    m = recurso_textura(REC_UI_MOLDURA_FINA);
+    k = (float)m.width / TEMA_MOLDURA_FINA_LADO;
+    anotar_quadro(r, borda * 0.5f);
+    sombra_do_quadro(r, alfa, 0);
+    DrawRectangleRec(dentro, Fade(fundo, alfa));
+    nove_fatias(m, TEMA_MOLDURA_FINA_FATIA * k, TEMA_MOLDURA_FINA_FATIA * k, r,
+                borda * TEMA_MOLDURA_FINA_FATIA / TEMA_MOLDURA_FINA_FAIXA, alfa);
+}
+
 void ui_painel_cenario(Rectangle r, float alfa) {
     if (!desenhar_arte(r, alfa, 1)) desenhar_quadro(r, UI_QUADRO_BORDA, alfa, 1);
 }
@@ -464,12 +485,18 @@ void ui_titulo_contornado(const char *texto, float cx, float y, float tamanho, f
        raios ate c (um raio so deixaria buracos nas curvas das letras). Fora
        do ui_escrever: e o fundo das letras, nao outro texto (a conferencia
        de leitura mede o creme contra ele). */
-    for (int r = 1; r <= 4; r++)
-        for (int k = 0; k < 24; k++) {
-            float ang = k * 2.0f * PI / 24.0f, d = c * r / 4.0f;
-            DrawTextEx(f, texto, (Vector2){ p.x + d * cosf(ang), p.y + d * sinf(ang) }, tam, 1.0f,
-                       Fade(TEMA_COR_CONTORNO, a));
-        }
+    {   /* num FADE (a < 1), cada copia leva so o alfa que, somado ao das
+           outras que caem no mesmo ponto (umas 48), da o alfa pedido: sem
+           isso o contorno saturava e o texto meio apagado aparecia como
+           uma mancha escura. Aceso (a = 1), igual a antes. */
+        float ac = a >= 1.0f ? 1.0f : 1.0f - powf(1.0f - a, 1.0f / 48.0f);
+        for (int r = 1; r <= 4; r++)
+            for (int k = 0; k < 24; k++) {
+                float ang = k * 2.0f * PI / 24.0f, d = c * r / 4.0f;
+                DrawTextEx(f, texto, (Vector2){ p.x + d * cosf(ang), p.y + d * sinf(ang) }, tam, 1.0f,
+                           Fade(TEMA_COR_CONTORNO, ac));
+            }
+    }
     ui_escrever(FONTE_TITULO, texto, p, tam, 1.0f, cor);
 }
 

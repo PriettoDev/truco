@@ -7,14 +7,15 @@
  *   deslize  = 13 por distribuicao (12 cartas e a vira) + 1 por jogada
  *              + as cartas que voltam ao monte no fim de cada rodada;
  *   pouso    = 1 por jogada;   vira = 1 por distribuicao (ao encostar);
- *   ponto    = 1 por ficha "+N PONTOS" que aparece (quem confirma o fim
- *              da mao antes dela, ANIMA_FIM_MAO_FICHA0, nao a ve: sem som);   mao subindo = 1 por vez e por resposta
+ *   ponto    = 1 por "+N" que aparece na placa do fim da mao
+ *              (ANIMA_FIM_MAO_MAIS0; no empate nao ha "+N");   mao subindo = 1 por vez e por resposta
  *              de quem tem cartas na mao;
  *   recolher = embaralhar = 1 por fim de mao;
  *   truco / seis / doze = 1 por anuncio do nivel;   vitoria = 1 por partida.
  * E nenhum som (fora o deslize, uma carta cada) duas vezes no mesmo quadro.
- * A carta sob o mouse e o MURAL sao conferidos a parte, com roteiros de
- * entrada (o mouse indo e vindo, o MURAL abrindo e fechando pelo jogo).
+ * A carta sob o mouse e a musica do fim de partida sao conferidas a parte,
+ * com roteiros (o mouse indo e vindo; o MURAL do menu, que nao a toca, e a
+ * tela de fim com a vitoria tocando e depois sem ela).
  * Sai com 1 se algo falhar.
  */
 #include <stdio.h>
@@ -66,35 +67,42 @@ static void conferir_mouse(void) {
     roteiro_mouse("mouse indo devagar, saindo e voltando", ida, 180, DT, 5);
 }
 
-/* O MURAL pelo jogo: abrir e fechar no menu duas vezes; cada abrir e cada
-   fechar uma vez so, com o MURAL parado aberto no meio. */
-static void conferir_mural(void) {
+/* A MUSICA DO FIM DE PARTIDA: o MURAL do menu aberto e fechado pelo jogo
+   nao a toca; na tela de fim ela comeca so quando o som da vitoria acaba,
+   uma vez, segue com a tela aberta e sai uma vez quando a tela fecha.
+   Duas partidas seguidas. */
+static void conferir_musica_fim(void) {
     static PartidaGui partida;
     static Jogo jogo;
     SonsPartida s;
-    int abriu = 0, fechou = 0;
+    int comecou = 0, saiu = 0, antesDaVitoria = 0;
     sons_partida_reiniciar(&s);
     jogo_iniciar(&jogo, &partida);
+    jogo_soltar_entrada(&jogo, 0);
+    jogo_abrir_mural(&jogo);
+    for (int q = 0; q < 90; q++) {   /* o MURAL do menu: nada */
+        int m = sons_partida_musica_fim(&s, jogo.tela == JOGO_FIM, 0);
+        comecou += (m > 0);
+        saiu += (m < 0);
+    }
+    conferir("musica do fim no MURAL do menu", 0, comecou + saiu);
     for (int vez = 0; vez < 2; vez++) {
-        jogo_soltar_entrada(&jogo, 0);   /* o clique de antes ja foi solto */
-        jogo_abrir_mural(&jogo);
-        for (int q = 0; q < 90; q++) {
-            int m = sons_partida_mural(&s, jogo.tela == JOGO_MENU && jogo.vendoMural);
-            abriu += (m > 0);
-            fechou += (m < 0);
-            jogo_atualizar(&jogo, DT);
+        /* tela de fim: 2,8 s de vitoria tocando, depois 5 s sem ela */
+        for (int q = 0; q < 470; q++) {
+            int m = sons_partida_musica_fim(&s, 1, q < 168);
+            if (m > 0 && q < 168) antesDaVitoria++;
+            comecou += (m > 0);
+            saiu += (m < 0);
         }
-        jogo_soltar_entrada(&jogo, 0);
-        jogo_fechar_mural(&jogo);
-        for (int q = 0; q < 90; q++) {
-            int m = sons_partida_mural(&s, jogo.tela == JOGO_MENU && jogo.vendoMural);
-            abriu += (m > 0);
-            fechou += (m < 0);
-            jogo_atualizar(&jogo, DT);
+        for (int q = 0; q < 60; q++) {   /* de volta ao menu (ou revanche) */
+            int m = sons_partida_musica_fim(&s, 0, 0);
+            comecou += (m > 0);
+            saiu += (m < 0);
         }
     }
-    conferir("MURAL abrindo", 2, abriu);
-    conferir("MURAL fechando", 2, fechou);
+    conferir("musica do fim comecando antes da vitoria acabar", 0, antesDaVitoria);
+    conferir("musica do fim comecando", 2, comecou);
+    conferir("musica do fim saindo", 2, saiu);
 }
 
 int main(void) {
@@ -139,9 +147,10 @@ int main(void) {
                     anuncio[v >= 12 ? 2 : (v >= 6 ? 1 : 0)]++;
                 }
             }
-            /* a ficha apareceu neste quadro */
-            if (jogo.tela == JOGO_PARTIDA && partida.estado == PARTIDA_FIM_MAO && partida.tempoNoEstado >= ANIMA_FIM_MAO_FICHA0 &&
-                (antes != PARTIDA_FIM_MAO || tempoAntes < ANIMA_FIM_MAO_FICHA0))
+            /* o "+N" apareceu neste quadro */
+            if (jogo.tela == JOGO_PARTIDA && partida.estado == PARTIDA_FIM_MAO && partida.tempoNoEstado >= ANIMA_FIM_MAO_MAIS0 &&
+                (antes != PARTIDA_FIM_MAO || tempoAntes < ANIMA_FIM_MAO_MAIS0) && partida.pontosDaMao > 0 &&
+                (partida.duplaVencedoraMao == 0 || partida.duplaVencedoraMao == 1))
                 fimMao++;
             tempoAntes = partida.tempoNoEstado;
             if (jogo.tela == JOGO_PARTIDA && partida.qtdRodadaVoltando > 0 && voltandoAntes == 0)
@@ -175,8 +184,8 @@ int main(void) {
                 else partida_responder(&partida, RESPOSTA_ACEITAR);
                 break;
             case PARTIDA_FIM_MAO:
-                /* metade confirma logo (antes da ficha), metade espera 1 s */
-                if (!esperaFim || partida.tempoNoEstado >= 1.0f) partida_confirmar(&partida);
+                /* metade adianta com o clique, metade espera a placa sumir sozinha */
+                if (!esperaFim) partida_confirmar(&partida);
                 break;
             case PARTIDA_COBERTURA:
             case PARTIDA_COBERTURA_RESPOSTA:
@@ -224,8 +233,8 @@ int main(void) {
            total[SOM_RECOLHER], total[SOM_EMBARALHAR], total[SOM_PONTO], total[SOM_TRUCO], total[SOM_SEIS],
            total[SOM_DOZE], total[SOM_VITORIA]);
     conferir_mouse();
-    conferir_mural();
-    printf("SONS: carta sob o mouse e MURAL conferidos por roteiro\n");
+    conferir_musica_fim();
+    printf("SONS: carta sob o mouse e musica do fim de partida conferidas por roteiro\n");
     if (falhas) {
         printf("FALHOU: %d diferencas\n", falhas);
         return 1;

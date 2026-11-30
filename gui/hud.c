@@ -213,6 +213,19 @@ Rectangle hud_area_arte_do_time(int dupla) {
 #define METADE_NOME           34.0f   /* tamanho maximo do nome (encolhe para caber) */
 #define METADE_PONTOS         74.0f
 
+/* Os pontos do time; com PULSO (o "+N" do fim da mao chegou), o numero
+   cresce e volta, com um clarao dourado atras. cx e o centro, y o alto do
+   numero parado. */
+static void pontos_do_time(const HudDados *d, int dupla, float cx, float y, float tam) {
+    float p = d->pontosPulso[dupla], k = 1.0f + 0.30f * p;
+    if (p > 0.0f) {
+        Vector2 c = { cx, y + tam * 0.55f };
+        DrawCircleGradient(c, tam * (0.6f + 0.5f * (1.0f - p)),
+                           Fade(ColorBrightness(TEMA_COR_MOLDURA, 0.4f), 0.75f * p), Fade(TEMA_COR_MOLDURA, 0.0f));
+    }
+    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), cx, y - tam * (k - 1.0f) * 0.5f, tam * k, TEMA_COR_TEXTO);
+}
+
 static void metade_com_arte(const HudDados *d, int dupla, Rectangle h) {
     int direita = (dupla == 1);   /* o vermelho e espelhado: dupla na ponta direita */
     Texture2D t = recurso_textura(direita ? REC_UI_TIME_VERMELHO : REC_UI_TIME_AZUL);
@@ -234,7 +247,7 @@ static void metade_com_arte(const HudDados *d, int dupla, Rectangle h) {
         DrawRectangleGradientV((int)h.x, topo, (int)h.width, emenda - topo, nada, Fade(escura, 0.70f));
         DrawRectangleGradientV((int)h.x, emenda, (int)h.width, base - emenda, Fade(escura, 0.70f), Fade(escura, 0.95f));
     }
-    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), px, h.y - 6.0f, METADE_PONTOS, TEMA_COR_TEXTO);
+    pontos_do_time(d, dupla, px, h.y - 6.0f, METADE_PONTOS);
     ui_giz_que_cabe(FONTE_TITULO, d->times[dupla] ? d->times[dupla] : "", h.x + h.width * 0.5f,
                     h.y + h.height - METADE_FAIXA + (METADE_FAIXA - METADE_NOME) * 0.5f - 2.0f, METADE_NOME,
                     h.width - 16.0f, TEMA_COR_TEXTO);
@@ -259,8 +272,7 @@ static void metade_do_time(const HudDados *d, int dupla, Rectangle h) {
     ui_giz_que_cabe(FONTE_TITULO, d->times[dupla] ? d->times[dupla] : "", h.x + h.width * 0.5f, h.y + 2.0f, 40.0f,
                     h.width - 16.0f, TEMA_COR_TEXTO);
     arte_do_time(dupla, arte, d->tempo);
-    ui_giz(FONTE_TITULO, TextFormat("%d", d->pontos[dupla]), col.x + col.width * 0.5f, col.y - 4.0f, PLACAR_PONTOS,
-           TEMA_COR_TEXTO);
+    pontos_do_time(d, dupla, col.x + col.width * 0.5f, col.y - 4.0f, PLACAR_PONTOS);
 }
 
 /* "VALE 1 -> 3?" enquanto o pedido nao foi respondido, pulsando. A seta
@@ -314,6 +326,23 @@ static void meio_do_placar(const HudDados *d, Rectangle m) {
     }
     for (int i = 0; i < 3; i++)
         bolinha_rodada((Vector2){ cx + (i - 1) * 40.0f, m.y + m.height - 22.0f }, d->resultados[i], d->bolinhasAlfa);
+}
+
+Vector2 hud_ponto_dos_pontos(int dupla, float *tamanho) {
+    Rectangle in = por_dentro(HUD_PLACAR);
+    float metade = (in.width - PLACAR_MEIO) * 0.5f;
+    Rectangle h = { dupla == 0 ? in.x : in.x + metade + PLACAR_MEIO, in.y, metade, in.height };
+    if (recurso_existe(dupla == 1 ? REC_UI_TIME_VERMELHO : REC_UI_TIME_AZUL)) {
+        float wd = h.width * METADE_DEGRADE_DENTRO;
+        if (tamanho) *tamanho = METADE_PONTOS;
+        return (Vector2){ dupla == 1 ? h.x + wd * 0.5f : h.x + h.width - wd * 0.5f, h.y - 6.0f + METADE_PONTOS * 0.55f };
+    }
+    {   /* sem a arte: a coluna dos pontos (metade_do_time) */
+        float s = h.height - 50.0f;
+        Rectangle col = { dupla == 1 ? h.x + 10.0f : h.x + s + 18.0f, h.y + 44.0f, h.width - s - 30.0f, h.height - 44.0f };
+        if (tamanho) *tamanho = PLACAR_PONTOS;
+        return (Vector2){ col.x + col.width * 0.5f, col.y - 4.0f + PLACAR_PONTOS * 0.55f };
+    }
 }
 
 Rectangle hud_area_vale(void) {
@@ -476,6 +505,7 @@ HudAcao hud_atualizar(const HudDados *dados, Vector2 mouse, float dt) {
     float alvo[QTD_BOTOES] = { 0 };
 
     sobreBotao = 0;
+    if (dados->semBotoes) n = 0;   /* escondidos: nenhum clique */
     for (int i = 0; i < n; i++) {
         /* Desativado nao destaca nem recebe clique: ninguem acha que travou. */
         if (!b[i].ativo || !CheckCollisionPointRec(mouse, b[i].area)) continue;
@@ -508,6 +538,9 @@ void hud_desenhar(const HudDados *dados) {
     desenhar_ordem(dados);
     desenhar_placar(dados);
     desenhar_cartas_fortes(dados);
+    /* no ponto da mao e na passagem para o fim de partida, os botoes da
+       mesa saem antes dos do fim entrarem (nunca os dois juntos) */
+    if (dados->semBotoes) return;
     if (dados->resposta) {
         desenhar_resposta(dados, b, n);
         return;

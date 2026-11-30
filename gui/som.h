@@ -29,10 +29,12 @@ void som_iniciar(void);     /* depois do InitWindow; a musica comeca aqui */
 void som_encerrar(void);
 void som_tocar(SomId id);   /* nada acontece sem o arquivo ou com o som desligado */
 void som_atualizar(float dt);   /* a musica: laco, entrada e abaixar sob os gritos */
-/* A musica do MURAL (nao e laco): abrir toca do comeco, com entrada, e
-   abaixa a de fundo; fechar (ou o fim do arquivo) cruza as duas de volta. */
+/* A musica do FIM DE PARTIDA (mural.ogg, nao e laco): abrir toca do
+   comeco, com entrada, e abaixa a de fundo; fechar (ou o fim do arquivo)
+   cruza as duas de volta. Quando ela comeca sai de sons_partida.c. */
 void som_mural_abrir(void);
 void som_mural_fechar(void);
+int som_tocando(SomId id);   /* algum som do grupo ainda soa (a vitoria, para a musica do fim) */
 void som_alternar_mudo(void);
 int som_mudo(void);
 const char *som_nome(SomId id);   /* o arquivo (sem extensao) do primeiro som do grupo */

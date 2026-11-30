@@ -270,7 +270,7 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   atrás de um objeto. Um objeto pode cobrir até 30% de uma carta de leque
   (oclusão certa), com a ponta de cada carta à vista para contar as
   cartas; nunca a zona, a mão, os botões, o placar, as cartas mais fortes
-  nem sair da tela (a plaquinha da rodada pode cobrir um objeto). As
+  nem sair da tela (a placa da rodada pode cobrir um objeto). As
   cartas são testadas como
   quadriláteros convexos (eixo separador), não pelos retângulos.
 - VERSO DAS CARTAS (28/11/2026): ui/verso_carta.png, 400 x 600, VINHO
@@ -412,7 +412,11 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
 ## Telas (jogo.c, sem raylib; uma tela_*.c para cada)
 - MENU → ABERTURA → PARTIDA → FIM; do FIM: REVANCHE (mesmos nomes, direto
   para a abertura), MENU PRINCIPAL (trocar nomes), VAR e SAIR. ESC na
-  partida abre "Voltar ao menu?" e pausa.
+  partida abre "Voltar ao menu?" e pausa: o jogo inteiro borra (o
+  borrão da troca de jogador) e escurece por trás, e o quadro de bar
+  (ui/quadro.png) entra crescendo de 94% em 0,25 s (ANIMA_SAIDA_ENTRADA,
+  Jogo.tempoSaida), com SIM e NÃO (a tecla ESC dentro) no padrão dos
+  botões; nenhuma carta se lê pelo borrão.
 - ENTRADA PRESA (22/11/2026): ao trocar de tela, o clique (ou ENTER/ESPAÇO)
   que trocou fica preso até ser solto; nenhum botão da tela nova o aceita
   (jogo_soltar_entrada, no teste). E todo quadro termina o desenho: um
@@ -421,7 +425,7 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
 - Peças únicas (ui.c): o QUADRO DE BAR em duas versões: a ARTE
   (ui/quadro.png, 480 x 480 em 9 fatias de 88, fatia medida na imagem;
   na tela, 44 px de borda e a lousa a 40 px da beirada) só nos PAINÉIS
-  GRANDES (colunas do menu, fim, MURAL, VAR e VEZ DE: ui_painel_cenario e
+  GRANDES (colunas do menu, fim, MURAL, VAR, VEZ DE, ponto da mão e ESC: ui_painel_cenario e
   ui_painel_arte; o conteúdo fica dentro da lousa e a conferência dos
   quadros mede assim); a MOLDURA FINA PINTADA (ui/moldura_fina.png, 480
   x 480 em 9 fatias: faixa de 26 e fatia de 34, a tachinha e a curva de
@@ -429,9 +433,12 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   tachinhas dourados; gui/ferramentas/moldura.py) nos TRÊS PAINÉIS DO
   TOPO da partida (ui_quadro_fino, 28/11/2026): a madeira com 16 px, a
   espessura da moldura em código, sobre a lousa; a área útil não muda;
+  também nas PLACAS DOS TIMES (fim da rodada e o VS:
+  ui_quadro_fino_cor, com o fundo no tom do time no lugar da lousa); o
+  QUADRO DE BAR também no ponto da mão e no "Voltar ao menu?" (ESC);
   e a moldura fina EM CÓDIGO (madeira e lousa, com um fio dourado de 2
   px na beirada, 1,5 nas finas, para combinar com o filete da arte) em
-  todo o resto: campos, plaquinhas, o painel do ESC, a abertura e, sem
+  todo o resto: campos, plaquinhas, a abertura e, sem
   o arquivo, o topo da partida; as abas já têm o contorno dourado; BOTÕES de cor
   sólida; a DICA DE TECLA (ui_dica: só a tecla de 54 px, clara, com a
   sombra embaixo, sem contorno, sem pílula e sem frase ao lado; dentro do
@@ -439,7 +446,7 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   lugar de toda frase de instrução, igual em todas as telas (JOGAR e
   REVANCHE com ENTER, NÃO do ESC e FECHAR com ESC; o
   ESPAÇO com o ÍCONE DE CLIQUE ao lado, ui_icone_clique, onde o clique
-  também continua: fim da mão e VEZ DE; o TAB funciona no menu e no fim
+  também continua: VEZ DE; o TAB funciona no menu e no fim
   sem ser anunciado); a SOMBRA MACIA (ui_sombra:
   textura borrada gerada em código, em 9 fatias, só para baixo; pesos
   TEMA_SOMBRA_* em tema.h: tecla, peça e painel grande) em toda peça de
@@ -499,7 +506,9 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   cobrindo a tela e recortada pela diagonal; 28/11/2026), cada arte
   entrando pelo seu lado e depois respirando (1%, ANIMA_ABERTURA_ARTE_
   RESPIRA), VS batendo com tremor e clarão, o nome de cada jogador
-  embaixo do próprio rosto e os times embaixo; 3,6 s, pulável. O VS é o
+  embaixo do próprio rosto (chip escuro com o fio dourado de 2 px) e os
+  times embaixo, cada um numa placa com a moldura fina pintada, o fundo no
+  tom vivo do time e o nome em creme (29/11/2026); 3,6 s, pulável. O VS é o
   letreiro pintado (abertura/vs.png, letreiros.py), 480 px de altura
   parado, na proporção da arte. Sem as
   artes, a reserva antiga: fundo em degradê e os avatares de corpo
@@ -518,10 +527,18 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   px) e o SOM do grito; só nela o letreiro pode passar por cima dos
   painéis do topo; PERMANÊNCIA (TRUCO 1,4 s, SEIS 1,7, DOZE 2,2) respira
   (escala ±2%, balanço de 1°) e um brilho varre a palavra uma vez (fatias
-  da arte somadas, sem shader); SEIS mais raios girando devagar atrás e
-  faíscas; DOZE tudo isso, mais anéis, confete dourado caindo, clarão
-  dourado claro na batida (#FFE9B0, até 45%) e vinheta escurecendo em volta (tabela NIVEIS). Os raios, as
-  faíscas e o confete nunca sobem acima de y 184. SAÍDA (0,25 s) encolhe
+  da arte somadas, sem shader). EFEITOS QUE SAEM DE TRÁS do letreiro
+  (29/11/2026; nada de raios sólidos nem anéis finos, chapados ao lado da
+  arte pintada; tabela NIVEIS): TRUCO só o HALO macio (ui_brilho aditivo,
+  dourado, pulsando devagar) e algumas PARTÍCULAS de luz (pontos
+  desfocados dourados e creme subindo devagar); SEIS mais partículas, a
+  ONDA DE CHOQUE da batida (anel largo e difuso, deitado, que abre e some
+  em 0,45 s) e 6 CARTAS do próprio baralho (versos e faces, do atlas:
+  cartas_mesa_carta_2d) saindo do centro em leque, girando, crescendo um
+  pouco, desacelerando e caindo sumindo; DOZE tudo isso com 12 cartas em
+  duas levas, confete dourado caindo, clarão dourado claro na batida
+  (#FFE9B0, até 45%) e vinheta nas beiradas. Tudo desenhado ANTES da
+  palavra (nunca por cima dela) e nada acima de y 184. SAÍDA (0,25 s) encolhe
   e some em direção ao VALE do placar, que dá um PULSO (0,30 s,
   HudDados.valePulso) quando o letreiro chega; só então vem a cobertura
   de quem responde (e depois os botões). Clique ou ESPAÇO na permanência
@@ -536,22 +553,48 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   teclas 1, 2, 3 dentro e só um halo dourado claro, aditivo, que respira
   de 20% a 45% em volta (sem moldura), e o VAR acima deles; nada escurece a tela.
   Aviso curto com o nome da manilha jogada (ZAP, COPAS, ESPADILHA, OUROS).
-- FIM DA MÃO (telas_fim_mao): faixa de lado a lado CENTRADA na tela (y
-  540, 440 px), miolo a 88%, bordas em degradê curto (40 px) e um fio de 3
-  px na cor do time logo dentro de cada borda; fora dela a mesa escurece
-  35%. Bloco centrado dentro da faixa, com o mesmo espaço entre os níveis:
-  "FIM DA MÃO" (dourado, espaçado), o time (grande, na cor dele), a ficha
-  "+N PONTOS", "<time> correu" quando houver, e ESPAÇO + ícone de clique (24
-  px entre os dois). Entrada (ANIMA_FIM_MAO_*): a faixa abre do centro, o
-  nome cresce de 85%, passa 4% e assenta, a ficha pulsa e conta de 0 a N,
-  as teclas por último; SAÍDA no começo do estado seguinte (recolher ou
-  fim de partida), na ordem inversa, em 0,2 s, a partir de como estava. A
-  conferência mede o bloco a até 8 px do centro da faixa, a faixa a até 2
-  px do centro da tela e o maior passo por quadro (nada salta). A
-  PLAQUINHA DA RODADA é só o quadro com a sombra macia (sem contorno
-  colorido; nenhuma moldura tem contorno colorido em volta), com 48 px de
-  folga de cada lado do nome, até 640 px (TELAS_RESULTADO_RODADA); entra
-  crescendo de 85% e sai igual no fim da apuração (ANIMA_PLACA_*).
+- A ARTE DO TIME NAS PLACAS (telas_partida.c, arte_do_time; 29/11/2026),
+  regra das duas placas abaixo: a arte (ui/time_azul.png,
+  time_vermelho.png) entra NÍTIDA, a 85%, cobrindo a placa inteira; a
+  dupla fica numa ponta (azul à esquerda, vermelho à direita), com o rosto
+  inteiro, ocupando no máximo 44% da largura, e a parte LISA da arte (só a
+  cor do time) é esticada no resto (colunas vizinhas da mesma imagem: sem
+  emenda). O TEXTO vai só na parte lisa, nunca sobre a dupla: fonte de
+  título em creme, SEM contorno, só uma sombra macia e curta (2 px, 35%);
+  a leitura vem de um degradê escuro do tom do time sob o texto (um só,
+  nascendo junto da dupla). Sem time: a lousa.
+- FIM DA RODADA (telas_resultado_rodada): na LATERAL ESQUERDA
+  (TELAS_RESULTADO_RODADA, 560 x 190, embaixo à esquerda), fora do centro
+  da mesa (nunca cobre o monte, a vira nem as jogadas; a conferência de
+  sobreposição a testa com os leques, os crachás, o HUD e a mão; ela pode
+  cobrir um objeto): moldura fina com o fundo no tom do time e a arte,
+  "RODADA" pequeno em dourado claro (TEMA_COR_ROTULO_PLACA) e o nome
+  grande embaixo, na parte lisa. Entra DESLIZANDO da esquerda (freando) e
+  sai sozinha deslizando de volta, no fim da apuração (telas_placa_alfa,
+  ANIMA_PLACA_*). Empate: a lousa com "EMPATE".
+- PONTO DA MÃO (estado FIM_MAO, telas_fim_mao; 29/11/2026): um momento
+  próprio, no padrão do MURAL. O jogo atrás BORRA e escurece (main_gui.c,
+  alfa_do_borrao), com o PLACAR nítido por cima; no centro, o painel
+  grande (TELAS_PONTO_PAINEL, 1100 x 520) no quadro de bar com a arte do
+  time nítida na lousa e, na parte lisa: "PONTO PARA" pequeno em dourado
+  claro, o nome do time grande e o "+N" bem grande em dourado num
+  MEDALHÃO (disco escuro do tom do time com aro dourado); embaixo, a
+  dica ESPAÇO com o ícone do clique. Empate: o mesmo painel em lousa com
+  "MÃO EMPATADA". Tempos ANIMA_FIM_MAO_*: entra em 0,25 s (crescendo de
+  94%); o "+N" estala no medalhão em 0,25 s (o ponto.wav toca); em 1,3 s
+  uma cópia dele voa (0,5 s, em arco) até os pontos do time no placar
+  (hud_ponto_dos_pontos), que só então SOMAM e PULSAM (0,4 s,
+  HudDados.pontosPulso); a dica acende em 0,6 s. NÃO TRAVA: segue sozinho
+  2,6 s depois de aparecer (depois de uma corrida, só quando a mão
+  baixou); ESPAÇO ou clique adiantam, depois da trava (se antes da
+  chegada, os pontos somam e pulsam no começo do estado seguinte). A
+  SAÍDA (0,25 s, no começo do recolher ou do fim de partida) fecha o
+  painel e desfaz o borrão a partir de como estava. Os BOTÕES DA MESA
+  (PEDIR TRUCO, VAR) somem no ponto da mão e no fim de partida
+  (HudDados.semBotoes; nem desenham nem aceitam clique): nunca aparecem
+  junto com os do fim (REVANCHE, MENU PRINCIPAL...). A conferência mede o
+  painel no centro da tela, o texto, o medalhão e a dica dentro da parte
+  lisa (14 W, nos dois times e no empate) e o maior passo por quadro.
 - Nomes que mudaram (HISTÓRICO -> MURAL etc.): tabela em
   gui/LEIAME.md, "O que mudou de nome".
 - SOM (29/11/2026): arquivos opcionais em assets/sons/ (ogg, ou wav),
@@ -562,20 +605,22 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   carta pelo inventário e pelos tempos do anima.h, nunca atraso fixo;
   gui/som.c só toca. Volumes em tema.h (TEMA_SOM_*): música 0,22, cartas
   e clique 0,20 (nunca cobrem a música), carta sob o mouse 0,12, vira
-  0,18, ponto 0,45, gritos 0,55, vitória 0,50, MURAL 0,22. Momentos:
+  0,18, ponto 0,45, gritos 0,55, vitória 0,50, música do fim 0,22. Momentos:
   clique em todo botão; carta_desliza (3 variações) em cada carta que
   começa a andar (o recolhimento toca o recolher, uma vez); carta_pousa
   (2 alternadas, tom ±4%) no pouso da jogada e, mais baixo, quando a vira
   encosta no monte; carta_sobe quando a mão sobe (só com cartas);
   carta_mouse ao entrar numa carta da mão parada no alto (uma vez por
   carta, 0,08 s no mínimo, ANIMA_SOM_MOUSE_INTERVALO); embaralhar no
-  embaralhar; ponto quando a ficha do fim da mão aparece
-  (ANIMA_FIM_MAO_FICHA0; quem confirma antes não a vê); truco/seis/doze
+  embaralhar; ponto quando o "+N" aparece na placa do fim da mão
+  (ANIMA_FIM_MAO_MAIS0; no empate, nada); truco/seis/doze
   quando o letreiro aparece; vitória ao entrar no fim. MÚSICA em laço do
-  menu ao fim, entra em 2 s e cai à metade sob os gritos e a vitória. O
-  MURAL (menu ou aba do fim) toca mural.ogg do começo, entrando em 0,5 s,
-  com a de fundo a 35%; ao fechar, ou nos últimos 1,5 s do arquivo, as
-  duas cruzam de volta em 1,5 s. M cala tudo (volume geral). Sem os
+  menu ao fim, entra em 2 s e cai à metade sob os gritos e a vitória. A
+  MÚSICA DO FIM DE PARTIDA (mural.ogg; o MURAL do menu não toca música):
+  começa quando o som da vitória termina (sons_partida_musica_fim,
+  som_tocando), entrando em 0,5 s, com a de fundo a 35%, e toca com a
+  tela de fim aberta (abas ESTATÍSTICAS e MURAL); ao sair da tela de fim,
+  ou nos últimos 1,5 s do arquivo, as duas cruzam de volta em 1,5 s. M cala tudo (volume geral). Sem os
   arquivos, silêncio sem erro. Nada muda regra.
 - FIM (tela_fim.c): o bar escurecido andando de lado; as laterais só com
   o fundo (os bonecos de pé saíram em 28/11/2026); no topo, a FRASE DE

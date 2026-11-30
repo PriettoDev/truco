@@ -83,6 +83,8 @@ typedef struct {
     float bolinhasAlfa;   /* 1: as bolinhas das rodadas acesas; apagam suave no recolher */
     int valorPedido;      /* pedido pendente (0 = nenhum): "VALE 1 -> 3?" */
     float valePulso;      /* 0 a 1: o VALE pulsa quando o letreiro do pedido chega nele */
+    float pontosPulso[2]; /* 0 a 1: os pontos do time pulsam quando o "+N" do fim da mao chega */
+    int semBotoes;        /* 1: nenhum botao da mesa (o ponto da mao e a passagem para o fim de partida) */
 
     /* Botoes. Rotulos prontos (vem de partida_nome_do_valor), para o HUD
        nao conhecer a sequencia de valores. Desativado = cinza, sem clique. */
@@ -108,6 +110,9 @@ void hud_desenhar(const HudDados *dados);
 Rectangle hud_area_arte_do_time(int dupla);
 /* O VALE no meio do placar (a saida do letreiro do pedido vai para ele). */
 Rectangle hud_area_vale(void);
+/* O meio dos pontos do time no placar (o "+N" do fim da mao voa ate ele)
+   e o tamanho da letra deles. */
+Vector2 hud_ponto_dos_pontos(int dupla, float *tamanho);
 
 /* A faixa do nome na base de cada metade do placar (com a arte do time):
    os rostos ficam acima dela (conferir_placar_rostos). */

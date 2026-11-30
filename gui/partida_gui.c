@@ -33,7 +33,7 @@
  *   +------------------------------|    APURANDO    |  1,5 s
  *                                  +-------+--------+
  *                                          | mao terminou
- *                                  +-------v--------+  clique
+ *                                  +-------v--------+  1,6 s sozinho (clique adianta)
  *        RECOLHENDO <--------------|    FIM_MAO     |-----------+
  *        1,2 s (clique pula),      +----------------+           | uma dupla fez 12
  *        depois INICIO_MAO         (ninguem chegou a 12)        |
@@ -64,8 +64,8 @@
  * DISTRIBUINDO e RECOLHENDO eles so pulam a animacao, e na permanencia do
  * ANUNCIO_PEDIDO pulam para a saida dele (partida_pular_animacao), nunca
  * confirmam a tela seguinte.
- * Nas telas que esperam clique (as coberturas, RESPOSTA, FIM_MAO,
- * FIM_PARTIDA) e na escolha da carta, o clique so vale depois de
+ * Nas telas que esperam clique (as coberturas, RESPOSTA e FIM_PARTIDA;
+ * FIM_MAO acaba sozinho, mas o clique adianta) e na escolha da carta, o clique so vale depois de
  * PARTIDA_TEMPO_TRAVA, para um clique duplo nao passar direto pela tela
  * seguinte.
  */
@@ -590,6 +590,19 @@ int partida_jogar_carta(PartidaGui *p, int pos) {
     return 1;
 }
 
+/* O fim da mao acaba sozinho (ANIMA_FIM_MAO_DURA) ou pelo clique: main.c
+   509-510, a partida acaba quando uma dupla chega a 12; senao as cartas
+   voltam ao monte e vem a mao seguinte. */
+static void sair_do_fim_mao(PartidaGui *p) {
+    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
+        p->duplaVencedoraPartida = (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER) ? 0 : 1;
+        if (p->historico) finalizarPartidaHistorico(p->historico);   /* main.c 522 */
+        mudar_estado(p, PARTIDA_FIM_PARTIDA);
+    } else {
+        mudar_estado(p, PARTIDA_RECOLHENDO);   /* as cartas voltam ao monte */
+    }
+}
+
 int partida_confirmar(PartidaGui *p) {
     /* Trava: nas telas que esperam clique, o primeiro 0,3 s nao conta; nas
        coberturas, o giro inteiro da camera. */
@@ -603,14 +616,7 @@ int partida_confirmar(PartidaGui *p) {
         mudar_estado(p, PARTIDA_RESPOSTA);
         return 1;
     case PARTIDA_FIM_MAO:
-        /* main.c 509-510: a partida acaba quando uma dupla chega a 12. */
-        if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
-            p->duplaVencedoraPartida = (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER) ? 0 : 1;
-            if (p->historico) finalizarPartidaHistorico(p->historico);   /* main.c 522 */
-            mudar_estado(p, PARTIDA_FIM_PARTIDA);
-        } else {
-            mudar_estado(p, PARTIDA_RECOLHENDO);   /* as cartas voltam ao monte */
-        }
+        sair_do_fim_mao(p);   /* o clique adianta a placa */
         return 1;
     case PARTIDA_FIM_PARTIDA:
         partida_iniciar(p);
@@ -685,6 +691,11 @@ void partida_atualizar(PartidaGui *p, float dt) {
         break;
     case PARTIDA_ANUNCIO_PEDIDO:
         if (p->tempoNoEstado >= partida_tempo_anuncio(p)) mudar_estado(p, PARTIDA_COBERTURA_RESPOSTA);
+        break;
+    case PARTIDA_FIM_MAO:
+        /* a placa some sozinha e a mao seguinte comeca (ritmo, nao regra);
+           depois de uma corrida, so quando a mao ja baixou (a trava) */
+        if (p->tempoNoEstado >= ANIMA_FIM_MAO_DURA && p->tempoNoEstado >= partida_trava(p)) sair_do_fim_mao(p);
         break;
     case PARTIDA_APURANDO:
         if (p->tempoNoEstado < PARTIDA_TEMPO_APURACAO) break;

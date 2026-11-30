@@ -75,6 +75,10 @@ static float vira_de_costas_no_painel(void) {
     return 0.0f;
 }
 
+/* Quanto o fim da mao durou (o clique adianta): a saida da placa e os
+   pontos do placar partem dai. */
+static float fimMaoDurou;
+
 static HudDados dados_do_hud(void) {
     HudDados d = { 0 };
     char nome[16];
@@ -105,6 +109,23 @@ static HudDados dados_do_hud(void) {
     }
     d.pontos[0] = partida_pontos(&partida, 0);
     d.pontos[1] = partida_pontos(&partida, 1);
+    {   /* FIM DA MAO: os pontos do time so SOMAM quando o "+N" chega ao
+           placar (o modulo ja somou), e ai pulsam; se o clique adiantou
+           antes da chegada, somam e pulsam no comeco do estado seguinte */
+        int dv = partida.duplaVencedoraMao;
+        if ((dv == 0 || dv == 1) && partida.pontosDaMao > 0) {
+            float desde = -1.0f;
+            if (e == PARTIDA_FIM_MAO) {
+                if (partida.tempoNoEstado < ANIMA_FIM_MAO_CHEGA) d.pontos[dv] -= partida.pontosDaMao;
+                else desde = partida.tempoNoEstado - ANIMA_FIM_MAO_CHEGA;
+            } else if (e == PARTIDA_RECOLHENDO || e == PARTIDA_FIM_PARTIDA) {
+                desde = fimMaoDurou < ANIMA_FIM_MAO_CHEGA ? partida.tempoNoEstado
+                                                          : partida.tempoNoEstado + fimMaoDurou - ANIMA_FIM_MAO_CHEGA;
+            }
+            if (desde >= 0.0f && desde < ANIMA_FIM_MAO_PULSO) d.pontosPulso[dv] = 1.0f - desde / ANIMA_FIM_MAO_PULSO;
+            if (d.pontos[dv] < 0) d.pontos[dv] = 0;
+        }
+    }
     d.valorMao = partida.mao.aposta.valor;
     for (int i = 0; i < 3; i++) d.resultados[i] = partida.mao.resultados[i];
     d.vira = partida.mesa.vira;
@@ -113,6 +134,7 @@ static HudDados dados_do_hud(void) {
     d.bolinhasAlfa = partida.estado == PARTIDA_RECOLHENDO ? 1.0f - anima_trecho(partida.tempoNoEstado, 0.0f, ANIMA_HUD_APAGAR)
                                                           : 1.0f;
     d.valorPedido = partida.mao.aposta.pedido;   /* 0 sem pedido pendente */
+    d.semBotoes = (e == PARTIDA_FIM_MAO || e == PARTIDA_FIM_PARTIDA);
     /* o VALE pulsa quando o letreiro do pedido chega nele (fim da saida) */
     d.valePulso = 0.0f;
     if (e == PARTIDA_ANUNCIO_PEDIDO) {
@@ -369,10 +391,32 @@ static float tempo_da_troca(void) {
 
 static float alfa_do_borrao(void) {
     float t = partida.tempoNoEstado;
+    /* "Voltar ao menu?": o jogo inteiro borra por tras do quadro (como o
+       MURAL), a partir de onde estava */
+    if (jogo.perguntandoSair) {
+        float e = anima_suave(fminf(1.0f, jogo.tempoSaida / ANIMA_SAIDA_ENTRADA)), antes = 0.0f;
+        if (em_cobertura()) antes = anima_suave(tempo_da_troca() / TROCA_TEMPO_BORRAR);
+        else if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
+            antes = 1.0f - anima_suave(t / TROCA_TEMPO_DESBORRAR);
+        return antes + (1.0f - antes) * e;
+    }
     if (em_cobertura()) return anima_suave(tempo_da_troca() / TROCA_TEMPO_BORRAR);
     if (partida.estado == PARTIDA_VEZ_DO_JOGADOR || partida.estado == PARTIDA_RESPOSTA)
         return 1.0f - anima_suave(t / TROCA_TEMPO_DESBORRAR);
+    /* PONTO DA MAO: o jogo borra por tras do painel (como o MURAL) e, no
+       comeco do estado seguinte, desborra junto com a saida dele */
+    if (partida.estado == PARTIDA_FIM_MAO) return anima_suave(fminf(1.0f, t / ANIMA_FIM_MAO_ENTRA));
+    if ((partida.estado == PARTIDA_RECOLHENDO || partida.estado == PARTIDA_FIM_PARTIDA) && t < ANIMA_FIM_MAO_SAIDA)
+        return (1.0f - anima_suave(t / ANIMA_FIM_MAO_SAIDA)) * anima_suave(fminf(1.0f, fimMaoDurou / ANIMA_FIM_MAO_ENTRA));
     return 0.0f;
+}
+
+/* No ponto da mao o PLACAR fica nitido por cima do borrao: o "+N" voa ate
+   ele e os pontos somam e pulsam a vista. */
+static int placar_por_cima(void) {
+    return partida.estado == PARTIDA_FIM_MAO ||
+           ((partida.estado == PARTIDA_RECOLHENDO || partida.estado == PARTIDA_FIM_PARTIDA) &&
+            partida.tempoNoEstado < ANIMA_FIM_MAO_SAIDA);
 }
 
 /* ------------------------------------------------- mao de quem joga */
@@ -576,9 +620,9 @@ static void tocar_sons(float dt) {
         !jogo.perguntandoSair && partida.tempoNoEstado >= partida_trava(&partida))
         sob = desenho_mao_carta_sob(partida.mesa.jogadores[partida.assentoDaVez].qtdCartas, tela_mouse());
     if (sons_partida_mouse(&sonsPartida, sob, dt)) som_tocar(SOM_CARTA_MOUSE);
-    /* o MURAL: a janela do menu ou a aba do fim */
-    mural = sons_partida_mural(&sonsPartida, (jogo.tela == JOGO_MENU && jogo.vendoMural) ||
-                                                 (jogo.tela == JOGO_FIM && fim_aba(&jogo) == 1));
+    /* a musica do fim de partida: depois do som da vitoria, enquanto a
+       tela de fim estiver aberta (o MURAL do menu nao a toca) */
+    mural = sons_partida_musica_fim(&sonsPartida, jogo.tela == JOGO_FIM, som_tocando(SOM_VITORIA));
     if (mural > 0) som_mural_abrir();
     if (mural < 0) som_mural_fechar();
 }
@@ -607,25 +651,22 @@ static void atualizar_painel_saida(Vector2 mouse, float dt) {
 }
 
 static void desenhar_painel_saida(void) {
-    telas_painel_saida(&botaoSim, &botaoNao);
+    telas_painel_saida(&botaoSim, &botaoNao, anima_suave(fminf(1.0f, jogo.tempoSaida / ANIMA_SAIDA_ENTRADA)));
 }
 
-/* FIM DA MAO: a faixa no proprio estado (saida < 0) e, no estado seguinte
-   (recolher ou fim de partida), a SAIDA nos primeiros ANIMA_FIM_MAO_SAIDA
-   segundos, a partir de como ela estava quando o clique a fechou
-   (fimMaoDurou): nada salta de um quadro para o outro. */
-static float fimMaoDurou;
+/* FIM DA MAO: a placa no proprio estado (tempoDepois < 0) e, no estado
+   seguinte (recolher ou fim de partida), a SAIDA nos primeiros
+   ANIMA_FIM_MAO_SAIDA segundos, a partir de como ela estava quando o
+   estado acabou (fimMaoDurou): nada salta de um quadro para o outro. */
 static void desenhar_fim_mao(float tempoDepois) {
     int d = partida.duplaVencedoraMao, ganhou = (d == 0 || d == 1);
     const char *time = ganhou ? partida_nome_do_time(d) : NULL;
-    const char *correu = ganhou && partida.assentoCorreu >= 0 ? partida_nome_do_time(partida.assentoCorreu % 2) : NULL;
     if (tempoDepois < 0.0f) {
-        telas_fim_mao(ganhou ? d : -1, time, correu, partida.pontosDaMao, partida.tempoNoEstado, PARTIDA_TEMPO_TRAVA);
+        telas_fim_mao(ganhou ? d : -1, time, partida.pontosDaMao, partida.tempoNoEstado);
         return;
     }
     if (tempoDepois >= ANIMA_FIM_MAO_SAIDA) return;
-    telas_fim_mao_saida(ganhou ? d : -1, time, correu, partida.pontosDaMao, fimMaoDurou, PARTIDA_TEMPO_TRAVA,
-                        tempoDepois / ANIMA_FIM_MAO_SAIDA);
+    telas_fim_mao_saida(ganhou ? d : -1, time, partida.pontosDaMao, fimMaoDurou, tempoDepois / ANIMA_FIM_MAO_SAIDA);
 }
 
 /* O que fica por cima da cena (nitido, fora do borrao). */
@@ -730,6 +771,10 @@ static void desenhar_quadro(void) {
     if (borrado > 0.0f) {
         borrao_desenhar(borrado);
         DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, TROCA_ESCURECER * borrado));
+        if (placar_por_cima()) {
+            HudDados hud = dados_do_hud();
+            hud_desenhar(&hud);
+        }
     }
     desenhar_telas();
     terminar_desenho();

@@ -328,6 +328,7 @@ static int conferir_objetos(void) {
         { HUD_BOTAO_VAR, "o botao VAR" },
         { HUD_ORDEM, "o painel da ordem da rodada" },
         { desenho_area_mao(3), "a mao do jogador" },
+        { TELAS_RESULTADO_RODADA, "a placa da rodada" },
     };
     int achou = 0;
     float pontaMaior = 0.0f;
@@ -473,7 +474,6 @@ static int conferir_crachas(void) {
         { HUD_BOTAO_CORRER, "o botao CORRER" },
         { HUD_BOTAO_VAR_RESPOSTA, "o botao VAR da resposta" },
         { desenho_area_mao(3), "a mao do jogador" },
-        { TELAS_RESULTADO_RODADA, "a plaquinha da rodada" },
     };
     int achou = 0;
     for (int visto = 0; visto < 4; visto++) {
@@ -914,50 +914,53 @@ static int conferir_recolhimento(void) {
     return achou;
 }
 
-/* FIM DA MAO: a faixa no centro da tela (ate 2 px) e o bloco de conteudo
-   no centro da faixa (ate 8 px), dentro do miolo (fora do degrade), com e
-   sem "<time> correu" e no empate, com o nome de 14 letras. E NADA SALTA:
-   a entrada e a saida (cortada em varios pontos, como pelo clique) a 60
-   quadros por segundo, e a plaquinha da rodada na apuracao inteira. */
-#define FIM_MAO_CENTRO_MAX   8.0f
-#define FIM_MAO_FAIXA_MAX    2.0f
-#define FIM_MAO_SALTO_ALFA   0.40f   /* o mais rapido que existe: ~0,36 por quadro, na saida */
-#define FIM_MAO_SALTO_ESCALA 0.05f
+/* PONTO DA MAO: o painel no centro da tela (ate 2 px), a parte lisa da
+   arte dentro da lousa e o rotulo, o nome, o medalhao e a dica dentro da
+   parte lisa (o texto nunca cobre a dupla), nos dois times com o nome de
+   14 letras e no empate. FIM DA RODADA: a placa da lateral inteira na
+   tela, com o rotulo e o nome dentro dela. E NADA SALTA: a entrada e a
+   saida (cortada em varios pontos, como pelo clique) a 60 quadros por
+   segundo, e a placa da rodada na apuracao inteira. */
+#define FIM_MAO_CENTRO_MAX   2.0f
+#define FIM_MAO_SALTO_ALFA   0.40f
+#define FIM_MAO_SALTO_ESCALA 0.06f
 static float maior_salto(const FimMaoAnima *a, const FimMaoAnima *b, float *escala) {
-    float d[7] = { a->abre - b->abre, a->rotulo - b->rotulo, a->nome - b->nome, a->ficha - b->ficha,
-                   a->conta - b->conta, a->correu - b->correu, a->teclas - b->teclas };
+    float d[3] = { a->painel - b->painel, a->mais - b->mais, a->dica - b->dica };
     float m = 0.0f;
-    for (int k = 0; k < 7; k++) m = fmaxf(m, fabsf(d[k]));
-    *escala = fmaxf(fabsf(a->escalaNome - b->escalaNome), fabsf(a->escalaFicha - b->escalaFicha));
+    for (int k = 0; k < 3; k++) m = fmaxf(m, fabsf(d[k]));
+    *escala = fmaxf(fabsf(a->escala - b->escala), fabsf(a->escalaMais - b->escalaMais) * 0.5f);
     return m;
 }
+static int dentro_de(Rectangle a, Rectangle b) {
+    return a.x >= b.x - 0.5f && a.y >= b.y - 0.5f && a.x + a.width <= b.x + b.width + 0.5f &&
+           a.y + a.height <= b.y + b.height + 0.5f;
+}
 static int conferir_fim_mao(void) {
-    const char *nome = "Os Invencíveis";
-    struct { int dupla; const char *correu; const char *caso; } casos[] = {
-        { 0, NULL, "vitoria" }, { 1, nome, "com corrida" }, { -1, NULL, "empate" },
-    };
-    const float cortes[] = { 0.35f, 0.60f, 0.90f, 3.00f };   /* quando o clique fecha */
+    const char *nome = "WWWWWWWWWWWWWW";
+    const int duplas[3] = { 0, 1, -1 };
+    const float cortes[] = { 0.35f, 0.90f, 1.60f, ANIMA_FIM_MAO_DURA };   /* quando o painel acaba (clique ou sozinho) */
     const float dt = 1.0f / 60.0f;
-    float piorCentro = 0.0f, piorFaixa = 0.0f, piorSalto = 0.0f, piorEscala = 0.0f, e;
+    float piorCentro = 0.0f, piorSalto = 0.0f, piorEscala = 0.0f, e;
     int achou = 0;
-    for (int c = 0; c < QTD(casos); c++) {
+    for (int c = 0; c < 3; c++) {
         FimMaoLayout l;
-        float meio, miolo0, miolo1;
-        telas_fim_mao_layout(casos[c].dupla, nome, casos[c].correu, 3, &l);
-        meio = l.faixa.y + l.faixa.height * 0.5f;
-        miolo0 = l.faixa.y + TELAS_FIM_MAO_DEGRADE;
-        miolo1 = l.faixa.y + l.faixa.height - TELAS_FIM_MAO_DEGRADE;
-        piorCentro = fmaxf(piorCentro, fabsf(l.centroBloco - meio));
-        piorFaixa = fmaxf(piorFaixa, fabsf(meio - TELA_ALTURA * 0.5f));
-        if (fabsf(l.centroBloco - meio) > FIM_MAO_CENTRO_MAX || fabsf(meio - TELA_ALTURA * 0.5f) > FIM_MAO_FAIXA_MAX ||
-            l.faixa.x != 0.0f || l.faixa.width != TELA_LARGURA) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao (%s): bloco a %.1f px do centro da faixa, faixa a %.1f px do centro da tela",
-                     casos[c].caso, l.centroBloco - meio, meio - TELA_ALTURA * 0.5f);
+        int ganhou = duplas[c] >= 0, ok;
+        Rectangle r = TELAS_RESULTADO_RODADA, rot, nom;
+        Rectangle in = { r.x + 16.0f, r.y + 16.0f, r.width - 32.0f, r.height - 32.0f };
+        telas_fim_mao_layout(duplas[c], nome, 12, &l);
+        piorCentro = fmaxf(piorCentro, fmaxf(fabsf(l.painel.x + l.painel.width * 0.5f - TELA_LARGURA * 0.5f),
+                                             fabsf(l.painel.y + l.painel.height * 0.5f - TELA_ALTURA * 0.5f)));
+        ok = dentro_de(l.lisa, l.lousa) && dentro_de(l.nome, l.lisa) && dentro_de(l.dica, l.lisa) &&
+             (!ganhou || (dentro_de(l.rotulo, l.lisa) && dentro_de(l.medalhao, l.lisa)));
+        if (!ok) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: ponto da mao (dupla %d): texto, medalhao ou dica fora da parte lisa da arte",
+                     duplas[c]);
             achou++;
         }
-        if (l.rotulo.y < miolo0 || l.teclas.y + l.teclas.height > miolo1) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao (%s): o conteudo (%.0f a %.0f) passa do miolo da faixa (%.0f a %.0f)",
-                     casos[c].caso, l.rotulo.y, l.teclas.y + l.teclas.height, miolo0, miolo1);
+        telas_rodada_texto(ganhou ? duplas[c] : EMPATE, r, &rot, &nom);
+        if (r.x < 0.0f || r.y < 0.0f || r.x + r.width > TELA_LARGURA || r.y + r.height > TELA_ALTURA ||
+            !dentro_de(rot, in) || !dentro_de(nom, in)) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: fim da rodada (dupla %d): placa fora da tela ou texto fora dela", duplas[c]);
             achou++;
         }
     }
@@ -977,13 +980,12 @@ static int conferir_fim_mao(void) {
             piorEscala = fmaxf(piorEscala, e);
             antes = agora;
         }
-        /* fechada no fim da saida: o quadro seguinte (sem a faixa) nao salta */
-        if (agora.abre > 0.001f || agora.teclas > 0.001f || agora.nome > 0.001f) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao: a saida (corte em %.2f s) nao fechou tudo", cortes[k]);
+        if (agora.painel > 0.001f || agora.mais > 0.001f || agora.dica > 0.001f) {
+            TraceLog(LOG_WARNING, "CONFERENCIA: ponto da mao: a saida (corte em %.2f s) nao fechou tudo", cortes[k]);
             achou++;
         }
     }
-    {   /* a plaquinha: entra, fica e sai dentro da apuracao, terminando em 0 */
+    {   /* a placa da rodada: entra, fica e sai dentro da apuracao, terminando em 0 */
         float antes = telas_placa_alfa(0.0f, PARTIDA_TEMPO_APURACAO);
         for (float t = dt; t <= PARTIDA_TEMPO_APURACAO + 1e-4f; t += dt) {
             float agora = telas_placa_alfa(t, PARTIDA_TEMPO_APURACAO);
@@ -991,19 +993,20 @@ static int conferir_fim_mao(void) {
             antes = agora;
         }
         if (antes > 0.001f) {
-            TraceLog(LOG_WARNING, "CONFERENCIA: a plaquinha da rodada ainda aparece (%.2f) quando a apuracao acaba", antes);
+            TraceLog(LOG_WARNING, "CONFERENCIA: a placa da rodada ainda aparece (%.2f) quando a apuracao acaba", antes);
             achou++;
         }
     }
-    if (piorSalto > FIM_MAO_SALTO_ALFA || piorEscala > FIM_MAO_SALTO_ESCALA) {
-        TraceLog(LOG_WARNING, "CONFERENCIA: fim da mao: salto de %.2f (alfa) e %.3f (escala) num quadro (limites %.2f e %.2f)",
-                 piorSalto, piorEscala, FIM_MAO_SALTO_ALFA, FIM_MAO_SALTO_ESCALA);
+    if (piorSalto > FIM_MAO_SALTO_ALFA || piorEscala > FIM_MAO_SALTO_ESCALA || piorCentro > FIM_MAO_CENTRO_MAX) {
+        TraceLog(LOG_WARNING, "CONFERENCIA: ponto da mao: painel a %.1f px do centro, salto de %.2f (alfa) e %.3f (escala) "
+                 "num quadro (limites %.0f, %.2f e %.2f)", piorCentro, piorSalto, piorEscala, FIM_MAO_CENTRO_MAX,
+                 FIM_MAO_SALTO_ALFA, FIM_MAO_SALTO_ESCALA);
         achou++;
     }
     TraceLog(achou ? LOG_WARNING : LOG_INFO,
-             "CONFERENCIA: fim da mao: faixa a %.1f px do centro da tela (max %.0f), bloco a %.1f px do centro da faixa "
-             "(max %.0f); maior passo por quadro %.2f de alfa e %.3f de escala, com a plaquinha",
-             piorFaixa, FIM_MAO_FAIXA_MAX, piorCentro, FIM_MAO_CENTRO_MAX, piorSalto, piorEscala);
+             "CONFERENCIA: ponto da mao: painel a %.1f px do centro (max %.0f), texto, medalhao e dica na parte lisa da arte; "
+             "fim da rodada na lateral com o texto dentro; maior passo por quadro %.2f de alfa e %.3f de escala",
+             piorCentro, FIM_MAO_CENTRO_MAX, piorSalto, piorEscala);
     return achou;
 }
 
@@ -1095,7 +1098,7 @@ int conferir_posicoes(void) {
         { HUD_BOTAO_AUMENTAR, "botao PEDIR MAIS" },
         { HUD_BOTAO_CORRER, "botao CORRER" },
         { HUD_BOTAO_VAR_RESPOSTA, "botao VAR da resposta" },
-        { TELAS_RESULTADO_RODADA, "plaquinha da rodada" },
+        { TELAS_RESULTADO_RODADA, "placa da rodada" },
     };
     Vector2 contorno[ZONA_PONTOS];
     const Area mao[] = { { desenho_area_mao(3), "mao do jogador" } };

@@ -261,6 +261,8 @@ static void desenhar_vs(float t) {
 
 /* -------------------------------------------------------------- nomes */
 
+#define ABERTURA_PLACA_BORDA 16.0f   /* a madeira da moldura fina, como no topo da partida */
+
 static void desenhar_nomes(const Jogo *j, float t) {
     float e = trecho(t, ANIMA_ABERTURA_NOMES, ANIMA_ABERTURA_NOMES_DUR), sobe = 30.0f * (1.0f - e);
     if (e <= 0.0f) return;
@@ -269,16 +271,20 @@ static void desenhar_nomes(const Jogo *j, float t) {
         Rectangle chip = { a.x - 10.0f, AVATAR_PE + 22.0f + sobe, a.width + 20.0f, 56.0f };
         float cx = chip.x + chip.width * 0.5f;
         DrawRectangleRounded(chip, 0.5f, 10, Fade((Color){ 14, 10, 8, 255 }, 0.88f * e));
-        DrawRectangleRoundedLinesEx(chip, 0.5f, 10, 2.5f, Fade(tema_cor_da_dupla(s), e));
+        /* o MESMO fio dourado da moldura fina das placas dos times (a cor
+           do time fica no anel do retrato e na placa) */
+        DrawRectangleRoundedLinesEx(chip, 0.5f, 10, 2.0f, Fade(TEMA_COR_MOLDURA, e));
         retrato_desenhar_ex(s, partida_nome(s), (Vector2){ chip.x + 30.0f, chip.y + chip.height * 0.5f }, 22.0f, 0.0f, e);
         ui_texto_que_cabe(partida_nome(s), cx + 18.0f, chip.y + 11.0f, 30.0f, chip.width - 74.0f, Fade(TEMA_COR_TEXTO, e));
     }
     for (int d = 0; d < 2; d++) {
         float cx = d == 0 ? 470.0f : 1450.0f;
         Rectangle placa = { cx - 330.0f, 920.0f + sobe, 660.0f, 104.0f };
-        ui_painel_ex(placa, e);
+        /* a moldura fina pintada com o fundo no tom vivo do time e o nome
+           em creme (a mesma placa do fim da mao) */
+        ui_quadro_fino_cor(placa, ABERTURA_PLACA_BORDA, d == 0 ? TEMA_MURAL_AZUL_VIVO : TEMA_MURAL_VERMELHO_VIVO, e);
         ui_titulo_que_cabe(partida_nome_do_time(d), cx, placa.y + 22.0f, 60.0f, placa.width - 60.0f,
-                           Fade(tema_cor_texto_da_dupla(d), e));
+                           Fade(TEMA_COR_TEXTO, e));
     }
     (void)j;
 }

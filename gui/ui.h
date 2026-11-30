@@ -37,6 +37,9 @@ void ui_quadro(Rectangle r, float borda, float alfa);
    com a madeira na espessura 'borda' e a lousa por baixo; sem o arquivo, a
    moldura em codigo (ui_quadro). A area util e a mesma nos dois casos. */
 void ui_quadro_fino(Rectangle r, float borda, float alfa);
+/* A mesma moldura fina sobre um FUNDO DE COR solida (a placa do fim da
+   mao e as plaquinhas do VS, na cor do time) no lugar da lousa. */
+void ui_quadro_fino_cor(Rectangle r, float borda, Color fundo, float alfa);
 /* SOMBRA MACIA: a peca unica de toda sombra da interface. A sombra de um
    retangulo arredondado deslocada 'deslocamento' px para baixo, que
    comeca na borda dele e esmaece de forma continua ate zero em

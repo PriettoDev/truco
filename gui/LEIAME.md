@@ -41,14 +41,14 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 | Menu | ENTER | jogar |
 | Abertura (VERSUS) | clique ou ESPAÇO | pula |
 | Partida | clique na carta | joga a carta, na vez |
-| Partida | ESPAÇO ou clique | passa as telas de troca (VEZ DE), o fim da mão e pula a distribuição e o recolher |
+| Partida | ESPAÇO ou clique | passa as telas de troca (VEZ DE), adianta o ponto da mão (que também segue sozinho em 2,6 s), pula a distribuição, o recolher e a permanência do letreiro do pedido |
 | Resposta ao truco | 1, 2, 3 | ACEITAR, PEDIR MAIS (quando dá), CORRER, na ordem dos botões |
 | Partida | ESC | "Voltar ao menu?" (a partida para) |
 | VAR | setas ← → e ESC | rodada anterior e próxima, fechar |
 | Fim de partida | ENTER, TAB | revanche, trocar de aba |
 | MURAL (menu e fim) | roda do mouse, ↑ ↓, Page Up/Down | rola a tabela dos fregueses |
 | Janela MURAL DO BAR | ESC, FECHAR ou clique fora | fecha (o botão MURAL do menu abre; não tem tecla) |
-| Sempre | M | liga e desliga o som (tudo, inclusive a música e o MURAL) |
+| Sempre | M | liga e desliga o som (tudo, inclusive as músicas) |
 | Sempre | F11 | maximiza e restaura a janela (no macOS, a tela cheia de verdade é o botão verde ou Ctrl+Cmd+F) |
 
 Cada atalho aparece na tela só como a tecla desenhada (`ui_dica` em `ui.c`),
@@ -86,6 +86,9 @@ o código 1 se algo falhar. Ele confere:
 - **Privacidade:** a mão de alguém só aparece com a câmera parada no dono.
 - **Travas e giros:** nenhum clique vale antes da hora, e cada troca de
   câmera gira pelo menor caminho.
+- **Ponto da mão sem travar:** metade adiantados pelo clique (depois da
+  trava), metade segue sozinho em 2,6 s (ou na trava, se a mão ainda
+  baixa depois de uma corrida).
 - **Anúncio do pedido em fases:** dura a soma das fases do nível; o clique
   na entrada e na batida não pula; na permanência pula direto para a
   saída, que ainda aparece inteira com o pulso do VALE (metade dos
@@ -128,8 +131,9 @@ raylib: confere o `gui/sons_partida.c`, que decide QUANDO cada som toca):
 - a carta sob o mouse por roteiro: parado numa carta, um som; passando
   pelas três em 0,05 s, um; indo devagar, saindo e voltando, um por
   entrada;
-- o MURAL do menu aberto e fechado duas vezes pelo jogo: cada abrir e
-  cada fechar avisam uma vez só.
+- a música do fim de partida: o MURAL do menu não a toca; na tela de
+  fim ela começa uma vez, só depois que o som da vitória acaba, e sai uma
+  vez quando a tela fecha (duas partidas seguidas).
 
 A caderneta do jogo é `caderneta.txt`, **ao lado do executável**
 (`output/` no Mac, `jogo/` no pacote do Windows), e o time de cada

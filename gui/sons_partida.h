@@ -21,7 +21,7 @@ typedef struct {
     unsigned char lugarAntes[64], trajetoAntes[64];   /* por carta (naipe * 16 + valor) */
     int mouseAntes;       /* a carta da mao sob o mouse no quadro anterior (-1: nenhuma) */
     float mouseDesde;     /* segundos desde o ultimo som da carta sob o mouse */
-    int muralAntes;       /* o MURAL estava aberto no quadro anterior */
+    int muralAntes;       /* a musica do fim de partida estava tocando no quadro anterior */
 } SonsPartida;
 
 void sons_partida_reiniciar(SonsPartida *s);
@@ -31,9 +31,12 @@ int sons_partida_quadro(SonsPartida *s, const Jogo *j, const PartidaGui *p, SomI
    e no minimo ANIMA_SOM_MOUSE_INTERVALO s entre dois (passar rapido pelas
    tres nao metralha: a que entra cedo demais fica sem som). */
 int sons_partida_mouse(SonsPartida *s, int carta, float dt);
-/* O MURAL (no menu ou na aba do fim) aberto agora: +1 se acabou de abrir,
-   -1 se acabou de fechar, 0 se nada mudou. */
-int sons_partida_mural(SonsPartida *s, int aberto);
+/* A MUSICA DO FIM DE PARTIDA (mural.ogg): comeca quando o som da vitoria
+   termina e toca enquanto a tela de fim esta aberta (abas ESTATISTICAS e
+   MURAL); o MURAL do menu nao a toca. telaFim: a tela de fim esta aberta;
+   vitoriaTocando: o som da vitoria ainda soa. Devolve +1 quando ela deve
+   comecar, -1 quando deve sair (a tela de fim fechou), 0 se nada mudou. */
+int sons_partida_musica_fim(SonsPartida *s, int telaFim, int vitoriaTocando);
 /* O instante (desde o comeco da vez ou da resposta) em que a mao comeca a
    subir da mesa: o fim do arrastar, quando a primeira carta vira. */
 float sons_partida_instante_sobe(void);

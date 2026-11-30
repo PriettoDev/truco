@@ -196,6 +196,9 @@
    caminho entre o apagado do MURAL e a cor normal do time (o apagado
    puro virava quase preto e o time deixava de ser reconhecivel); ainda
    claramente azul ou vermelho, so menos vivo que o vencedor. */
+/* O rotulo pequeno em cima do nome nas placas dos times ("RODADA"): um
+   dourado claro, que passa 4,5:1 sobre o azul e o vermelho vivos. */
+#define TEMA_COR_ROTULO_PLACA       ((Color){ 255, 228, 156, 255 })
 #define TEMA_PLACAR_AZUL_PERDEU     ((Color){ 0x27, 0x50, 0x72, 255 })
 #define TEMA_PLACAR_VERMELHO_PERDEU ((Color){ 0x78, 0x29, 0x26, 255 })
 /* O FUNDO DO RETRATO (atras do busto, dentro do circulo): o MESMO
@@ -222,9 +225,10 @@
    vitoria, cai para MUSICA_ABAIXA do volume, voltando em ~MUSICA_SUAVE s.
    O pouso varia o tom em +-POUSO_TOM. A carta sob o mouse (MOUSE) toca uma
    vez ao entrar na carta (o intervalo minimo esta no anima.h). A
-   MUSICA DO MURAL entra em MURAL_ENTRADA s ao abrir o MURAL, a de fundo
-   abaixando para MURAL_FUNDO; ao fechar (ou nos ultimos MURAL_SAIDA s do
-   arquivo) as duas cruzam de volta em MURAL_SAIDA s. */
+   MUSICA DO FIM DE PARTIDA (o arquivo mural.ogg, por isso o nome MURAL_*)
+   entra em MURAL_ENTRADA s quando o som da vitoria acaba, a de fundo
+   abaixando para MURAL_FUNDO; ao sair da tela de fim (ou nos ultimos
+   MURAL_SAIDA s do arquivo) as duas cruzam de volta em MURAL_SAIDA s. */
 #define TEMA_SOM_GERAL           1.00f
 #define TEMA_SOM_MUSICA          0.22f
 #define TEMA_SOM_CARTAS          0.20f   /* cartas, embaralhar e clique */
@@ -233,7 +237,7 @@
 #define TEMA_SOM_GRITOS          0.55f
 #define TEMA_SOM_PONTO           0.45f   /* o ponto no fim da mao */
 #define TEMA_SOM_VITORIA         0.50f
-#define TEMA_SOM_MURAL           0.22f   /* a musica do MURAL, no nivel da de fundo */
+#define TEMA_SOM_MURAL           0.22f   /* a musica do fim de partida, no nivel da de fundo */
 #define TEMA_SOM_MUSICA_ENTRADA  2.0f
 #define TEMA_SOM_MUSICA_ABAIXA   0.5f
 #define TEMA_SOM_MUSICA_SUAVE    0.35f

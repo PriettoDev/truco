@@ -115,8 +115,8 @@ tudo, inclusive a música.
 | `sons/carta_mouse` | 0,12 | o mouse entra numa carta da mão, na vez, com a mão parada no alto: uma vez por carta, 0,08 s no mínimo entre dois |
 | `sons/recolher` | 0,20 | o recolhimento do fim da mão começa (um só, não um por carta) |
 | `sons/embaralhar` | 0,20 | o embaralhar do fim da mão |
-| `sons/ponto` | 0,45 | a ficha "+N PONTOS" aparece no fim da mão |
+| `sons/ponto` | 0,45 | o "+N" estala no medalhão do ponto da mão (no empate, nada) |
 | `sons/truco`, `sons/seis`, `sons/doze` | 0,55 | o letreiro do pedido aparece (um por nível) |
 | `sons/vitoria` | 0,50 | a tela de fim de partida |
 | `sons/musica` | 0,22 | em laço do menu ao fim: entra em 2 s e cai à metade sob os gritos e a vitória |
-| `sons/mural` | 0,22 | o MURAL abre (menu ou aba do fim): entra em 0,5 s, a música de fundo vai a 35%; ao fechar, ou no fim do arquivo, as duas cruzam de volta em 1,5 s |
+| `sons/mural` | 0,22 | a música do FIM DE PARTIDA: começa quando o som da vitória termina, entra em 0,5 s, a música de fundo vai a 35% e toca com a tela de fim aberta; ao sair dela, ou no fim do arquivo, as duas cruzam de volta em 1,5 s (o MURAL do menu não toca música) |

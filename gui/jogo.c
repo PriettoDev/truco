@@ -148,6 +148,7 @@ void jogo_pular_abertura(Jogo *j) {
 void jogo_atualizar(Jogo *j, float dt) {
     j->tempo += dt;
     if (j->vendoMural) j->tempoMural += dt;
+    if (j->perguntandoSair) j->tempoSaida += dt;   /* a entrada do "Voltar ao menu?" */
     switch (j->tela) {
     case JOGO_ABERTURA:
         if (j->tempo >= ANIMA_ABERTURA) mudar_tela(j, JOGO_PARTIDA);
@@ -176,7 +177,10 @@ void jogo_voltar_ao_menu(Jogo *j) {
 }
 
 void jogo_perguntar_saida(Jogo *j) {
-    if (j->tela == JOGO_PARTIDA) j->perguntandoSair = 1;
+    if (j->tela == JOGO_PARTIDA && !j->perguntandoSair) {
+        j->perguntandoSair = 1;
+        j->tempoSaida = 0.0f;
+    }
 }
 
 void jogo_responder_saida(Jogo *j, int sim) {

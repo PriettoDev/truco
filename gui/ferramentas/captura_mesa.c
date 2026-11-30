@@ -511,6 +511,24 @@ int main(void) {
             tela_terminar_desenho();
         }
         TakeScreenshot(CAPTURA_PREFIXO "_42_manilha_zap.png");
+        /* o FIM DA RODADA (a placa do time centrada na mesa) em sequencia,
+           um quadro a cada 0,15 s da apuracao, no azul, no vermelho e no
+           empate, desenhado por cima da mesa atual */
+        {
+            static const char *const CASO[3] = { "azul", "vermelho", "empate" };
+            static const int RESULTADO[3] = { 0, 1, EMPATE };
+            for (int c = 0; c < 3; c++)
+                for (int k = 0; k * 0.15f <= PARTIDA_TEMPO_APURACAO; k++) {
+                    for (int vez = 0; vez < 2; vez++) {   /* dois quadros: a captura le o anterior ao ultimo */
+                        tela_comecar_desenho();
+                        desenhar_cena();
+                        telas_resultado_rodada(RESULTADO[c], RESULTADO[c] == EMPATE ? "" : partida_nome_do_time(c),
+                                               k * 0.15f, PARTIDA_TEMPO_APURACAO);
+                        tela_terminar_desenho();
+                    }
+                    TakeScreenshot(TextFormat("%s_26_fim_da_rodada_%s_%02d.png", CAPTURA_PREFIXO, CASO[c], k));
+                }
+        }
         /* o anuncio saindo do cracha (quando quem pediu nao esta na camera):
            a palavra no meio do voo e o cracha piscando */
         for (int vez = 0; vez < 2; vez++) {   /* dois quadros: a captura le o quadro anterior ao ultimo */
@@ -534,24 +552,41 @@ int main(void) {
             partida_confirmar(&partida);
         }
     }
-    {   /* a faixa entrando (abrindo, o nome batendo, a ficha contando) e
-           parada, com as teclas */
-        const float ts[3] = { 0.10f, 0.30f, 0.60f };
-        for (int k = 0; k < 3; k++) {
-            char nome[40];   /* o TextFormat seria sobrescrito pelo desenho do quadro */
-            snprintf(nome, sizeof nome, "25_fim_da_mao_entrada_%d", k);
-            passar(ts[k] - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
-            capturar(nome, LONGE);
+    {   /* a PLACA do fim da mao em SEQUENCIA, um quadro a cada 0,15 s (a
+           prancha), uma vez para cada time e no empate: o vencedor desta mao e trocado
+           so para a captura (o placar mostra os pontos dele somando quando
+           o "+N" chega) e devolvido depois */
+        static const char *const COR[3] = { "azul", "vermelho", "empate" };
+        int vencedor = partida.duplaVencedoraMao, pontos = partida.pontosDaMao;
+        int p1 = partida.mesa.pontosDupla1, p2 = partida.mesa.pontosDupla2;
+        for (int d = 0; d < 3; d++) {
+            partida.duplaVencedoraMao = d < 2 ? d : MAO_EMPATE;
+            partida.pontosDaMao = d < 2 ? (pontos > 0 ? pontos : 1) : 0;
+            /* os pontos da mao no time desta captura (o placar soma certo) */
+            partida.mesa.pontosDupla1 = p1 - (vencedor == 0 ? pontos : 0) + (d == 0 ? partida.pontosDaMao : 0);
+            partida.mesa.pontosDupla2 = p2 - (vencedor == 1 ? pontos : 0) + (d == 1 ? partida.pontosDaMao : 0);
+            partida.tempoNoEstado = 0.0f;
+            for (int k = 0; k * 0.15f < ANIMA_FIM_MAO_DURA - 0.05f; k++) {
+                char nome[40];   /* o TextFormat seria sobrescrito pelo desenho do quadro */
+                snprintf(nome, sizeof nome, "25_fim_da_mao_%s_%02d", COR[d], k);
+                passar(k * 0.15f - partida.tempoNoEstado - 1.0f / 60.0f, LONGE);
+                capturar(nome, LONGE);
+            }
         }
-        passar(1.40f - partida.tempoNoEstado, LONGE);
+        partida.duplaVencedoraMao = vencedor;
+        partida.pontosDaMao = pontos;
+        partida.mesa.pontosDupla1 = p1;
+        partida.mesa.pontosDupla2 = p2;
+        partida.tempoNoEstado = 1.0f;
         capturar("25_fim_da_mao", LONGE);
     }
     jogo.tela = JOGO_PARTIDA;   /* o roteiro dirige a partida direto: so para o painel aparecer */
     jogo_perguntar_saida(&jogo);
+    jogo.tempoSaida = 1.0f;   /* a entrada ja acabou: o quadro inteiro sobre o jogo borrado */
     capturar("32_esc_voltar_ao_menu", LONGE);
     jogo_responder_saida(&jogo, 0);
     partida_confirmar(&partida);
-    {   /* a faixa fechando na ordem inversa, por cima do recolher */
+    {   /* a placa encolhendo e sumindo, por cima do recolher */
         const float ts[2] = { 0.05f, 0.09f };
         for (int k = 0; k < 2; k++) {
             char nome[40];

@@ -32,8 +32,9 @@ static int quantos[SOM_TOTAL], proximo[SOM_TOTAL];
 static Music musica, mural;
 static int temMusica, temMural;
 static float tempoMusica, abaixa = 1.0f;
-/* MURAL: o volume dele (0 a 1, sobe em MURAL_ENTRADA s e desce em
-   MURAL_SAIDA s) e se esta subindo (aberto) ou descendo. A de fundo segue
+/* A MUSICA DO FIM DE PARTIDA (o arquivo mural.ogg): o volume dela (0 a 1,
+   sobe em MURAL_ENTRADA s e desce em MURAL_SAIDA s) e se esta subindo
+   (tela de fim aberta) ou descendo. A de fundo segue
    o mesmo numero, ao contrario: o cruzamento e um so, sem buraco. */
 static float muralNivel;
 static int muralSubindo;
@@ -113,7 +114,7 @@ void som_iniciar(void) {
         mural = LoadMusicStream(caminho);
         temMural = IsMusicValid(mural);
         if (temMural) {
-            mural.looping = false;   /* 15 s, uma vez; reabrir toca de novo */
+            mural.looping = false;   /* 15 s, uma vez; a proxima tela de fim toca de novo */
             achou++;
         }
     }
@@ -144,6 +145,13 @@ void som_tocar(SomId id) {
     if (id == SOM_CARTA_POUSA || id == SOM_VIRA_POUSA)   /* cada pouso um pouco diferente: tom +-4% */
         SetSoundPitch(s, 1.0f + TEMA_SOM_POUSO_TOM * (2.0f * (float)rand() / (float)RAND_MAX - 1.0f));
     PlaySound(s);
+}
+
+int som_tocando(SomId id) {
+    if (!iniciado || id < 0 || id >= SOM_TOTAL) return 0;
+    for (int k = 0; k < quantos[id]; k++)
+        if (IsSoundPlaying(sons[id][k])) return 1;
+    return 0;
 }
 
 /* Algum grito (truco, seis, doze) ou a vitoria tocando agora. */

@@ -12,15 +12,7 @@
 #include "raylib.h"
 #include "ui.h"    /* UiBotao */
 
-/* Plaquinha "Rodada:" no canto de baixo a esquerda, fora da zona central,
-   dos leques e da mao (conferencia.c confere). Na resposta ao truco, o
-   mesmo lugar lembra quem pediu e o que. */
-/* A plaquinha cresce com o nome do time (pelo menos 48 px de folga de cada
-   lado dele, dentro da madeira); este e o tamanho MAXIMO, o que a
-   conferencia de sobreposicao testa. Acima dele a letra encolhe. */
-#define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 860, 640, 140 })
-#define TELAS_RESULTADO_MINIMA 330.0f
-#define TELAS_RESULTADO_FOLGA   48.0f
+
 
 
 /* Recado da troca de jogador: so o retrato, "VEZ DE" e o nome, num painel
@@ -32,40 +24,40 @@
 #define TELAS_TEMPO_ENTRADA 0.3f
 void telas_cobertura(int assento, const char *nome, float tempo, float trava);
 
-/* "Rodada: <nome do time>" na cor do time, ou "Empate", durante a
-   apuracao. resultado: dupla interna 0/1 ou EMPATE. tempo = segundos desde
-   que a apuracao comecou (a plaquinha aparece aos poucos). */
+/* FIM DA RODADA, durante a apuracao: a placa na lateral esquerda
+   (TELAS_RESULTADO_RODADA, fora do centro da mesa), com a arte do time
+   nitida, "RODADA" pequeno e o nome grande na parte lisa; ou a lousa com
+   "EMPATE". resultado: dupla interna 0/1 ou EMPATE. tempo = segundos desde
+   que a apuracao comecou (entra deslizando e sai sozinha). */
+#define TELAS_RESULTADO_RODADA ((Rectangle){ 40, 846, 560, 190 })
 void telas_resultado_rodada(int resultado, const char *nomeTime, float tempo, float duracao);
-/* O alfa da plaquinha (entra e, no fim da apuracao de 'duracao', sai). */
+/* O alfa da placa (entra e, no fim da apuracao de 'duracao', sai). */
 float telas_placa_alfa(float tempo, float duracao);
+/* Onde ficam o rotulo e o nome na placa parada (a parte lisa da arte):
+   para a conferencia (nunca em cima da dupla). */
+void telas_rodada_texto(int resultado, Rectangle placa, Rectangle *rotulo, Rectangle *nome);
 
-/* Fim de mao por cima da mesa escurecida: a faixa com "FIM DA MÃO", o
-   nome do time vencedor na cor dele e a ficha "+N PONTOS". dupla: interna
-   0/1, ou -1 se a mao empatou (ninguem pontua). timeCorreu: NULL, ou o nome
-   do time que correu do truco ("<time> correu"). */
-void telas_fim_mao(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempo, float trava);
-/* A SAIDA, no comeco do estado seguinte: tudo fecha na ordem inversa a
-   partir de como estava quando o fim da mao acabou (tempoFinal: quanto ele
-   durou); saida de 0 a 1 em ANIMA_FIM_MAO_SAIDA. */
-void telas_fim_mao_saida(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, float tempoFinal,
-                         float trava, float saida);
+/* PONTO DA MAO (FIM_MAO), no padrao do MURAL: o painel grande no centro
+   (quadro de bar com a arte do time nitida), "PONTO PARA", o nome e o
+   "+N" no medalhao, a dica ESPACO; o "+N" voa ate os pontos do placar.
+   dupla: interna 0/1, ou -1 se a mao empatou ("MÃO EMPATADA", sem
+   ponto). tempo = segundos de fim de mao. O borrao atras e do main_gui. */
+#define TELAS_PONTO_PAINEL ((Rectangle){ 410, 280, 1100, 520 })
+void telas_fim_mao(int dupla, const char *nomeTime, int pontos, float tempo);
+/* A SAIDA, no comeco do estado seguinte, a partir de como estava quando o
+   fim da mao acabou (tempoFinal); saida de 0 a 1 em ANIMA_FIM_MAO_SAIDA. */
+void telas_fim_mao_saida(int dupla, const char *nomeTime, int pontos, float tempoFinal, float saida);
 
-/* A faixa centrada na tela, de lado a lado: as contas que a conferencia
-   mede (o bloco de conteudo centrado na faixa, a faixa no centro). */
-#define TELAS_FIM_MAO_CENTRO  540.0f
-#define TELAS_FIM_MAO_ALT     440.0f
-#define TELAS_FIM_MAO_DEGRADE  40.0f
+/* As contas que a conferencia mede: o painel, a lousa, a parte lisa da
+   arte (onde vai o texto) e cada peca dentro dela. */
 typedef struct {
-    Rectangle faixa;
-    Rectangle rotulo, nome, ficha, correu, teclas;   /* correu vazio se ninguem correu */
-    int temCorreu;
-    float centroBloco;   /* o meio do bloco de conteudo, em y */
+    Rectangle painel, lousa, lisa, rotulo, nome, medalhao, dica;   /* rotulo e medalhao vazios no empate */
 } FimMaoLayout;
-void telas_fim_mao_layout(int dupla, const char *nomeTime, const char *timeCorreu, int pontos, FimMaoLayout *l);
-/* O quanto cada parte entrou (0 a 1) e as escalas, no tempo da tela e na
-   saida: a conferencia confere que nada salta de um quadro para o outro. */
+void telas_fim_mao_layout(int dupla, const char *nomeTime, int pontos, FimMaoLayout *l);
+/* O quanto cada parte entrou (0 a 1), as escalas e o voo do "+N" (0 a 1),
+   no tempo da tela e na saida: a conferencia confere que nada salta. */
 typedef struct {
-    float abre, rotulo, nome, escalaNome, ficha, escalaFicha, conta, correu, teclas;
+    float painel, escala, mais, escalaMais, voo, dica;
 } FimMaoAnima;
 void telas_fim_mao_anima(float tempo, float saida, FimMaoAnima *a);
 
@@ -101,11 +93,14 @@ void telas_cobertura_resposta(int assentoResponde, const char *nomeResponde, int
 /* Lembrete durante a resposta, no lugar da plaquinha da rodada. */
 
 /* Painel do ESC: "Voltar ao menu?", com SIM e NAO (o main_gui guarda o
-   destaque dos botoes). Fundo opaco: nenhuma carta aparece. */
-#define TELAS_SAIDA_PAINEL ((Rectangle){ 610, 310, 700, 470 })
-#define TELAS_SAIDA_SIM    ((Rectangle){ 690, 560, 250, 92 })
-#define TELAS_SAIDA_NAO    ((Rectangle){ 980, 560, 250, 92 })
-void telas_painel_saida(const UiBotao *sim, const UiBotao *nao);
+   destaque dos botoes), no quadro de bar (ui/quadro.png) por cima do jogo
+   BORRADO e escurecido (o borrao e do main_gui, como o MURAL: nenhuma
+   carta se le). entrada de 0 a 1 (ANIMA_SAIDA_ENTRADA). O conteudo fica
+   dentro da lousa da arte. */
+#define TELAS_SAIDA_PAINEL ((Rectangle){ 580, 280, 760, 540 })
+#define TELAS_SAIDA_SIM    ((Rectangle){ 690, 620, 250, 92 })
+#define TELAS_SAIDA_NAO    ((Rectangle){ 980, 620, 250, 92 })
+void telas_painel_saida(const UiBotao *sim, const UiBotao *nao, float entrada);
 
 /* Manilha jogada: um aviso curto com o nome dela (ZAP, COPAS, ESPADILHA,
    OUROS), com a base (meio de baixo) em 'base', durante o pouso. */

@@ -35,9 +35,11 @@ int sons_partida_mouse(SonsPartida *s, int carta, float dt) {
     return toca;
 }
 
-int sons_partida_mural(SonsPartida *s, int aberto) {
-    int mudou = (aberto != 0) - (s->muralAntes != 0);
-    s->muralAntes = (aberto != 0);
+int sons_partida_musica_fim(SonsPartida *s, int telaFim, int vitoriaTocando) {
+    /* depois de comecar, segue ate a tela de fim fechar */
+    int toca = telaFim && (s->muralAntes || !vitoriaTocando);
+    int mudou = toca - (s->muralAntes != 0);
+    s->muralAntes = toca;
     return mudou;
 }
 
@@ -96,8 +98,11 @@ int sons_partida_quadro(SonsPartida *s, const Jogo *j, const PartidaGui *p, SomI
             if (s->estadoAntes != PARTIDA_RECOLHENDO && n < SONS_POR_QUADRO) saida[n++] = SOM_RECOLHER;
             if (cruzou(s, p, inventario_recolher_embaralhar_inicio(p)) && n < SONS_POR_QUADRO) saida[n++] = SOM_EMBARALHAR;
         }
-        /* o ponto: quando a ficha "+N PONTOS" aparece no fim da mao */
-        if (p->estado == PARTIDA_FIM_MAO && cruzou(s, p, ANIMA_FIM_MAO_FICHA0) && n < SONS_POR_QUADRO)
+        /* o ponto: quando o "+N" aparece na placa do fim da mao (no empate
+           ninguem pontua e nao ha "+N") */
+        if (p->estado == PARTIDA_FIM_MAO && p->pontosDaMao > 0 &&
+            (p->duplaVencedoraMao == 0 || p->duplaVencedoraMao == 1) && cruzou(s, p, ANIMA_FIM_MAO_MAIS0) &&
+            n < SONS_POR_QUADRO)
             saida[n++] = SOM_PONTO;
         /* o grito: na BATIDA do letreiro (o fim da entrada) */
         if (p->estado == PARTIDA_ANUNCIO_PEDIDO && cruzou(s, p, ANIMA_GRITO_ENTRADA) && n < SONS_POR_QUADRO) {

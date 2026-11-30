@@ -58,8 +58,8 @@
    SAIDA    encolhe e some em direcao ao VALE do placar;
    VALE     o VALE da um pulso quando o letreiro chega (o valor novo
             assenta); so depois vem a cobertura de quem responde.
-   A escalada (tamanho, tremor, raios, faiscas, aneis, confete, clarao)
-   fica na tabela NIVEIS de telas_partida.c. */
+   A escalada (tamanho, tremor, halo, particulas, cartas voando, onda de
+   choque, confete, clarao) fica na tabela NIVEIS de telas_partida.c. */
 #define ANIMA_GRITO_ENTRADA      0.30f
 #define ANIMA_GRITO_BATIDA       0.20f
 #define ANIMA_GRITO_FICA_TRUCO   1.40f
@@ -73,14 +73,12 @@
 #define ANIMA_GRITO_BALANCO_T    2.30f   /* periodo do balanco */
 #define ANIMA_GRITO_BRILHO       0.70f   /* o brilho varre a palavra uma vez, no comeco da permanencia */
 #define ANIMA_GRITO_BRILHO0      0.10f
+#define ANIMA_GRITO_HALO_T       1.80f   /* o halo atras do letreiro pulsa devagar */
+#define ANIMA_GRITO_ONDA         0.45f   /* a onda de choque da batida abre e some */
 #define ANIMA_PEDIDO_TAM_INICIO  0.22f   /* a palavra nasce com 22% do tamanho */
 #define ANIMA_PEDIDO_PISCA       0.24f   /* periodo do cracha de quem pediu piscando */
 #define ANIMA_PEDIDO_GIRO        0.35f   /* giro do estouro, em radianos por segundo (devagar) */
 #define ANIMA_PEDIDO_PULSO       0.50f   /* periodo do estouro pulsando atras da palavra */
-#define ANIMA_PEDIDO_ANEL        0.45f   /* cada anel do estouro duplo (doze) se abre nesse tempo */
-#define ANIMA_PEDIDO_ANEL2       0.14f   /* o segundo anel sai depois do primeiro */
-#define ANIMA_PEDIDO_ANEIS_A_CADA 0.90f  /* o doze solta um par de aneis a cada tanto, na permanencia */
-#define ANIMA_PEDIDO_RAIOS_GIRO  0.12f   /* raios do seis e do doze, radianos por segundo */
 
 /* A permanencia do nivel (3 = truco, 6 = seis, 12 = doze) e o instante,
    desde o comeco do anuncio, em que a saida comeca sem pulo. */
@@ -205,25 +203,28 @@ static inline float anima_grito_saida_natural(int valor) {
 /* MURAL no menu: a janela sobe um pouco e cresce de 94% enquanto o
    menu borra e escurece atras (curta: e uma consulta, nao uma tela). */
 #define ANIMA_MURAL_ENTRADA   0.28f
+/* "Voltar ao menu?" (ESC na partida): o jogo borra e escurece por tras e o
+   quadro entra crescendo de 94%, como o MURAL. */
+#define ANIMA_SAIDA_ENTRADA   0.25f
 
-/* FIM DA MAO (telas_fim_mao): a faixa abre do centro; o nome entra
-   crescendo de 85%, passa 4% e assenta; a ficha aparece com um pulso e o
-   numero conta de 0 ate N; o "<time> correu" e as teclas por ultimo. A
-   SAIDA (no comeco do estado seguinte) fecha na ordem inversa. */
-#define ANIMA_FIM_MAO_ABRE        0.25f
-#define ANIMA_FIM_MAO_ROTULO0     0.10f   /* "FIM DA MÃO" acende */
-#define ANIMA_FIM_MAO_ROTULO_DUR  0.20f
-#define ANIMA_FIM_MAO_NOME0       0.15f
-#define ANIMA_FIM_MAO_NOME_DUR    0.40f
-#define ANIMA_FIM_MAO_NOME_DE     0.85f   /* escala de onde o nome sai */
-#define ANIMA_FIM_MAO_NOME_PASSA  1.04f   /* o quanto passa antes de assentar */
-#define ANIMA_FIM_MAO_FICHA0      0.45f
-#define ANIMA_FIM_MAO_FICHA_DUR   0.40f   /* o pulso */
-#define ANIMA_FIM_MAO_CONTA       0.40f   /* o numero contando */
-#define ANIMA_FIM_MAO_CORREU0     0.70f
-#define ANIMA_FIM_MAO_TECLAS0     0.85f
-#define ANIMA_FIM_MAO_SURGE       0.20f   /* correu e teclas acendendo */
-#define ANIMA_FIM_MAO_SAIDA       0.20f   /* tudo fechando, na ordem inversa */
+/* PONTO DA MAO (telas_fim_mao, estado FIM_MAO): o jogo borra e o painel
+   entra (ENTRA); o "+N" estala no medalhao (MAIS0, o ponto.wav toca); em
+   SOLTA uma copia dele voa (VOO) ate os pontos do time no placar, que
+   somam e pulsam (PULSO); a dica ESPACO acende em DICA0. O estado segue
+   sozinho em DURA (ESPACO ou clique adiantam, depois da trava) e a SAIDA,
+   no comeco do estado seguinte, fecha o painel e desfaz o borrao a
+   partir de como estava. */
+#define ANIMA_FIM_MAO_ENTRA     0.25f
+#define ANIMA_FIM_MAO_MAIS0     0.25f   /* o "+N" aparece (e o ponto.wav toca) */
+#define ANIMA_FIM_MAO_MAIS_DUR  0.25f
+#define ANIMA_FIM_MAO_SOLTA     1.30f   /* a copia do "+N" sai do medalhao */
+#define ANIMA_FIM_MAO_VOO       0.50f   /* ate os pontos do placar */
+#define ANIMA_FIM_MAO_PULSO     0.40f   /* os pontos do placar somam e pulsam */
+#define ANIMA_FIM_MAO_DICA0     0.60f
+#define ANIMA_FIM_MAO_DURA      2.60f   /* segue sozinho: tempo para ler, sem travar */
+#define ANIMA_FIM_MAO_SAIDA     0.25f
+/* quando o "+N" chega ao placar */
+#define ANIMA_FIM_MAO_CHEGA     (ANIMA_FIM_MAO_SOLTA + ANIMA_FIM_MAO_VOO)
 /* PLAQUINHA DA RODADA: entra crescendo de 85% com alfa e, no fim da
    apuracao, sai do mesmo jeito ao contrario. */
 #define ANIMA_PLACA_ENTRA         0.25f

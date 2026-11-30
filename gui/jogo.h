@@ -54,6 +54,9 @@ typedef struct {
        desde que abriu, para a entrada. */
     int vendoMural;
     float tempoMural;
+    /* "Voltar ao menu?" aberto ha tempoSaida segundos: a entrada dele (o
+       jogo borrando e o quadro crescendo). */
+    float tempoSaida;
 } Jogo;
 
 void jogo_iniciar(Jogo *j, PartidaGui *partida);

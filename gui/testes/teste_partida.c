@@ -47,6 +47,7 @@ static int mesma(Carta a, Carta b) { return a.naipe == b.naipe && a.valor == b.v
 static int totMaos, totRodadas, totEmpates, totParceirosIguais, totMaosEmpatadas, totTravas;
 static int totPedidos, totAceites, totAumentos, totCorridas, totDozes, totBotaoRecusado;
 static int totPulos, totInteiras, totRecolhePulos, totRecolheInteiros, totAnuncios, totPulosAnuncio;
+static int totFimMaoAdiantado, totFimMaoSozinho;
 
 /* Sequencia de valores esperada: a do aposta.c hoje (1, 3, 6, 12). E de
    proposito uma tabela do teste, e nao uma chamada ao modulo: se o time
@@ -636,8 +637,21 @@ static int jogar_partida(PartidaGui *p, int numero) {
             }
             CONFERE(p->mesa.numeroDaRodada == numMao + 1, "numero da mao nao avancou");
             CONFERE(partida_confirmar(p) == 0, "fim da mao aceitou clique antes de 0,3 s");
-            passar_trava(p);
-            CONFERE(partida_confirmar(p) == 1, "fim da mao nao avancou");
+            if (numMao % 2 == 0) {
+                /* o clique (ou ESPACO) adianta, depois da trava */
+                passar_trava(p);
+                CONFERE(partida_confirmar(p) == 1, "fim da mao nao avancou");
+                totFimMaoAdiantado++;
+            } else {
+                /* sem clique, a placa some sozinha em ANIMA_FIM_MAO_DURA (ou
+                   na trava, se for maior: a mao baixando depois de uma corrida) */
+                float dura = fmaxf(ANIMA_FIM_MAO_DURA, partida_trava(p));
+                esperar(p, dura - p->tempoNoEstado - 0.05f);
+                CONFERE(p->estado == PARTIDA_FIM_MAO, "fim da mao acabou antes de %.2f s", dura);
+                esperar(p, 0.1f);
+                CONFERE(p->estado != PARTIDA_FIM_MAO, "fim da mao nao acabou sozinho em %.2f s", dura);
+                totFimMaoSozinho++;
+            }
             if (p->estado != PARTIDA_FIM_PARTIDA)
                 CONFERE(p->estado == PARTIDA_RECOLHENDO, "fim da mao foi para o estado %d, esperado recolher",
                         (int)p->estado);
@@ -1420,6 +1434,8 @@ int main(void) {
     printf("  recolhimentos              : %d pulados | %d inteiros\n", totRecolhePulos, totRecolheInteiros);
     printf("  anuncios do pedido         : %d pulados na permanencia | %d inteiros\n", totPulosAnuncio,
            totAnuncios - totPulosAnuncio);
+    printf("  fins de mao                : %d adiantados pelo clique | %d sumiram sozinhos\n", totFimMaoAdiantado,
+           totFimMaoSozinho);
     printf("  privacidade da mao conferida: %d vezes | giros que esperaram a mao baixar: %d\n", totPrivacidade,
            totAtrasos);
     printf("  truco: pedidos %d | aceites %d | aumentos %d | corridas %d | dozes aceitos %d\n",
@@ -1442,6 +1458,7 @@ int main(void) {
     CONFERE(totPulos > 0 && totInteiras > 0, "faltou distribuicao pulada ou inteira");
     CONFERE(totRecolhePulos > 0 && totRecolheInteiros > 0, "faltou recolhimento pulado ou inteiro");
     CONFERE(totPulosAnuncio > 0 && totAnuncios > totPulosAnuncio, "faltou anuncio pulado ou inteiro");
+    CONFERE(totFimMaoAdiantado > 0 && totFimMaoSozinho > 0, "faltou fim de mao adiantado ou sozinho");
     CONFERE(totAceites > 0 && totAumentos > 0 && totCorridas > 0 && totDozes > 0 && totBotaoRecusado > 0,
             "faltou algum caso natural de truco");
     printf("%s\n", (erros == 0 && falhasTotais == 0 && terminaram == 200) ? "TUDO CERTO" : "FALHOU");

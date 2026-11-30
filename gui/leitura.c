@@ -102,6 +102,11 @@ static void tela_rodada(void) {
     telas_resultado_rodada(1, TIMES[1], 1.0f, PARTIDA_TEMPO_APURACAO);
 }
 
+static void tela_rodada_azul(void) {
+    mesa_de_fundo();
+    telas_resultado_rodada(0, TIMES[0], 1.0f, PARTIDA_TEMPO_APURACAO);
+}
+
 static void tela_rodada_empate(void) {
     mesa_de_fundo();
     telas_resultado_rodada(EMPATE, "", 1.0f, PARTIDA_TEMPO_APURACAO);
@@ -109,12 +114,17 @@ static void tela_rodada_empate(void) {
 
 static void tela_fim_mao(void) {
     mesa_de_fundo();
-    telas_fim_mao(0, TIMES[0], TIMES[1], 3, 5.0f, 0.0f);
+    telas_fim_mao(0, TIMES[0], 3, ANIMA_FIM_MAO_SOLTA - 0.05f);   /* a placa assentada, com o "+N" ainda nela */
+}
+
+static void tela_fim_mao_vermelho(void) {
+    mesa_de_fundo();
+    telas_fim_mao(1, TIMES[1], 12, ANIMA_FIM_MAO_SOLTA - 0.05f);
 }
 
 static void tela_fim_mao_empate(void) {
     mesa_de_fundo();
-    telas_fim_mao(-1, NULL, NULL, 0, 5.0f, 0.0f);
+    telas_fim_mao(-1, NULL, 0, ANIMA_FIM_MAO_SOLTA - 0.05f);
 }
 
 static void tela_anuncio(void) {
@@ -130,7 +140,9 @@ static void tela_cobertura_resposta(void) {
 
 static void tela_saida(void) {
     UiBotao b = { 0 };
-    telas_painel_saida(&b, &b);
+    mesa_de_fundo();   /* no jogo, a mesa borrada e escurecida por tras */
+    DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, 0.30f));
+    telas_painel_saida(&b, &b, 1.0f);
 }
 
 /* CADERNETA DE EXEMPLO, so em memoria (arquivo vazio: caderneta_salvar
@@ -452,9 +464,11 @@ int conferir_leitura(void) {
         { "pedido pendente", tela_hud_pedido },
         { "resposta ao truco", tela_hud_resposta },
         { "cobertura da troca", tela_cobertura },
-        { "plaquinha da rodada", tela_rodada },
-        { "plaquinha do empate", tela_rodada_empate },
-        { "fim da mao", tela_fim_mao },
+        { "placa da rodada (vermelho)", tela_rodada },
+        { "placa da rodada (azul)", tela_rodada_azul },
+        { "placa da rodada (empate)", tela_rodada_empate },
+        { "fim da mao (azul)", tela_fim_mao },
+        { "fim da mao (vermelho, +12)", tela_fim_mao_vermelho },
         { "fim da mao empatada", tela_fim_mao_empate },
         { "anuncio do truco", tela_anuncio },
         { "cobertura da resposta", tela_cobertura_resposta },
