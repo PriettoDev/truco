@@ -1,0 +1,6 @@
+# CADERNETA_TRUCO_BAR_DO_PATO
+# Nome                          | Partidas jogadas | Maos ganhas | Trucos pedidos | Vezes que correu
+joao                          |                1 |           0 |              0 |                0
+lucas                         |                1 |           1 |              1 |                0
+manu                          |                1 |           1 |              0 |                0
+pietro                        |                1 |           0 |              2 |                0

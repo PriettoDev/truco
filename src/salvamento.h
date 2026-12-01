@@ -4,6 +4,7 @@
 #include "mesa.h"
 #include "historico.h"
 
+// Nome padrão do arquivo binário utilizado para salvar a partida 
 #define ARQUIVO_PARTIDA "partida.sav"
 
 // Retorna 1 se há um arquivo válido marcado como partida em andamento
