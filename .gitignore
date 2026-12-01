@@ -64,3 +64,15 @@ dkms.conf
 # Pasta de saida de compilacao (executaveis gerados)
 output/
 *output/
+# Configuracao local do editor (clangd), especifica de cada maquina
+.clangd
+# Bibliotecas de fora baixadas localmente (raylib para Windows, etc.)
+terceiros/
+# Dados de quem joga e das capturas/testes da interface (nunca no git):
+# a caderneta e os times de cada freguês ficam ao lado do executavel
+caderneta.txt
+times_gui.txt
+times_gui.txt.tmp
+captura_caderneta.txt
+captura_times.txt
+teste_caderneta.txt*
