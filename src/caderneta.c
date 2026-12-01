@@ -227,7 +227,7 @@ static int carregar_linha(Caderneta *caderneta, char *linha, char anterior[CADER
     return 1;
 }
 
-/ inicializa a estrutura em memória e tenta recuperar a caderneta armazenada.
+// inicializa a estrutura em memória e tenta recuperar a caderneta armazenada.
 int caderneta_inicializar(Caderneta *caderneta, const char *arquivo_nome) {
     FILE *arquivo;
     char linha[256];
