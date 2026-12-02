@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "arvore_avl.h"
 
+// Mantém o limite do nome igual ao utilizado pela AVL
 #define CADERNETA_NOME_MAX AVL_CHAVE_MAX
 
 typedef struct {
@@ -12,6 +13,7 @@ typedef struct {
     char arquivo[260];
 } Caderneta;
 
+// Representa os incrementos a aplicar nas estatísticas de um freguês, não os totais
 typedef struct {
     const char *nome;
     unsigned long long partidas_jogadas;

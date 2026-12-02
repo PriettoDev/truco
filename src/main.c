@@ -1,23 +1,25 @@
 #include <stdio.h>
 #include <stdlib.h>   // srand
 #include <time.h>     // time
-#include <ctype.h>    // manipulação de caracteres
-#include <errno.h>    // tratamento de erros do sistema
-#include <limits.h>   // definição de limites de tipos de dados
 #include <string.h>
 
 #include "mesa.h"
 #include "mao.h"
 #include "baralho.h"
 #include "historico.h"
+#include "professor.h" // comentarios do professor do bar
+#include "ranking.h"
+#include "pontuacao.h"
+#include "estatisticas.h"
 #include "caderneta.h"
+#include "salvamento.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
 /*
- *  Truco no Bar do Pato - Integracao das Unidades 1 e 2
+ *  Truco no Bar do Pato - Integracao das Unidades 1, 2 e 3
  *  Os modulos existentes cuidam das regras. A main.c cuida das entradas, sequencia
  * de jogo, negociacoes, pontuacao e gravacao do VAR em memoria.
  * Nao ha jogadas automaticas: todas as escolhas sao feitas pelos jogadores 
@@ -33,75 +35,120 @@ typedef enum {
 /* ENTRADA SEGURA                                                     */
 /* ------------------------------------------------------------------ */
 
-//Le uma linha completa
+// Le uma linha, inclusive nomes com espacos, sem ultrapassar o vetor.
 static int lerLinha(char *destino, size_t capacidade) {
-    size_t n;
-    int ch;
+    size_t n = 0;
+    char letra;
+    int longa = 0;
+    int leitura;
 
-    if (destino == NULL || capacidade < 2) return 0;
-    if (fgets(destino, (int)capacidade, stdin) == NULL) return 0;
-
-    n = strlen(destino);
-    if (n > 0 && destino[n - 1] == '\n') {
-        destino[n - 1] = '\0';
-    } else if (!feof(stdin)) {
-        do {
-            ch = getchar();
-        } while (ch != '\n' && ch != EOF);
-        puts("Entrada muito longa. Tente novamente.");
+    while ((leitura = scanf("%c", &letra)) == 1 && letra != '\n') {
+        if (n + 1 < capacidade) {
+            destino[n] = letra;
+            n++;
+        } else {
+            longa = 1;
+        }
+    }
+    destino[n] = '\0';
+    if (leitura != 1 && n == 0 && !longa) return 0;
+    if (longa) {
+        printf("Entrada muito longa. Tente novamente.\n");
+        professor_comentar(PROF_INVALIDA);
         return -1;
     }
     return 1;
 }
 
-static int lerNumero(const char *mensagem, int minimo, int maximo, int *valor) {
-    char linha[128];
-    char *fim;
-    long numero;
-    int leitura;
-
-    if (valor == NULL) return 0;
-    for (;;) {
-        printf("%s", mensagem);
-        fflush(stdout);
-        leitura = lerLinha(linha, sizeof(linha));
-        if (leitura == 0) return 0;
-        if (leitura < 0) continue;
-
-        errno = 0;
-        numero = strtol(linha, &fim, 10);
-        while (isspace((unsigned char)*fim)) fim++;
-        if (fim == linha || *fim != '\0' || errno == ERANGE || numero < minimo || numero > maximo || 
-        numero > INT_MAX) {
-            printf("Opcao invalida. Digite um numero de %d e %d.\n", minimo, maximo);
-            continue;
-        }
-        *valor = (int)numero;
-        return 1;
-    }
-
-
+// Identifica os espacos usados na entrada do terminal.
+static int ehEspaco(char letra) {
+    return letra == ' ' || letra == '\t' || letra == '\r' ||
+           letra == '\n' || letra == '\v' || letra == '\f';
 }
 
 static void removerEspacosDasPontas(char *texto) {
-    char *inicio = texto;
-    size_t tamanho;
+    int inicio = 0, i = 0;
+    while (ehEspaco(texto[inicio])) inicio++;
+    while (texto[inicio] != '\0') {
+        texto[i] = texto[inicio];
+        i++;
+        inicio++;
+    }
+    while (i > 0 && ehEspaco(texto[i - 1])) i--;
+    texto[i] = '\0';
+}
 
-    while (isspace((unsigned char)*inicio)) inicio++;
-    if (inicio != texto) memmove(texto, inicio, strlen(inicio) + 1);
-    tamanho = strlen(texto);
-    while (tamanho > 0 && isspace((unsigned char)texto[tamanho - 1])) {
-        texto[--tamanho] = '\0';
+// Le uma opcao inteira e rejeita letras e valores fora do menu.
+// Os menus deste jogo utilizam apenas numeros pequenos e nao negativos.
+static int lerNumero(const char *mensagem, int minimo, int maximo, int *valor) {
+    char linha[128];
+    int leitura, numero, i, valido, digito;
+    while (1) {
+        printf("%s", mensagem);
+        leitura = lerLinha(linha, sizeof(linha));
+        if (leitura == 0) return 0;
+        if (leitura < 0) continue;
+        removerEspacosDasPontas(linha);
+        numero = 0;
+        i = 0;
+        valido = 1;
+        if (linha[i] == '+') i++;
+        if (linha[i] == '\0') valido = 0;
+        while (linha[i] != '\0' && valido) {
+            if (linha[i] < '0' || linha[i] > '9') {
+                valido = 0;
+            } else {
+                digito = linha[i] - '0';
+                // Evita calcular um numero maior que o limite do menu.
+                if (numero > maximo / 10 ||
+                    (numero == maximo / 10 && digito > maximo % 10)) {
+                    valido = 0;
+                } else {
+                    numero = numero * 10 + digito;
+                }
+            }
+            i++;
+        }
+        if (valido && numero >= minimo && numero <= maximo) {
+            *valor = numero;
+            return 1;
+        }
+        printf("Opcao invalida. Digite um numero de %d a %d.\n", minimo, maximo);
+        professor_comentar(PROF_INVALIDA);
     }
 }
 
+// Compara nomes sem distinguir maiusculas e minusculas de A a Z.
 static int nomesIguais(const char *a, const char *b) {
-    while (*a && *b) {
-        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
-        a++;
-        b++;
+    int i = 0;
+    char letraA, letraB;
+    while (a[i] != '\0' && b[i] != '\0') {
+        letraA = a[i];
+        letraB = b[i];
+        if (letraA >= 'A' && letraA <= 'Z') letraA = letraA - 'A' + 'a';
+        if (letraB >= 'A' && letraB <= 'Z') letraB = letraB - 'A' + 'a';
+        if (letraA != letraB) return 0;
+        i++;
     }
-    return *a == '\0' && *b == '\0';
+    return a[i] == '\0' && b[i] == '\0';
+}
+
+// Consulta direta pela chave da AVL, sem percorrer todos os fregueses.
+static void consultarFregues(const Caderneta *caderneta) {
+    char nome[128];
+    const FreguesAVL *fregues;
+    printf("Nome exato do fregues: ");
+
+    if (lerLinha(nome, sizeof(nome)) != 1) return;
+    removerEspacosDasPontas(nome);
+    fregues = caderneta_buscar(caderneta, nome);
+    if (fregues == NULL) {
+        printf("Fregues nao encontrado.\n");
+        return;
+    }
+    printf("\n%s | partidas: %llu | maos ganhas: %llu | pedidos: %llu | corridas: %llu\n",
+           fregues->nome, fregues->partidas_jogadas, fregues->maos_ganhas,
+           fregues->trucos_pedidos, fregues->vezes_correu);
 }
 
 /* ------------------------------------------------------------------ */
@@ -118,16 +165,16 @@ static int configurarMesa(Mesa *mesa, Caderneta *caderneta) {
     mesa->pontosDupla1 = 0;
     mesa->pontosDupla2 = 0;
 
-    puts("\n========== TRUCO NO BAR DO PATO ==========");
-    puts("Cadastro: os assentos 1 e 3 sao da Dupla 1;");
-    puts("          os assentos 2 e 4 sao da Dupla 2;");
+    printf("\n========== TRUCO NO BAR DO PATO ==========\n");
+    printf("Cadastro: os assentos 1 e 3 sao da Dupla 1;\n");
+    printf("          os assentos 2 e 4 sao da Dupla 2;\n");
 
     for (int i = 0; i < NUM_JOGADORES; i++) {
         int repetido;
-        for (;;) {
+        while (1) {
             int leitura;
             printf("Nome do Jogador %d (Dupla %d): ", i+1, i%2+1);
-            fflush(stdout);
+
 
             leitura = lerLinha(nome, sizeof(nome));
             if (leitura == 0) return 0;
@@ -135,7 +182,7 @@ static int configurarMesa(Mesa *mesa, Caderneta *caderneta) {
             removerEspacosDasPontas(nome);
 
             if (nome[0] == '\0' || strlen(nome) >= sizeof(mesa->jogadores[i].nome)) {
-                puts("Nome invalido: use de 1 a 29 caracteres.");
+                printf("Nome invalido: use de 1 a 29 caracteres.\n");
                 continue;
             }
 
@@ -144,7 +191,7 @@ static int configurarMesa(Mesa *mesa, Caderneta *caderneta) {
                 if (nomesIguais(nome, mesa->jogadores[j].nome)) repetido = 1;
             }
             if (repetido) {
-                puts("Esse nome ja esta cadastrado nesta mesa.");
+                printf("Esse nome ja esta cadastrado nesta mesa.\n");
                 continue;
             }
             break;
@@ -154,17 +201,17 @@ static int configurarMesa(Mesa *mesa, Caderneta *caderneta) {
             int inserido = caderneta_adicionar(caderneta, nome);
 
             if (inserido != 1) {
-                puts("Nao foi possivel cadastrar o fregues na caderneta.");
+                printf("Nao foi possivel cadastrar o fregues na caderneta.\n");
                 return 0;
             }
-            puts("Novo fregues cadastrado com estatisticas zeradas.");
+            printf("Novo fregues cadastrado com estatisticas zeradas.\n");
         } else {
-            puts("Fregues reconhecido; estatisticas anteriores mantidas.");
+            printf("Fregues reconhecido; estatisticas anteriores mantidas.\n");
         }
 
         mesa->jogadores[i] = jogador_criar(nome, i % 2 + 1, i);
         if (!inserirMesa(&mesa->ordem, &mesa->jogadores[i])) {
-            puts("Erro ao inserir jogador na fila circular.");
+            printf("Erro ao inserir jogador na fila circular.\n");
             return 0;
         }
     }
@@ -218,19 +265,19 @@ static void mostrarCartasJogador(const Jogador *jogador) {
     for (int i = 0; i < jogador->qtdCartas; i++) {
         printf("    %d - ", i+1);
         carta_imprimir(jogador->mao[i]);
-        putchar('\n');
+        printf("\n");
     }
 }
 
 static void mostrarCartasNaMesa(const Rodada *r, const Mesa *mesa) {
     printf("Cartas desta rodada (%d/%d):\n", r->qtd, TOTAL_CARTAS);
     if (r->qtd == 0)
-        puts("  Nenhuma carta jogada.");
+        printf("  Nenhuma carta jogada.\n");
     for (int i = 0; i < r->qtd; i++){
         const Jogada *j = &r->jogadas[i];
         printf("    %s (Dupla %d): ", mesa->jogadores[j->jogador].nome, j->dupla + 1);
         carta_imprimir(j->carta);
-        putchar('\n');
+        printf("\n");
     }
 }
 
@@ -242,7 +289,7 @@ static int registrarEvento(RegistroRodada *registro, TipoEventoAposta tipo, int 
     evento.valorAnterior = valorAnterior;
     evento.valorSolicitado = pedido;
     if (!registrarAposta(registro, evento)) {
-        puts("Erro: nao foi possivel registrar a negociacao no VAR.");
+        printf("Erro: nao foi possivel registrar a negociacao no VAR.\n");
         return 0;
     }
     return 1;
@@ -258,7 +305,8 @@ static int escolherRespondente(const Mesa *mesa, int duplaInterna, int *indice) 
     printf("  1 - %s\n  2 - %s\n",
            mesa->jogadores[primeiro].nome, mesa->jogadores[segundo].nome);
     if (!lerNumero("Escolha (1-2): ", 1, 2, &opcao)) return 0;
-    *indice = (opcao == 1) ? primeiro : segundo;
+    if (opcao == 1) *indice = primeiro;
+    else *indice = segundo;
     return 1;
 }
 
@@ -273,9 +321,9 @@ static ResultadoFluxo resolverAposta(Mesa *mesa, Mao *mao, RegistroRodada *regis
         printf("\n>>> Pedido de %d ponto(s) para a Dupla %d!\n", pedido, dupla + 1);
         if (!escolherRespondente(mesa, dupla, &respondente)) return JOGO_ERRO;
 
-        puts("  1 - Aceitar");
-        if (pedido < 12) puts("  2 - Aumentar (seis/doze)");
-        puts("  3 - Correr");
+        printf("  1 - Aceitar\n");
+        if (pedido < 12) printf("  2 - Aumentar (seis/doze)\n");
+        printf("  3 - Correr\n");
         if (!lerNumero("Resposta (1-3): ", 1, 3, &acao)) return JOGO_ERRO;
 
         if (acao == 1) {
@@ -284,20 +332,27 @@ static ResultadoFluxo resolverAposta(Mesa *mesa, Mao *mao, RegistroRodada *regis
                                  anterior, pedido, mesa)) return JOGO_ERRO;
             printf("%s aceitou! A mao vale %d ponto(s).\n",
                    mesa->jogadores[respondente].nome, mao->aposta.valor);
+                   // comenta o evento sem alterar as regras do jogo
+                   professor_comentar(PROF_ACEITE);
         } else if (acao == 2) {
             int novoPedido;
             TipoEventoAposta tipo;
             if (pedido == 12) {
-                puts("Nao e possivel aumentar alem de doze.");
+                printf("Nao e possivel aumentar alem de doze.\n");
+                // comenta o evento sem alterar as regras do jogo
+                professor_comentar(PROF_INVALIDA);
                 continue;
             }
             if (!mao_pedir(mao, dupla)) return JOGO_ERRO;
             novoPedido = mao->aposta.pedido;
-            tipo = novoPedido == 6 ? VAR_PEDIU_SEIS : VAR_PEDIU_DOZE;
+            if (novoPedido == 6) tipo = VAR_PEDIU_SEIS;
+            else tipo = VAR_PEDIU_DOZE;
             if (!registrarEvento(registro, tipo, respondente,
                                  pedido, novoPedido, mesa)) return JOGO_ERRO;
             printf("%s aumentou para %d!\n",
                    mesa->jogadores[respondente].nome, novoPedido);
+                   // comenta o evento sem alterar as regras do jogo
+                   professor_comentar(PROF_PEDIDO);
         // A contraproposta confirma o pedido anterior (3 ou 6).
         } else {
             if (!mao_correr(mao, dupla)) return JOGO_ERRO;
@@ -306,6 +361,8 @@ static ResultadoFluxo resolverAposta(Mesa *mesa, Mao *mao, RegistroRodada *regis
             printf("%s correu! Dupla %d ganha %d ponto(s).\n",
                    mesa->jogadores[respondente].nome,
                    mao->dupla_vencedora + 1, mao->pontos_ganhos);
+                   // comenta o evento sem alterar as regras do jogo
+                   professor_comentar(PROF_CORRIDA);
         }
     }
     return JOGO_OK;
@@ -313,13 +370,17 @@ static ResultadoFluxo resolverAposta(Mesa *mesa, Mao *mao, RegistroRodada *regis
 
 static ResultadoFluxo solicitarTruco(Mesa *mesa, Mao *mao, RegistroRodada *registro) {
     int escolha, indice, dupla, anterior, pedido;
+    TipoEventoAposta tipo;
+    const char *nomePedido;
 
     if (mao->aposta.valor >= 12 || aposta_pendente(&mao->aposta)) {
-        puts("Nao e possivel pedir truco neste momento.");
+        printf("Nao e possivel pedir truco neste momento.\n");
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_INVALIDA);
         return JOGO_OK;
     }
 
-    puts("\nQuem deseja pedir truco / aumentar a aposta?");
+    printf("\nQuem deseja pedir truco / aumentar a aposta?\n");
     for (int i = 0; i < NUM_JOGADORES; i++) {
         printf("  %d - %s (Dupla %d)\n", i + 1, mesa->jogadores[i].nome, mesa->jogadores[i].dupla);
     }
@@ -328,22 +389,34 @@ static ResultadoFluxo solicitarTruco(Mesa *mesa, Mao *mao, RegistroRodada *regis
     indice = escolha - 1;
     dupla = indice % 2;
     if (dupla == mao->aposta.ultima_dupla_pediu) {
-        puts("Essa dupla fez o ultimo pedido; agora e a vez da adversaria.");
+        printf("Essa dupla fez o ultimo pedido; agora e a vez da adversaria.\n");
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_INVALIDA);
         return JOGO_OK;
     }
 
     anterior = mao->aposta.valor;
     if (!mao_pedir(mao, dupla)) {
-        puts("Pedido invalido pelas regras de aposta.");
+        printf("Pedido invalido pelas regras de aposta.\n");
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_INVALIDA);
         return JOGO_OK;
     }
     pedido = mao->aposta.pedido;
-    if (!registrarEvento(registro, pedido == 3 ? VAR_PEDIU_TRUCO :
-                         pedido == 6 ? VAR_PEDIU_SEIS : VAR_PEDIU_DOZE,
-                         indice, anterior, pedido, mesa)) return JOGO_ERRO;
-
-    printf("\n%s (Dupla %d) pediu %s!\n", mesa->jogadores[indice].nome, dupla + 1,
-           pedido == 3 ? "TRUCO" : pedido == 6 ? "SEIS" : "DOZE");
+    if (pedido == 3) {
+        tipo = VAR_PEDIU_TRUCO;
+        nomePedido = "TRUCO";
+    } else if (pedido == 6) {
+        tipo = VAR_PEDIU_SEIS;
+        nomePedido = "SEIS";
+    } else {
+        tipo = VAR_PEDIU_DOZE;
+        nomePedido = "DOZE";
+    }
+    if (!registrarEvento(registro, tipo, indice, anterior, pedido, mesa)) return JOGO_ERRO;
+    printf("\n%s (Dupla %d) pediu %s!\n", mesa->jogadores[indice].nome, dupla + 1, nomePedido);
+           // comenta o evento sem alterar as regras do jogo
+           professor_comentar(PROF_PEDIDO);
 
     return resolverAposta(mesa, mao, registro);
 }
@@ -376,7 +449,7 @@ static int jogarCarta(Jogador *jogador, Mao *mao, RegistroRodada *registro) {
 // Mostra quem ganhou a mao que acabou de ser apurada.
 static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico, Caderneta *caderneta) {
     const int numeroRodada = mao->rodada_atual + 1;
-    Ordem fila = mesa->ordem;     /* Remover da copia preserva a ordem real. */
+    Ordem fila = mesa->ordem;     // Remover da copia preserva a ordem real
     Jogador *jogador;
     Rodada *rodada = &mao->rodadas[mao->rodada_atual];
     RegistroRodada registro = criarRegistroRodada(mesa->numeroDaRodada, numeroRodada, mesa->vira, mao->aposta.valor);
@@ -390,20 +463,22 @@ static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico,
 
         if (!removerMesa(&fila, &jogador)) return JOGO_ERRO;
         // O jogador permanece na vez enquanto consulta ou negocia
-        for (;;) {
+        while (1) {
             printf("\n>>> Vez de %s (Dupla %d) <<<\n", jogador->nome, jogador->dupla);
             mostrarCartasNaMesa(rodada, mesa);
             printf("Valor confirmado: %d", mao->aposta.valor);
             if (aposta_pendente(&mao->aposta))
                 printf(" | Pedido pendente: %d", mao->aposta.pedido);
-            putchar('\n');
-            puts("  1 - Jogar uma carta");
-            puts("  2 - Pedir truco / aumentar");
-            puts("  3 - Consultar VAR das rodadas anteriores");
-            puts("  4 - Mostrar placar");
-            puts("  5 - Listar caderneta em ordem alfabetica");
-            puts("  0 - Encerrar a partida");
-            if (!lerNumero("Opcao: ", 0, 5, &opcao)) return JOGO_ERRO;
+            printf("\n");
+            printf("  1 - Jogar uma carta\n");
+            printf("  2 - Pedir truco / aumentar\n");
+            printf("  3 - Consultar VAR das rodadas anteriores\n");
+            printf("  4 - Mostrar placar\n");
+            printf("  5 - Listar caderneta em ordem alfabetica\n");
+            printf("  6 - Buscar fregues pelo nome\n");
+            printf("  7 - Mostrar mural do bar\n");
+            printf("  0 - Encerrar a partida\n");
+            if (!lerNumero("Opcao: ", 0, 7, &opcao)) return JOGO_ERRO;
 
             if (opcao == 0) return JOGO_SAIR;
             if (opcao == 3) {
@@ -418,6 +493,14 @@ static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico,
                 caderneta_listar(caderneta);
                 continue;
             }
+            if (opcao == 6) {
+                consultarFregues(caderneta);
+                continue;
+            }
+            if (opcao == 7) {
+                ranking_exibir_mural(caderneta);
+                continue;
+            }
             if (opcao == 2) {
                 resultado = solicitarTruco(mesa, mao, &registro);
                 if (resultado != JOGO_OK) return resultado;
@@ -425,7 +508,7 @@ static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico,
                 continue;
             }
             if (!jogarCarta(jogador, mao, &registro)) {
-                puts("Erro ao jogar carta ou entrada encerrada.");
+                printf("Erro ao jogar carta ou entrada encerrada.\n");
                 return JOGO_ERRO;
             }
             break;
@@ -439,7 +522,8 @@ static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico,
     } else {
         int n = mao->rodada_atual;
         if (!mao_apurar_rodada(mao)) return JOGO_ERRO;
-        registro.duplaVencedora = mao->resultados[n] == EMPATE ? 0 : mao->resultados[n] + 1;
+        if (mao->resultados[n] == EMPATE) registro.duplaVencedora = 0;
+        else registro.duplaVencedora = mao->resultados[n] + 1;
         registro.valorMao = mao->aposta.valor;
         if (registro.duplaVencedora == 0)
             printf("Rodada %d empatada!\n", numeroRodada);
@@ -448,23 +532,16 @@ static ResultadoFluxo realizarRodada(Mesa *mesa, Mao *mao, tp_listad *historico,
     }
 
     if (!adicionarRodadaHistorico(historico, registro)) {
-        puts("Erro ao salvar a rodada no VAR.");
+        printf("Erro ao salvar a rodada no VAR.\n");
         return JOGO_ERRO;
     }
 
+    // O VAR permanece em memoria ate a mao terminar (checkpoint completo).
     if (!mao_terminou(mao)) {
         // O vencedor da rodada abre a proxima; no empate, quem abriu mantem.
         if (!definirPrimeiroDaMao(mesa, mao->jogador_abre)) return JOGO_ERRO;
     }
     return JOGO_OK;
-}
-
-static void somarPontos(Mesa *mesa, const Mao *mao) {
-    int *placar;
-    if (mao->dupla_vencedora != 0 && mao->dupla_vencedora != 1) return;
-    placar = mao->dupla_vencedora == 0 ? &mesa->pontosDupla1 : &mesa->pontosDupla2;
-    *placar += mao->pontos_ganhos;
-    if (*placar > PONTOS_PARA_VENCER) *placar = PONTOS_PARA_VENCER;
 }
 
 static int registrarEstatisticasMao(Caderneta *caderneta, const Mesa *mesa, const tp_listad *historico, const Mao *mao) {
@@ -499,7 +576,11 @@ static int registrarEstatisticasMao(Caderneta *caderneta, const Mesa *mesa, cons
 
     for (int i = 0; i < NUM_JOGADORES; i++) {
         deltas[i].nome = mesa->jogadores[i].nome;
-        deltas[i].maos_ganhas = mao->dupla_vencedora == mesa->jogadores[i].dupla - 1 ? 1 : 0;
+        if (mao->dupla_vencedora == mesa->jogadores[i].dupla - 1)
+            deltas[i].maos_ganhas = 1;
+        else deltas[i].maos_ganhas = 0;
+        if (pontuacao_partida_terminou(mesa)) deltas[i].partidas_jogadas = 1;
+        else deltas[i].partidas_jogadas = 0;
         deltas[i].trucos_pedidos = trucos[i];
         deltas[i].vezes_correu = corridas[i];
     }
@@ -526,17 +607,28 @@ static ResultadoFluxo jogarMao(Mesa *mesa, tp_listad *historico, Caderneta *cade
     }
 
     if (mao.dupla_vencedora == MAO_EMPATE) {
-        puts("\nMao empatada: nenhuma dupla pontuou.");
+        printf("\nMao empatada: nenhuma dupla pontuou.\n");
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_EMPATE);
     } else {
         printf("\nFim da mao %d: Dupla %d ganhou %d ponto(s)!\n", mesa->numeroDaRodada, mao.dupla_vencedora + 1, mao.pontos_ganhos);
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_MAO_VENCIDA);
     }
-    somarPontos(mesa, &mao);
+    pontuacao_somar_mao(mesa, &mao);
     if (!registrarEstatisticasMao(caderneta, mesa, historico, &mao)) {
-        puts("Erro ao gravar as estatisticas da mao na caderneta.");
+        printf("Erro ao gravar as estatisticas da mao na caderneta.\n");
         return JOGO_ERRO;
     }
     mostrarPlacar(mesa);
     mesa->numeroDaRodada++;
+    
+    if (!salvarPartida(ARQUIVO_PARTIDA, mesa, historico)) {
+        printf("Erro ao salvar o progresso da partida no disco.\n");
+        return JOGO_ERRO;
+    }
+    printf("Progresso da partida salvo. Dupla 1: %d | Dupla 2: %d\n",
+           mesa->pontosDupla1, mesa->pontosDupla2);
     return JOGO_OK;
 }
 
@@ -545,8 +637,8 @@ static ResultadoFluxo jogarMao(Mesa *mesa, tp_listad *historico, Caderneta *cade
 /* ------------------------------------------------------------------ */
 
 int main(void) {
-    Mesa mesa;
-    tp_listad *historico;
+    Mesa mesa = {0};
+    tp_listad *historico = NULL; /*Correção feita por Pedro Prietto, inicializar a variavel sem NULL o codigo cria um ponteiro invalido*/
     Caderneta caderneta;
     ResultadoFluxo status = JOGO_OK;
     int codigoSaida = 0;
@@ -559,54 +651,86 @@ int main(void) {
 
     srand((unsigned) time(NULL));   // Aleatoriedade apenas no embaralhamento, no inicio de cada mao
 
-    historico = inicializarHistorico();
-    if (historico == NULL) {
-        puts("Sem memoria para inicializar o VAR.");
-        return 1;
-    }
-    historico->partidaEncerrada = 0;
-
     if (!caderneta_inicializar(&caderneta, "caderneta.txt")) {
-        puts("Erro: caderneta.txt esta invalido ou nao pode ser lido.");
+        printf("Erro: caderneta.txt esta invalido ou nao pode ser lido.\n");
         return 1;
     }
 
-    if (!configurarMesa(&mesa, &caderneta)) {
-        puts("Nao foi possivel cadastrar a mesa (ou entrada encerrada).");
-        destruirHistorico(historico);
-        return 1;
+    if (salvamento_disponivel(ARQUIVO_PARTIDA)) {
+        int opcao;
+        printf("Foi encontrada uma partida salva em partida.sav.\n");
+        printf("  1 - Continuar a partida salva (inicio da ultima mao nao concluida)\n");
+        printf("  2 - Comecar uma partida nova\n");
+        if (!lerNumero("Opcao: ", 1, 2, &opcao)) {
+            caderneta_destruir(&caderneta);
+            return 1;
+        }
+        if (opcao == 1) {
+            if (!carregarPartida(ARQUIVO_PARTIDA, &mesa, &historico)) {
+                printf("Nao foi possivel ler a partida salva. O arquivo pode estar corrompido ou desatualizado.\n");
+                caderneta_destruir(&caderneta);
+                return 1;
+            }
+            printf("Partida carregada. Os jogadores, placar e VAR foram restaurados.\n");
+        }
+    }
+
+    if (historico == NULL) {
+        historico = inicializarHistorico();
+        if (historico == NULL) {
+            printf("Sem memoria para inicializar o VAR.\n");
+            caderneta_destruir(&caderneta);
+            return 1;
+        }
+        if (!configurarMesa(&mesa, &caderneta)) {
+            printf("Nao foi possivel cadastrar a mesa (ou entrada encerrada).\n");
+            destruirHistorico(historico);
+            caderneta_destruir(&caderneta);
+            return 1;
+        }
+        // A nova mesa não deve herdar um arquivo de uma partida anterior
+        // Salva a mesa antes da primeira mao, inclusive para uma saida imediata.
+        if (!salvarPartida(ARQUIVO_PARTIDA, &mesa, historico)) {
+            printf("Erro ao salvar a mesa inicial.\n");
+            destruirHistorico(historico);
+            caderneta_destruir(&caderneta);
+            return 1;
+        }
     }
     mostrarPlacar(&mesa);
 
+    // apresenta o professor depois do cadastro dos jogadores
+    professor_comentar(PROF_INICIO);
+
     // Joga rodadas ate uma dupla chegar em PONTOS_PARA_VENCER
-    while (mesa.pontosDupla1 < PONTOS_PARA_VENCER &&
-           mesa.pontosDupla2 < PONTOS_PARA_VENCER) {
+    while (!pontuacao_partida_terminou(&mesa)) {
         status = jogarMao(&mesa, historico, &caderneta);
         if (status != JOGO_OK) break;
     }
 
     if (status == JOGO_SAIR) {
-        puts("\nPartida encerrada por escolha do jogador.\n");
+        printf("\nPartida encerrada por escolha do jogador.\n\n");
     } else if (status == JOGO_ERRO) {
-        puts("\nPartida interrompida por erro ou fim da entrada.");
+        printf("\nPartida interrompida por erro ou fim da entrada.\n");
         codigoSaida = 1;
     } else {
-        int vencedora = mesa.pontosDupla1 >= PONTOS_PARA_VENCER ? 1 : 2;
+        int vencedora = pontuacao_dupla_vencedora(&mesa);
         finalizarPartidaHistorico(historico);
+        if (!salvarPartida(ARQUIVO_PARTIDA, &mesa, historico))
+            {
+            printf("Aviso: nao foi possivel atualizar no disco o estado de partida encerrada.\n");
+            codigoSaida = 1;
+        }
+
         printf("\n========== FIM DA PARTIDA ==========\n");
         printf("A Dupla %d venceu o Truco no Bar do Pato!\n", vencedora);
+        // comenta o evento sem alterar as regras do jogo
+        professor_comentar(PROF_FIM);
         mostrarPlacar(&mesa);
+        estatisticas_exibir_mao_mais_cara(historico);
+        estatisticas_exibir_taxa_correu(historico, mesa.jogadores);
 
-        CadernetaDelta deltas[NUM_JOGADORES] = {{0}};
 
-        for (int i = 0; i < NUM_JOGADORES; i++) {
-            deltas[i].nome = mesa.jogadores[i].nome;
-            deltas[i].partidas_jogadas = 1;
-        }
-
-        if (!caderneta_aplicar(&caderneta, deltas, NUM_JOGADORES)) {
-            puts("Erro ao salvar o total de partidas na caderneta.");
-        }
     }
 
     printf("O VAR registrou %d rodada(s) nesta partida.\n", historico->tamanho);
@@ -616,6 +740,14 @@ int main(void) {
             consultarVar(historico, mesa.jogadores);
         }
     }
+
+    if (lerNumero("Buscar fregues antes de fechar? (1=Sim, 2=Nao): ",
+                  1, 2, &consultar) && consultar == 1) {
+        consultarFregues(&caderneta);
+    }
+
+    // Exibe o mural acumulado antes de liberar a caderneta.
+    ranking_exibir_mural(&caderneta);
 
     historico = destruirHistorico(historico);
     caderneta_destruir(&caderneta);
