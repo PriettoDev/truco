@@ -178,6 +178,14 @@ void partida_iniciar_de(PartidaGui *p, const EstadoPartidaSalvo *e);
    relatorio do salvamento). */
 int partida_estado_salvavel(const PartidaGui *p, EstadoPartidaSalvo *e);
 
+/* SALVAMENTO A PROVA DE FALHA (src/salvamento.h, dos colegas): o arquivo
+   em que a partida e gravada (o partida.sav ao lado do executavel, junto
+   com a caderneta), ou NULL para nao gravar (o padrao: testes e
+   conferencias nunca gravam). A interface SO GRAVA, nos mesmos momentos do
+   terminal (a mesa inicial, o fim de cada mao e o fim da partida, marcado
+   "encerrada"); continuar uma partida salva e pelo terminal. */
+void partida_arquivo_salvamento(const char *caminho);
+
 /* Libera o historico (fim do programa; partida_iniciar ja libera o da
    partida anterior). */
 void partida_encerrar(PartidaGui *p);

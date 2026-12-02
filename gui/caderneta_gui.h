@@ -6,7 +6,7 @@
  * interface, SEM raylib (o teste roda sem janela).
  *
  * So chama as funcoes publicas da caderneta, nos mesmos pontos e do mesmo
- * jeito que o main.c da branch progresso-salvo (as linhas estao citadas em
+ * jeito que o main.c final dos colegas (as linhas estao citadas em
  * caderneta_gui.c). A ordem do mural (mas ganhas, crescente) e so de
  * exibicao: a caderneta continua em ordem alfabetica na arvore e no arquivo.
  *
@@ -49,17 +49,17 @@ int cadgui_consultar(const char *nome, FreguesAVL *f);
    tab, que o arquivo nao aceita). */
 int cadgui_registrar_nome(const char *nome);
 
-/* FIM DE CADA MAO (main.c 470-508): mas ganhas, trucos pedidos e corridas
-   da mao que acabou, lidos do historico, somados com caderneta_aplicar.
-   Chamar depois de somar os pontos e ANTES de mesa.numeroDaRodada passar
-   para a proxima (o historico e filtrado pelo numero da mao). */
+/* FIM DE CADA MAO (main.c 547-589, registrarEstatisticasMao): maos
+   ganhas, trucos pedidos e corridas da mao que acabou, lidos do historico,
+   e, na mao que fecha a partida, uma partida jogada para cada um; tudo
+   somado com um caderneta_aplicar. Chamar depois de somar os pontos e
+   ANTES de mesa.numeroDaRodada passar (o historico e filtrado pelo numero
+   da mao). */
 int cadgui_registrar_mao(const Mesa *mesa, const tp_listad *historico, const Mao *mao);
 
-/* FIM DE PARTIDA (main.c 600-610): uma partida jogada para cada um. */
-int cadgui_registrar_partida(const Mesa *mesa);
-
 /* MURAL: os fregueses (arvore_avl_em_ordem) em ordem CRESCENTE de maos
-   ganhas; no empate, a ordem alfabetica da arvore. Devolve quantos copiou
+   ganhas; no empate, a ordem alfabetica da arvore (a ordem do
+   ranking_exibir_mural de src/ranking.c). Devolve quantos copiou
    (no maximo max). */
 int cadgui_mural(FreguesAVL *saida, int max);
 

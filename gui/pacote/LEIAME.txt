@@ -23,6 +23,9 @@ CADERNETA DO BAR
   de cada um (a cor da linha no MURAL) em jogo\times_gui.txt (os dois
   criados na primeira partida). Para levar para outro computador, copie
   os dois; para zerar, apague.
+- A partida em andamento é gravada em jogo\partida.sav a cada mão. Se o
+  jogo fechar no meio, abra jogo\truco.exe (o terminal) e escolha
+  "1 - Continuar a partida salva".
 
 SE NÃO ABRIR
 - O Windows pode avisar "O Windows protegeu o computador" porque o

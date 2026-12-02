@@ -17,7 +17,13 @@
  *  - a segunda partida (revanche, na mesma caderneta) soma por cima;
  *  - o mural tem todos os fregueses, em ordem crescente de maos ganhas e,
  *    no empate, alfabetica;
- *  - arquivo estragado: nao abre, nada e gravado e ele fica intacto.
+ *  - arquivo estragado: nao abre, nada e gravado e ele fica intacto;
+ *  - SALVAMENTO (src/salvamento.h, dos colegas): a interface grava a
+ *    partida (o arquivo do teste, ao lado da caderneta) e o que ela grava
+ *    o carregarPartida do terminal aceita: a mesa inicial, o fim de cada
+ *    mao (mesmo placar, mesma proxima mao, mesmos nomes) e, no fim, a
+ *    partida "encerrada" (que o terminal nao oferece continuar). Sem
+ *    arquivo, nada e gravado.
  *
  * Rodar: make -C gui teste (sai com codigo 1 se algo falhar).
  */
@@ -27,6 +33,7 @@
 #include "partida_gui.h"
 #include "caderneta_gui.h"
 #include "times_gui.h"
+#include "salvamento.h"
 
 static int erros = 0, conferidos = 0;
 #define CONFERE(cond, ...) do { conferidos++; if (!(cond)) { erros++; if (erros <= 20) { printf("ERRO: "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
@@ -38,6 +45,30 @@ typedef struct {
     unsigned long long partidas, maos, trucos, correu;
 } Contas;
 static Contas esperado[NUM_JOGADORES];
+
+/* O partida.sav do teste (vazio = a partida nao grava) e quantos fins de
+   mao o carregarPartida aceitou. */
+static char arqSav[300];
+static int savesConferidos;
+
+/* O arquivo que a interface acabou de gravar, lido pelo modulo do terminal
+   (carregarPartida): tem que devolver a mesma mesa. */
+static void conferir_salvamento(const PartidaGui *p, const char *quando) {
+    Mesa lida;
+    tp_listad *var = NULL;
+    int ok = carregarPartida(arqSav, &lida, &var);
+    CONFERE(ok, "%s: o terminal nao aceitou o arquivo da interface", quando);
+    if (ok) {
+        int nomes = 1;
+        for (int s = 0; s < NUM_JOGADORES; s++) nomes &= strcmp(lida.jogadores[s].nome, p->mesa.jogadores[s].nome) == 0;
+        CONFERE(nomes && lida.pontosDupla1 == p->mesa.pontosDupla1 && lida.pontosDupla2 == p->mesa.pontosDupla2 &&
+                    lida.numeroDaRodada == p->mesa.numeroDaRodada,
+                "%s: o arquivo tem %d x %d na mao %d; a interface, %d x %d na mao %d", quando, lida.pontosDupla1,
+                lida.pontosDupla2, lida.numeroDaRodada, p->mesa.pontosDupla1, p->mesa.pontosDupla2, p->mesa.numeroDaRodada);
+        savesConferidos++;
+    }
+    destruirHistorico(var);
+}
 
 static void definir_nomes(void) {
     char times[2][NOME_TAMANHO] = { "Time Azul", "Time Vermelho" }, jogadores[NUM_JOGADORES][NOME_TAMANHO];
@@ -67,6 +98,11 @@ static void jogar_partida(PartidaGui *p) {
                 esperado[p->duplaVencedoraMao].maos++;
                 esperado[p->duplaVencedoraMao + 2].maos++;
             }
+            /* o fim de cada mao (menos a ultima, que ja sai "encerrada")
+               foi gravado e o terminal aceita */
+            if (p->estado == PARTIDA_FIM_MAO && arqSav[0] && p->duplaVencedoraPartida < 0 &&
+                p->mesa.pontosDupla1 < PONTOS_PARA_VENCER && p->mesa.pontosDupla2 < PONTOS_PARA_VENCER)
+                conferir_salvamento(p, "fim da mao");
         }
         if (p->tempoNoEstado < partida_trava(p)) continue;
         if (p->estado == PARTIDA_VEZ_DO_JOGADOR) {
@@ -163,10 +199,27 @@ int main(int argc, char **argv) {
     /* PRIMEIRA PARTIDA: o menu manda os nomes e a partida_iniciar cadastra
        (Seu Bigode ja era; os outros tres entram zerados) */
     definir_nomes();
+    /* o partida.sav do teste, ao lado da caderneta do teste */
+    snprintf(arqSav, sizeof arqSav, "%s.sav", arquivo);
+    remove(arqSav);
+    partida_arquivo_salvamento(arqSav);
     partida_iniciar(&partida);
     for (int s = 0; s < NUM_JOGADORES; s++)
         CONFERE(cadgui_consultar(JOGADORES[s], NULL) == 1, "%s cadastrado no comeco da partida", JOGADORES[s]);
+    /* main.c 693: a mesa inicial ja esta gravada, em andamento, 0 x 0 */
+    CONFERE(salvamento_disponivel(arqSav), "a mesa inicial foi gravada (%s)", arqSav);
+    conferir_salvamento(&partida, "mesa inicial");
     jogar_partida(&partida);
+    /* main.c 717-719: a ultima mao grava a partida "encerrada": o terminal
+       nao oferece continuar (e o carregarPartida recusa) */
+    CONFERE(existe(arqSav) && !salvamento_disponivel(arqSav), "a partida acabou: o arquivo esta encerrado");
+    {
+        Mesa lida;
+        tp_listad *var = NULL;
+        CONFERE(!carregarPartida(arqSav, &lida, &var), "partida encerrada nao se carrega");
+        destruirHistorico(var);
+    }
+    CONFERE(savesConferidos >= 3, "o terminal aceitou so %d gravacoes da interface", savesConferidos);
     conferir_contas("primeira partida");
     for (int s = 0; s < NUM_JOGADORES; s++) maosPrimeira[s] = (int)esperado[s].maos;
     /* O TIME DE CADA UM (times_gui, o arquivo so da interface): gravado no
@@ -225,7 +278,11 @@ int main(int argc, char **argv) {
     }
     CONFERE(cadgui_abrir(estragado) == 0 && cadgui_estado() == CADGUI_ILEGIVEL, "arquivo estragado nao abre");
     CONFERE(cadgui_registrar_nome("Kiko") == -1, "com o arquivo estragado, nada e gravado");
+    /* SEM ARQUIVO DE SALVAMENTO (testes e conferencias): nada e gravado */
+    partida_arquivo_salvamento(NULL);
+    remove(arqSav);
     partida_iniciar(&partida);   /* uma partida sem caderneta: nao grava */
+    CONFERE(!existe(arqSav), "sem arquivo de salvamento, a partida nao grava");
     {
         FILE *a = fopen(estragado, "r");
         lido[0] = '\0';
@@ -276,6 +333,7 @@ int main(int argc, char **argv) {
 
     printf("Teste da caderneta (arquivo %s, apagado no fim)\n", arquivo);
     printf("  conferencias               : %d\n", conferidos);
+    printf("  partida.sav aceitos        : %d (mesa inicial e fins de mao)\n", savesConferidos);
     for (int s = 0; s < NUM_JOGADORES; s++)
         printf("  %-14s             : %llu partidas, %llu maos, %llu pedidos, %llu corridas\n", JOGADORES[s],
                esperado[s].partidas, esperado[s].maos, esperado[s].trucos, esperado[s].correu);
