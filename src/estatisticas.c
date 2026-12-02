@@ -21,7 +21,7 @@ void estatisticas_exibir_mao_mais_cara(const tp_listad *historico) {
     printf("\nMao mais cara: mao %d, valendo %d ponto(s).\n", numeroMao, maiorValor);
 }
 
-// taxa = vezes que correu / vezes que respondeu (aceitou ou correu)
+// taxa = corridas / respostas (aceite, corrida ou contraproposta)
 void estatisticas_exibir_taxa_correu(const tp_listad *historico, const Jogador jogadores[4]) {
     int respondeu[4] = {0, 0, 0, 0};
     int correu[4] = {0, 0, 0, 0};
@@ -29,9 +29,16 @@ void estatisticas_exibir_taxa_correu(const tp_listad *historico, const Jogador j
     if (jogadores == NULL) return;
 
     for (const tp_no *no = obterPrimeiraRodadaVar(historico); no != NULL; no = avancarVar(no)) {
+        int pendente = 0;
         for (int i = 0; i < no->info.qtdEventos; i++) {
             EventoAposta e = no->info.eventos[i];
-            if (e.tipo == VAR_ACEITOU || e.tipo == VAR_CORREU) {
+            if (e.indiceJogador < 0 || e.indiceJogador >= 4) continue;
+            if (e.tipo == VAR_PEDIU_TRUCO || e.tipo == VAR_PEDIU_SEIS ||
+                e.tipo == VAR_PEDIU_DOZE) {
+                if (pendente) respondeu[e.indiceJogador]++;
+                pendente = 1;
+            } else if (e.tipo == VAR_ACEITOU || e.tipo == VAR_CORREU) {
+                pendente = 0;
                 respondeu[e.indiceJogador]++;
                 if (e.tipo == VAR_CORREU) correu[e.indiceJogador]++;
             }

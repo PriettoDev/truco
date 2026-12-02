@@ -1,69 +1,52 @@
 #include <stdio.h>
-#include "arvore.h"
+#include <stdlib.h>
 #include "ranking.h"
 
-// a arvore guarda so um int, entao junto as maos e o assento
-// ex: assento 2 com 5 maos vira 52
-#define BASE_CHAVE 10
+// Vetor temporario: a AVL continua organizada pelo nome.
+typedef struct {
+    FreguesAVL *fregueses;
+    size_t quantidade;
+} Ranking;
 
-// Junta as maos e o assento num numero so (ex: 5 maos, assento 2 = 52)
-static int montar_chave(int maosGanhas, int assento) {
-    return maosGanhas * BASE_CHAVE + assento;
+// Copia cada registro durante o percurso em ordem da AVL.
+static void copiar_fregues(const FreguesAVL *fregues, void *contexto) {
+    Ranking *ranking = contexto;
+    ranking->fregueses[ranking->quantidade++] = *fregues;
 }
 
-// Zera as maos ganhas dos 4 jogadores
-void ranking_iniciar(Ranking *r) {
-    if (r == NULL) return;
-    for (int i = 0; i < RANKING_NUM_JOGADORES; i++) {
-        r->maosGanhas[i] = 0;
-    }
-}
-
-// soma 1 para os dois jogadores da dupla que ganhou a mao
-void ranking_registrar_mao(Ranking *r, int duplaVencedora) {
-    if (r == NULL) return;
-    if (duplaVencedora != 0 && duplaVencedora != 1) return;   // empate
-
-    for (int assento = 0; assento < RANKING_NUM_JOGADORES; assento++) {
-        if (assento % 2 == duplaVencedora) {
-            r->maosGanhas[assento]++;
+// Bubble Sort crescente. Empates preservam a ordem alfabetica da AVL.
+static void ordenar_ranking(Ranking *ranking) {
+    size_t n = ranking->quantidade;
+    for (size_t i = 0; i < n; i++) {
+        for (size_t j = 0; j + 1 < n - i; j++) {
+            if (ranking->fregueses[j].maos_ganhas >
+                ranking->fregueses[j + 1].maos_ganhas) {
+                FreguesAVL aux = ranking->fregueses[j];
+                ranking->fregueses[j] = ranking->fregueses[j + 1];
+                ranking->fregueses[j + 1] = aux;
+            }
         }
     }
 }
 
-// percorre em ordem e separa o assento e as maos da chave
-static void mural_em_ordem(const tp_no *p, const Jogador jogadores[4], int *posicao) {
-    if (p == NULL) return;
-
-    mural_em_ordem(p->esq, jogadores, posicao);
-
-    int assento = p->info % BASE_CHAVE;
-    int maos = p->info / BASE_CHAVE;
-    printf("%d. %s (Dupla %d) - %d mao(s) ganha(s)\n", *posicao,
-           jogadores[assento].nome, jogadores[assento].dupla, maos);
-    (*posicao)++;
-
-    mural_em_ordem(p->dir, jogadores, posicao);
-}
-
-// Monta a arvore, mostra o mural e libera a memoria
-void ranking_exibir_mural(const Ranking *r, const Jogador jogadores[4]) {
-    tp_arvore raiz = inicializa_arvore();
-    int posicao = 1;
-
-    if (r == NULL || jogadores == NULL) return;
-
-    // coloca os 4 jogadores na arvore
-    for (int assento = 0; assento < RANKING_NUM_JOGADORES; assento++) {
-        if (!insere_no(&raiz, montar_chave(r->maosGanhas[assento], assento))) {
-            printf("Erro: sem memoria.\n");
-            destroi_arvore(&raiz);
-            return;
-        }
-    }
-
+void ranking_exibir_mural(const Caderneta *caderneta) {
+    Ranking ranking = {0};
     printf("\n========== MURAL DO BAR ==========\n");
-    mural_em_ordem(raiz, jogadores, &posicao);
-
-    destroi_arvore(&raiz);
+    if (caderneta == NULL || caderneta->quantidade == 0) {
+        puts("Nenhum fregues cadastrado.");
+        return;
+    }
+    ranking.fregueses = malloc(caderneta->quantidade * sizeof(FreguesAVL));
+    if (ranking.fregueses == NULL) {
+        puts("Erro ao alocar memoria.");
+        return;
+    }
+    arvore_avl_em_ordem(caderneta->raiz, copiar_fregues, &ranking);
+    ordenar_ranking(&ranking);
+    for (size_t i = 0; i < ranking.quantidade; i++) {
+        printf("%zu. %s - %llu mao(s) ganha(s)\n", i + 1,
+               ranking.fregueses[i].nome, ranking.fregueses[i].maos_ganhas);
+    }
+    puts("==================================");
+    free(ranking.fregueses);
 }
