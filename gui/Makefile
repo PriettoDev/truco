@@ -23,27 +23,13 @@ CFLAGS  = -Wall -std=c99 -O2
 SRC_DIR = ../src
 OUT_DIR = ../output
 
-# O jogo grafico reaproveita todos os modulos de regra, menos o main.c do
-# terminal (que tem o seu proprio main e le o teclado).
+# O jogo grafico reaproveita TODOS os modulos de src/ (regra, caderneta,
+# arvore AVL, pontuacao, salvamento, estatisticas, ranking, professor),
+# menos o main.c do terminal, que tem o seu proprio main e le o teclado.
+# Pelo wildcard, um modulo novo dos colegas entra sozinho.
 MODULOS   = $(filter-out $(SRC_DIR)/main.c,$(wildcard $(SRC_DIR)/*.c))
 GUI_SRC   = $(wildcard *.c)
 CABECALHOS = $(wildcard *.h) $(wildcard $(SRC_DIR)/*.h)
-
-# TEMPORARIO: sai quando o autor da caderneta corrigir src/caderneta.c.
-# No bloco que nao e Windows, ele chama _commit e _fileno, que so existem
-# no Windows: no Mac e no Linux o arquivo nao compila. Sem mexer no arquivo
-# (src/ e dos colegas), os builds da interface que nao sao Windows compilam
-# so o caderneta.c, separado, trocando os dois nomes pelos equivalentes
-# POSIX (fsync e fileno; o unistd.h ele ja inclui). Os outros modulos
-# compilam como sempre. O "make terminal" fica como os colegas deixaram.
-CADERNETA_C    = $(SRC_DIR)/caderneta.c
-MODULOS_RESTO  = $(filter-out $(CADERNETA_C),$(MODULOS))
-CADERNETA_O    = $(OUT_DIR)/obj/caderneta.o
-ifeq ($(OS),Windows_NT)
-    CADERNETA_FLAGS =
-else
-    CADERNETA_FLAGS = -D_commit=fsync -D_fileno=fileno
-endif
 
 ifeq ($(OS),Windows_NT)
     EXE        = .exe
@@ -102,16 +88,11 @@ terminal: $(TERMINAL)
 $(TERMINAL): $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/*.h) | $(OUT_DIR)
 	$(CC) $(CFLAGS) $(SRC_DIR)/*.c -o $@
 
-$(GRAFICO): $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GRAFICO): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 $(OUT_DIR):
 	mkdir -p $@
-
-# TEMPORARIO (ver CADERNETA_FLAGS acima): o caderneta.c sozinho.
-$(CADERNETA_O): $(CADERNETA_C) $(SRC_DIR)/caderneta.h $(SRC_DIR)/arvore_avl.h
-	mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(CADERNETA_FLAGS) -c $(CADERNETA_C) -o $@
 
 run: $(GRAFICO)
 	$(GRAFICO)
@@ -121,20 +102,20 @@ run: $(GRAFICO)
 # O executavel de entrega (truco_gui) nao tem esse codigo.
 ARGS ?=
 
-$(GRAFICO_TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -DMODO_TESTE -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GRAFICO_TESTE): $(MODULOS) $(GUI_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -DMODO_TESTE -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GUI_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 run-teste: $(GRAFICO_TESTE)
 	$(GRAFICO_TESTE) $(ARGS)
 
-$(TESTE): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SRC) -o $@
+$(TESTE): $(MODULOS) $(TESTE_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS) $(TESTE_SRC) -o $@
 
-$(TESTE_CADERNETA): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_CADERNETA_SRC) -o $@
+$(TESTE_CADERNETA): $(MODULOS) $(TESTE_CADERNETA_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS) $(TESTE_CADERNETA_SRC) -o $@
 
-$(TESTE_SONS): $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SONS_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS_RESTO) $(CADERNETA_O) $(TESTE_SONS_SRC) -o $@
+$(TESTE_SONS): $(MODULOS) $(TESTE_SONS_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) $(MODULOS) $(TESTE_SONS_SRC) -o $@
 
 # Roda sempre (mesmo sem recompilar): o resultado e o que interessa.
 teste: $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS)
@@ -146,8 +127,8 @@ teste: $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS)
 # main do jogo) e salva as imagens em ../assets/gabarito/.
 GABARITO_SRC = ferramentas/gabarito.c $(filter-out main_gui.c,$(GUI_SRC))
 
-$(GABARITO): $(MODULOS_RESTO) $(CADERNETA_O) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
-	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS_RESTO) $(CADERNETA_O) $(GABARITO_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
+$(GABARITO): $(MODULOS) $(GABARITO_SRC) $(CABECALHOS) | $(OUT_DIR)
+	$(CC) $(CFLAGS) -I. -I$(SRC_DIR) -I$(RAYLIB_INC) $(MODULOS) $(GABARITO_SRC) -L$(RAYLIB_LIB) $(LDLIBS) -o $@
 
 gabarito: $(GABARITO)
 	$(GABARITO)
@@ -198,13 +179,13 @@ pacote: windows
 	cp $(WIN_GRAFICO) $(WIN_TERMINAL) $(PACOTE)/jogo/
 	rsync -a --exclude gabarito --exclude LEIAME.md --exclude .DS_Store ../assets/ $(PACOTE)/assets/
 	cp pacote/LEIAME.txt $(PACOTE)/LEIAME.txt
-	@# o pacote nunca leva dados de quem jogou: a caderneta e os times nascem
-	@# vazios ao lado do executavel (jogo/) no primeiro jogo
-	@test -z "$$(find $(PACOTE) \( -name caderneta.txt -o -name times_gui.txt -o -name '*.tmp' \))" || (echo 'PACOTE: arquivo de dados dentro do pacote'; exit 1)
+	@# o pacote nunca leva dados de quem jogou: a caderneta, os times e a
+	@# partida salva nascem ao lado do executavel (jogo/) no primeiro jogo
+	@test -z "$$(find $(PACOTE) \( -name caderneta.txt -o -name times_gui.txt -o -name partida.sav -o -name '*.tmp' -o -name .DS_Store \))" || (echo 'PACOTE: arquivo de dados dentro do pacote'; exit 1)
 	printf '@echo off\r\ncd /d "%%~dp0jogo"\r\nstart "" truco_gui.exe\r\n' > $(PACOTE)/Jogar.bat
 	cd $(OUT_DIR) && zip -qr TrucoNoBarDoPato.zip TrucoNoBarDoPato
 	@du -sh $(PACOTE) $(PACOTE).zip
 
 clean:
-	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS) $(GABARITO) $(CADERNETA_O)
+	rm -f $(TERMINAL) $(GRAFICO) $(GRAFICO_TESTE) $(TESTE) $(TESTE_CADERNETA) $(TESTE_SONS) $(GABARITO)
 	rm -rf $(WIN_DIR) $(PACOTE) $(PACOTE).zip

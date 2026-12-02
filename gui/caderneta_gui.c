@@ -1,4 +1,5 @@
 #include "caderneta_gui.h"
+#include "pontuacao.h"   /* a ultima mao tambem conta a partida (main.c 582) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,7 +51,7 @@ unsigned cadgui_versao(void) { return versao; }
 
 /* TEMPORARIO: substituir por uma funcao publica da caderneta (algo como
    int caderneta_nome_valido(const char *nome)). Copia do nome_valido
-   (static) de src/caderneta.c 32-40: de 1 a 29 bytes, sem tab, quebra de
+   (static) de src/caderneta.c 35-44: de 1 a 29 bytes, sem tab, quebra de
    linha nem |, que separam as colunas do arquivo. Do menu so o | chega
    (nomes.c recusa os controles e corta em 14 letras). */
 static int nome_aceito(const char *nome) {
@@ -94,8 +95,8 @@ int cadgui_registrar_mao(const Mesa *mesa, const tp_listad *historico, const Mao
     /* TEMPORARIO: substituir pela funcao publica da caderneta (algo como
        int caderneta_registrar_mao(Caderneta *, const Mesa *, const
        tp_listad *, const Mao *)). Copia do registrarEstatisticasMao
-       (static) do main.c da progresso-salvo, linhas 470-508.
-       main.c 475-499: os eventos das
+       (static) do main.c final, linhas 547-589.
+       main.c 552-575: os eventos das
        rodadas DESTA mao no historico; pedidos (truco, seis, doze) e
        corridas contam para quem fez (indiceJogador e o assento). */
     for (const tp_no *no = historico->ini; no != NULL; no = no->prox) {
@@ -111,14 +112,17 @@ int cadgui_registrar_mao(const Mesa *mesa, const tp_listad *historico, const Mao
                 corridas[jogador]++;
         }
     }
-    /* main.c 501-507: uma mao ganha para os dois da dupla vencedora
-       (dupla_vencedora e 0/1; Jogador.dupla e 1/2). Diferente do main.c, so
-       entra quem esta na caderneta: um nome que ela recusou (com | ou tab)
-       faria o caderneta_aplicar recusar a mao dos quatro. */
+    /* main.c 577-586: uma mao ganha para os dois da dupla vencedora
+       (dupla_vencedora e 0/1; Jogador.dupla e 1/2) e, se esta mao fechou a
+       partida (pontuacao_partida_terminou, com os pontos ja somados), uma
+       partida jogada para cada um, na MESMA gravacao. Diferente do main.c,
+       so entra quem esta na caderneta: um nome que ela recusou (com | ou
+       tab) faria o caderneta_aplicar recusar a mao dos quatro. */
     for (int i = 0; i < NUM_JOGADORES; i++) {
         if (caderneta_buscar(atual, mesa->jogadores[i].nome) == NULL) continue;
         deltas[n].nome = mesa->jogadores[i].nome;
         deltas[n].maos_ganhas = mao->dupla_vencedora == mesa->jogadores[i].dupla - 1 ? 1 : 0;
+        deltas[n].partidas_jogadas = pontuacao_partida_terminou(mesa) ? 1 : 0;
         deltas[n].trucos_pedidos = trucos[i];
         deltas[n].vezes_correu = corridas[i];
         n++;
@@ -126,26 +130,6 @@ int cadgui_registrar_mao(const Mesa *mesa, const tp_listad *historico, const Mao
     if (n == 0) return 0;
     if (!caderneta_aplicar(atual, deltas, n)) {
         fprintf(stderr, "CADERNETA: erro ao gravar as estatisticas da mao\n");
-        return 0;
-    }
-    versao++;
-    return 1;
-}
-
-int cadgui_registrar_partida(const Mesa *mesa) {
-    CadernetaDelta deltas[NUM_JOGADORES] = { { 0 } };
-    size_t n = 0;
-    if (atual == NULL || mesa == NULL) return 0;
-    /* main.c 600-610: partidas_jogadas = 1 para cada um, numa gravacao so */
-    for (int i = 0; i < NUM_JOGADORES; i++) {
-        if (caderneta_buscar(atual, mesa->jogadores[i].nome) == NULL) continue;
-        deltas[n].nome = mesa->jogadores[i].nome;
-        deltas[n].partidas_jogadas = 1;
-        n++;
-    }
-    if (n == 0) return 0;
-    if (!caderneta_aplicar(atual, deltas, n)) {
-        fprintf(stderr, "CADERNETA: erro ao salvar o total de partidas\n");
         return 0;
     }
     versao++;
@@ -164,8 +148,11 @@ static void coletar(const FreguesAVL *f, void *contexto) {
     if (c->n < c->max) c->saida[c->n++] = *f;
 }
 
-/* Crescente de maos ganhas; no empate, pelo nome (a mesma ordem em que a
-   arvore entrega, ja que o qsort nao e estavel). */
+/* A MESMA ORDEM do ranking dos colegas (src/ranking.c, ranking_exibir_mural):
+   crescente de maos ganhas e, no empate, a ordem alfabetica da arvore (o
+   Bubble Sort deles e estavel sobre o percurso em ordem, que e por strcmp;
+   como o qsort nao e estavel, o empate desempata pelo strcmp). O ranking
+   so imprime, por isso a interface monta a lista aqui. */
 static int comparar(const void *a, const void *b) {
     const FreguesAVL *x = a, *y = b;
     if (x->maos_ganhas != y->maos_ganhas) return x->maos_ganhas < y->maos_ganhas ? -1 : 1;

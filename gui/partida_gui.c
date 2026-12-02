@@ -72,6 +72,8 @@
 #include <stdio.h>
 
 #include "partida_gui.h"
+#include "pontuacao.h"       /* somar a mao e ver o fim da partida (src/, dos colegas) */
+#include "salvamento.h"      /* gravar a partida em disco (src/, dos colegas) */
 #include "caderneta_gui.h"   /* a caderneta do bar (src/caderneta.h) */
 #include "times_gui.h"       /* o time de cada freguês, para o MURAL */
 #include "inventario.h"   /* o ritmo do recolhimento depende de quantas cartas voltam */
@@ -191,8 +193,30 @@ void partida_definir_nomes(const char times[2][NOME_TAMANHO], const char jogador
     for (int s = 0; s < NUM_JOGADORES; s++) snprintf(NOMES[s], NOME_TAMANHO, "%s", jogadores[s]);
 }
 
+/* ----------------------------------------------------------- salvamento */
+
+/* O partida.sav ao lado do executavel; vazio = nao grava (testes e
+   conferencias, que jogam partidas inteiras sem tocar no arquivo de quem
+   joga). Fica aqui, e nao na PartidaGui, porque vale para todas as
+   partidas da sessao, como a caderneta. */
+static char arquivoSalvamento[512];
+
+void partida_arquivo_salvamento(const char *caminho) {
+    snprintf(arquivoSalvamento, sizeof arquivoSalvamento, "%s", caminho ? caminho : "");
+}
+
+/* salvarPartida (src/salvamento.c) grava a Mesa e o VAR num temporario e
+   troca pelo arquivo; "em andamento" ou "encerrada" vem do proprio
+   historico (partidaEncerrada). Falhar nao para o jogo: so avisa, como o
+   jogo segue sem caderneta quando ela nao abre. */
+static void salvar_partida(PartidaGui *p) {
+    if (arquivoSalvamento[0] == '\0' || p->historico == NULL) return;
+    if (!salvarPartida(arquivoSalvamento, &p->mesa, p->historico))
+        fprintf(stderr, "SALVAMENTO: nao foi possivel gravar %s\n", arquivoSalvamento);
+}
+
 int partida_pontos(const PartidaGui *p, int dupla) {
-    /* pontosDupla1 e a dupla interna 0 (assentos 0 e 2), como no somarPontos. */
+    /* pontosDupla1 e a dupla interna 0 (assentos 0 e 2), como no pontuacao.c. */
     return dupla == 0 ? p->mesa.pontosDupla1 : p->mesa.pontosDupla2;
 }
 
@@ -244,6 +268,9 @@ void partida_iniciar(PartidaGui *p) {
     p->duplaVencedoraMao = MAO_SEM_VENCEDOR;
     p->duplaVencedoraPartida = -1;
     preparar_mesa(p);
+    /* main.c 690-698: a mesa nova e gravada antes da primeira mao (e troca
+       o arquivo de uma partida anterior). */
+    salvar_partida(p);
     mudar_estado(p, PARTIDA_INICIO_MAO);
 }
 
@@ -402,44 +429,38 @@ static void apurar(PartidaGui *p) {
     mudar_estado(p, PARTIDA_APURANDO);
 }
 
-/* TEMPORARIO: substituir pela funcao publica do modulo de partida (Pessoa 1).
-   Copia do somarPontos (static) do main.c 439-445: soma os pontos da mao a
-   dupla vencedora e limita a PONTOS_PARA_VENCER; mao empatada nao pontua. */
-static void somarPontos(Mesa *mesa, const Mao *mao) {
-    int *placar;
-    if (mao->dupla_vencedora != 0 && mao->dupla_vencedora != 1) return;
-    placar = mao->dupla_vencedora == 0 ? &mesa->pontosDupla1 : &mesa->pontosDupla2;
-    *placar += mao->pontos_ganhos;
-    if (*placar > PONTOS_PARA_VENCER) *placar = PONTOS_PARA_VENCER;
-}
-
-/* main.c 465-472: guarda o resultado para a tela, soma e passa a mao. */
+/* main.c 591-633 (jogarMao, depois das rodadas): guarda o resultado para
+   a tela, soma (pontuacao_somar_mao, o modulo dos colegas), registra a mao
+   na caderneta, passa o numero da mao e grava a partida. */
 static void encerrar_mao(PartidaGui *p) {
     p->duplaVencedoraMao = p->mao.dupla_vencedora;
     p->pontosDaMao = p->mao.pontos_ganhos;
-    somarPontos(&p->mesa, &p->mao);
-    /* main.c 534-537 (progresso-salvo): a mao vai para a caderneta logo
-       depois de somar os pontos e ANTES do numero da mao passar, porque os
-       eventos sao lidos do historico pelo numero desta mao. */
+    pontuacao_somar_mao(&p->mesa, &p->mao);   /* main.c 618 */
+    /* main.c 619: a mao vai para a caderneta logo depois de somar e ANTES
+       do numero da mao passar (os eventos sao lidos do historico pelo
+       numero desta mao). Na ultima mao, a partida jogada entra junto
+       (main.c 582), numa gravacao so. */
     cadgui_registrar_mao(&p->mesa, p->historico, &p->mao);
-    /* main.c 596-610: a partida acabou (alguem chegou a 12): uma partida
-       jogada para cada um. Aqui, e nao no clique do fim da mao, para valer
-       mesmo se a janela fechar na tela do fim. */
-    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
+    if (pontuacao_partida_terminou(&p->mesa)) {
         const char *nomes[4];
-        cadgui_registrar_partida(&p->mesa);
         /* junto com a caderneta: o time de cada um (assento % 2) para o
-           MURAL, e os quatro viram o destaque desta sessao */
+           MURAL, e os quatro viram o destaque desta sessao. Aqui, e nao no
+           clique do fim da mao, para valer mesmo se a janela fechar. */
         for (int s = 0; s < 4; s++) nomes[s] = p->mesa.jogadores[s].nome;
         times_gui_registrar_partida(nomes);
     }
-    p->mesa.numeroDaRodada++;
+    p->mesa.numeroDaRodada++;   /* main.c 624 */
+    /* SALVAMENTO A PROVA DE FALHA, main.c 626: a mao acabou, o placar e a
+       caderneta ja foram gravados. */
+    salvar_partida(p);
+    /* main.c 717-719: se a partida acabou, o VAR e marcado "encerrada" e
+       gravado de novo. Aqui, logo depois, e nao na saida do fim da mao,
+       para o arquivo ja estar encerrado mesmo se a janela fechar no meio. */
+    if (pontuacao_partida_terminou(&p->mesa) && p->historico) {
+        finalizarPartidaHistorico(p->historico);
+        salvar_partida(p);
+    }
     mudar_estado(p, PARTIDA_FIM_MAO);
-    /* >>> SALVAMENTO A PROVA DE FALHA (da partida): e AQUI que o modulo do
-       grupo entra. A mao acabou, o placar ja foi somado e a caderneta ja
-       gravou: partida_estado_salvavel(p, &e) devolve tudo o que e preciso
-       para recomecar (nomes, placar, proxima mao e quem abre); gravar e com
-       o modulo deles. A partida em si ainda nao e gravada. */
 }
 
 /* ----------------------------------------------------------------- truco */
@@ -594,9 +615,10 @@ int partida_jogar_carta(PartidaGui *p, int pos) {
    509-510, a partida acaba quando uma dupla chega a 12; senao as cartas
    voltam ao monte e vem a mao seguinte. */
 static void sair_do_fim_mao(PartidaGui *p) {
-    if (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER || p->mesa.pontosDupla2 >= PONTOS_PARA_VENCER) {
-        p->duplaVencedoraPartida = (p->mesa.pontosDupla1 >= PONTOS_PARA_VENCER) ? 0 : 1;
-        if (p->historico) finalizarPartidaHistorico(p->historico);   /* main.c 522 */
+    if (pontuacao_partida_terminou(&p->mesa)) {
+        /* pontuacao_dupla_vencedora devolve 1/2; aqui a dupla interna 0/1.
+           O VAR ja foi encerrado e gravado no encerrar_mao. */
+        p->duplaVencedoraPartida = pontuacao_dupla_vencedora(&p->mesa) - 1;
         mudar_estado(p, PARTIDA_FIM_PARTIDA);
     } else {
         mudar_estado(p, PARTIDA_RECOLHENDO);   /* as cartas voltam ao monte */

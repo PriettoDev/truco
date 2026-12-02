@@ -12,7 +12,7 @@ Tudo pelo `gui/Makefile`, da raiz do repositório:
 |---|---|
 | `make -C gui` | compila o jogo gráfico em `output/truco_gui` |
 | `make -C gui run` | compila e abre o jogo |
-| `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib). **No Mac falha** até o `src/caderneta.c` trocar `_commit`/`_fileno` (funções só do Windows); no Windows compila |
+| `make -C gui terminal` | compila a versão de terminal em `output/truco` (não precisa da raylib), no Mac e no Windows |
 | `make -C gui teste` | compila e roda os testes automáticos: partidas, caderneta e sons (não precisa da raylib nem de janela) |
 | `make -C gui run-teste ARGS='--placar 11 11'` | o jogo com os atalhos de teste: começa em 11 x 11, para chegar logo ao fim de partida (só neste build) |
 | `make -C gui gabarito` | gera o gabarito da arte em `assets/gabarito/` |
@@ -116,8 +116,14 @@ teste`, com um arquivo só dele em `output/`, apagado no fim):
 - duas partidas seguidas (truco aceito, aumentado e corrido) somam, para
   cada um, mãos, pedidos, corridas e partidas, contados por fora;
 - fechar e reabrir o arquivo devolve os mesmos números;
-- a tabela do MURAL tem todos, em ordem crescente de mãos ganhas (empate: alfabética);
-- arquivo estragado não abre, nada é gravado e ele fica intacto.
+- a tabela do MURAL tem todos, em ordem crescente de mãos ganhas (empate:
+  alfabética), a mesma do `ranking_exibir_mural` do terminal;
+- arquivo estragado não abre, nada é gravado e ele fica intacto;
+- **salvamento:** a interface grava o `partida.sav` (arquivo só do teste)
+  na mesa inicial e no fim de cada mão, e o `carregarPartida` do terminal
+  aceita cada gravação com o mesmo placar, a mesma próxima mão e os mesmos
+  nomes; no fim, a partida fica "encerrada" (o terminal não oferece
+  continuar); sem arquivo, nada é gravado.
 
 **Sons** (`gui/testes/teste_sons.c`, também no `make -C gui teste`, sem
 raylib: confere o `gui/sons_partida.c`, que decide QUANDO cada som toca):
@@ -141,7 +147,13 @@ raylib: confere o `gui/sons_partida.c`, que decide QUANDO cada som toca):
 A caderneta do jogo é `caderneta.txt`, **ao lado do executável**
 (`output/` no Mac, `jogo/` no pacote do Windows), e o time de cada
 freguês (para a cor da linha no MURAL) fica em `times_gui.txt`, no mesmo
-lugar. Nenhum dos dois vai para o git nem para o pacote.
+lugar. A partida é gravada em `partida.sav`, também ali, pelo módulo de
+salvamento dos colegas, nos mesmos momentos do terminal (mesa inicial,
+fim de cada mão e fim da partida). A interface só grava: para continuar
+uma partida interrompida, rode o terminal (`truco`) nessa mesma pasta e
+escolha "1 - Continuar". Nenhum desses arquivos vai para o pacote; o
+`caderneta.txt` e o `partida.sav` da raiz do repositório são dos
+colegas, e a interface nunca os usa.
 
 O mesmo teste confere o `times_gui` (arquivo só dele, apagado no fim): os
 quatro de uma partida ficam no time do assento e em destaque; fechar e
@@ -171,10 +183,10 @@ uma partida fixa e tira as capturas da revisão visual (veja
 
 | O quê | Onde entra | Depende de |
 |---|---|---|
-| Somar os pontos da mão | `gui/partida_gui.c`, `somarPontos` (TEMPORARIO, cópia do `static` do `main.c`) | a função pública do módulo de partida (Pessoa 1) |
-| Gravar e retomar a partida | `gui/partida_gui.c`, o comentário `SALVAMENTO A PROVA DE FALHA`, no fim da mão (`partida_estado_salvavel` já devolve tudo) | o módulo de salvamento do grupo |
-| Caderneta no Mac sem o atalho | `gui/Makefile` e `captura_mesa.sh` (TEMPORARIO: `-D_commit=fsync -D_fileno=fileno`) | o autor trocar `_commit`/`_fileno` por `fsync`/`fileno` no bloco não-Windows de `src/caderneta.c` |
-| Contar as mãos na caderneta | `gui/caderneta_gui.c`, `cadgui_registrar_mao` (cópia do `registrarEstatisticasMao`, static no `main.c`) | uma função pública da caderneta que receba o histórico |
+| Contar as mãos e a partida na caderneta | `gui/caderneta_gui.c`, `cadgui_registrar_mao` (TEMPORARIO, cópia do `registrarEstatisticasMao`, static no `main.c` 547-589) | uma função pública da caderneta que receba o histórico |
+| Validar o nome antes de cadastrar | `gui/caderneta_gui.c`, `nome_aceito` (TEMPORARIO, cópia do `nome_valido`, static no `caderneta.c` 35-44) | uma função pública da caderneta |
+| Estatísticas do fim e MURAL | `gui/estatisticas.c` e `cadgui_mural` calculam na interface | `src/estatisticas.c` e `src/ranking.c` só imprimem; uma versão que devolva os números |
+| Continuar uma partida salva pela interface | hoje só pelo terminal (a interface só grava o `partida.sav`) | decisão do grupo (não há tela de continuar) |
 | Imagens | lista final em `assets/gabarito/LEIAME.md`: tampo, ambiente, retratos, avatares, logo, pato, quadro, grito, verso | arte (sem elas, o jogo desenha o substituto em código no mesmo lugar) |
 | Sons | instalados (`assets/sons/`, lista em `assets/LEIAME.md`); faltam conferir num Windows de verdade | o teste no Windows |
 

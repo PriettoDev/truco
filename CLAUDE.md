@@ -11,7 +11,8 @@ A apresentação será provavelmente em Windows; o desenvolvimento é em macOS.
   historico, baralho) nem o main.c do terminal. A interface só lê o estado e
   chama funções existentes. Se faltar uma função, PARE e me avise.
 - A versão de terminal deve continuar compilando: é a entrega oficial do edital.
-- A branch base é develop (a main está desatualizada).
+- A branch base é develop (a main está desatualizada). O PR #32 (esta
+  branch) já entrou na develop em 01/12/2026.
 - Os módulos ficam em src/. A interface fica em gui/ e inclui os .h de ../src/.
   Recursos gráficos e de áudio ficam em assets/.
 - Executáveis são gerados em output/ (já ignorado pelo .gitignore).
@@ -724,9 +725,10 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
 - Valor da mão: a sequência vem do aposta.c (hoje 1, 3, 6, 12; sem o 9). O
   HUD só exibe aposta.valor e não assume valores fixos. Regra a confirmar
   com o time; não alterar src/ por conta disso.
-- somarPontos: refeito no gui/partida_gui.c (é static no main.c), marcado com o
-  comentário "TEMPORARIO: substituir pela funcao publica do modulo de partida
-  (Pessoa 1)". Não alterar src/.
+- Pontuação: pelo módulo dos colegas (src/pontuacao.h): o encerrar_mao
+  soma com pontuacao_somar_mao e o fim da partida vem de
+  pontuacao_partida_terminou e pontuacao_dupla_vencedora (1/2, convertida
+  para a dupla interna 0/1). A cópia do somarPontos saiu (01/12/2026).
 - Truco no modo passa a vez: só quem está na vez pode pedir, antes de jogar
   a carta. Quem responde é o próximo jogador da dupla adversária na ordem de
   jogo: aparece a tela de passa a vez para ele, que escolhe aceitar, correr ou
@@ -755,14 +757,19 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
 - O atalho --placar só existe no build de teste (-DMODO_TESTE):
   make -C gui run-teste ARGS='--placar 11 11'. O jogo de entrega
   (make -C gui, run) não tem o código.
-- TEMPORARIO em gui/partida_gui.c: somarPontos (cópia do static do
-  main.c), até a função pública do módulo de partida (Pessoa 1).
-- CADERNETA (branch integracao/caderneta, com o merge de
-  origin/progresso-salvo): gui/caderneta_gui.c (sem raylib) chama só as
+- CÓDIGO FINAL DOS COLEGAS (01/12/2026): src/, test/ e docs/ vieram do zip
+  "truco versão final - integrado" por cima da origin/develop, sem
+  nenhuma alteração (commit de merge ff55705). A interface compila TODOS
+  os módulos de src/ menos o main.c (wildcard no gui/Makefile).
+- CADERNETA: gui/caderneta_gui.c (sem raylib) chama só as
   funções públicas de src/caderneta.h e arvore_avl.h, nos pontos do main.c
-  da progresso-salvo: nomes no partida_iniciar (153-163), a mão no
-  encerrar_mao depois de somar e antes de passar o número (470-508,
-  534-537), uma partida quando alguém chega a 12 (596-610). O arquivo é
+  final: nomes no partida_iniciar (configurarMesa), a mão no
+  encerrar_mao depois de somar e antes de passar o número (main.c
+  618-619); na mão que fecha a partida, a partida jogada entra na MESMA
+  gravação (main.c 582, como o terminal; não há mais gravação separada no
+  fim). O MURAL tem a ordem do ranking_exibir_mural (src/ranking.c):
+  crescente de mãos ganhas, empate alfabético; o ranking só imprime, por
+  isso a lista é montada na interface (cadgui_mural). O arquivo é
   caderneta.txt AO LADO do executável (aberto depois das conferências,
   que nunca gravam nele); estragado, o jogo segue sem gravar. Menu: só o
   aviso "nome não entra na caderneta" (nome com |), na linha do rótulo;
@@ -775,16 +782,29 @@ Se um comando contrariar uma dessas regras, não executar: avisar.
   sessão, os quatro da última partida (o destaque do MURAL). Nenhum desses
   arquivos vai para o git (.gitignore) nem para o pacote (o Makefile
   confere). TEMPORARIOS em
-  caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 470-508) e
-  a do nome_valido (caderneta.c 32-40), até as funções públicas. Teste próprio:
+  caderneta_gui.c: a cópia do registrarEstatisticasMao (main.c 547-589,
+  com a contagem de partidas) e a do nome_valido (caderneta.c 35-44), até
+  as funções públicas. Estatísticas do fim (src/estatisticas.c) e ranking
+  só imprimem no terminal: a tela do fim e o MURAL continuam calculados na
+  interface (gui/estatisticas.c, cadgui_mural). Teste próprio:
   gui/testes/teste_caderneta.c (arquivo só dele em output/).
-- TEMPORARIO no gui/Makefile e no captura_mesa.sh: no Mac o
-  src/caderneta.c é compilado sozinho com -D_commit=fsync
-  -D_fileno=fileno (ele chama funções só do Windows fora do Windows). Sai
-  quando o autor corrigir. O make terminal ficou como os colegas
-  deixaram (não compila no Mac até lá; no Windows compila).
-- Esperam os colegas: o salvamento da partida (comentário SALVAMENTO A
-  PROVA DE FALHA em gui/partida_gui.c, no fim da mão). Esperam arte: a lista final em
+- SALVAMENTO A PROVA DE FALHA (src/salvamento.h, dos colegas): a
+  interface SÓ GRAVA, nos mesmos momentos do terminal: a mesa inicial
+  (partida_iniciar, main.c 693), o fim de cada mão (encerrar_mao, main.c
+  626) e, na última, a partida "encerrada" (finalizarPartidaHistorico e
+  salvarPartida de novo, main.c 717-719). O arquivo é o partida.sav AO
+  LADO do executável (partida_arquivo_salvamento, ligado no main_gui
+  depois das conferências; NULL nos testes e conferências, que não
+  gravam). Continuar uma partida salva é pelo terminal (rodado na pasta do
+  executável): nenhuma tela ou botão de continuar na interface. O teste da
+  caderneta confere que o carregarPartida aceita cada gravação.
+- caderneta.txt e partida.sav da RAIZ do repositório foram versionados
+  pelos colegas: não apagar nem alterar; a interface e o pacote nunca os
+  usam (grava ao lado do executável, em output/ ou jogo/).
+- Os -D_commit=fsync -D_fileno=fileno saíram do gui/Makefile e do
+  captura_mesa.sh: o caderneta.c final já usa fsync/fileno fora do
+  Windows. make terminal compila no Mac e no Windows.
+- Esperam arte: a lista final em
   assets/gabarito/LEIAME.md (os substitutos em código ficam até lá).
 - Windows: make -C gui windows compila do Mac (mingw-w64 do Homebrew e a
   raylib 6.2 win64_mingw-w64 em terceiros/, ignorada pelo git), sem avisos;

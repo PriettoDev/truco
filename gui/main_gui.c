@@ -44,6 +44,7 @@
 #include "ui.h"
 #include "crachas.h"
 #include "caderneta_gui.h"
+#include "salvamento.h"      /* ARQUIVO_PARTIDA, o nome do arquivo do terminal */
 #include "times_gui.h"
 #include "tela_mural.h"
 
@@ -851,6 +852,12 @@ int main(int argc, char **argv) {
            no mesmo lugar; ausente ou estragado, o MURAL fica neutro */
         snprintf(arquivo, sizeof arquivo, "%stimes_gui.txt", GetApplicationDirectory());
         TraceLog(LOG_INFO, "TIMES: %s (%d nomes)", arquivo, times_gui_abrir(arquivo));
+        /* o partida.sav (salvamento dos colegas), tambem ao lado do
+           executavel e tambem so depois das conferencias; nunca o da raiz
+           do repositorio. A interface so grava: retomar e pelo terminal. */
+        snprintf(arquivo, sizeof arquivo, "%s" ARQUIVO_PARTIDA, GetApplicationDirectory());
+        partida_arquivo_salvamento(arquivo);
+        TraceLog(LOG_INFO, "SALVAMENTO: %s", arquivo);
     }
     jogo_iniciar(&jogo, &partida);   /* comeca no menu */
     sons_partida_reiniciar(&sonsPartida);
